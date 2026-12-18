@@ -1,0 +1,9 @@
+* text=auto
+*.md text eol=lf
+*.go text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.ts text eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary

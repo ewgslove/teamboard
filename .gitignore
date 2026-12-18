@@ -1,0 +1,29 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.p12
+secrets/
+
+# Build outputs
+build/
+cmake-build-*/
+out/
+dist/
+node_modules/
+coverage/
+*.exe
+*.obj
+*.o
+*.test
+*.prof
+*.log
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
