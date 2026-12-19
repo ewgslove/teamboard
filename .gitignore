@@ -6,15 +6,24 @@
 *.key
 *.pem
 *.p12
+*.pfx
 secrets/
+.local/
 
-# Build outputs
+# Build and test outputs
 build/
 cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
 out/
 dist/
 node_modules/
+*.tsbuildinfo
 coverage/
+coverage.out
+playwright-report/
+test-results/
 *.exe
 *.obj
 *.o
