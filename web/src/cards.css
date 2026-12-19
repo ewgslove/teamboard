@@ -259,6 +259,8 @@ span.lane-placeholder {
   font-size: 15.5px;
   line-height: 20px;
   text-wrap: balance;
+  /* Сохраняем дробные метрики шрифта при расчёте переноса строк. */
+  text-rendering: geometricPrecision;
   font-weight: 580;
   letter-spacing: -0.016em;
   -webkit-line-clamp: 3;
