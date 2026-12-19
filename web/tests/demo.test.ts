@@ -53,6 +53,9 @@ test('Валидация формы, дат, идентификаторов и �
   assert.throws(() => request({ type: 'createProject', name: 'а'.repeat(81) }), status(400))
   assert.throws(() => request({ type: 'createProject', name: 'Новый' }, [file]), status(400))
   const move = { type: 'moveColumn' as const, columnId: 'doing' }
+  const rename = { type: 'renameColumn' as const, columnId: 'doing', name: 'В процессе' }
+  assert.throws(() => parseChange({ requestId: randomUUID(), command: rename }), status(400))
+  assert.throws(() => request({ ...rename, expectedName: '  ' }), status(400))
   assert.throws(() => request({ ...move, beforeId: '' }), status(400))
   assert.throws(() => request(move, [file]), status(400))
   assert.throws(
@@ -130,6 +133,20 @@ test(
       await assert.rejects(send({ ...move, beforeId: 'ideas' }), status(409))
       await assert.rejects(send({ ...move, beforeId: 'deleted' }), status(409))
       assert.deepEqual(await second.read(owner), before)
+    })
+
+    await t.test('Из двух одновременных переименований проходит только первое', async () => {
+      const base = { type: 'renameColumn' as const, columnId: 'backlog', expectedName: 'К выполнению' }
+      const a = request({ ...base, name: 'В очереди' })
+      const b = request({ ...base, name: 'В планах' })
+      const results = await Promise.allSettled([web.change(owner, a), second.change(editor, b)])
+      const winner = results.find((result) => result.status === 'fulfilled')
+      const loser = results.find((result) => result.status === 'rejected')
+      assert.ok(winner && loser && status(409)(loser.reason))
+      const saved = column(winner.value.workspace, base.columnId).name
+      assert.equal(saved, results[0].status === 'fulfilled' ? 'В очереди' : 'В планах')
+      assert.equal(column(await second.read(editor), base.columnId).name, saved)
+      await send({ ...base, expectedName: saved, name: base.expectedName })
     })
 
     await t.test('Начальные вложения открываются только у участников исходного проекта', async () => {
@@ -270,7 +287,12 @@ test(
         const [card, withFile] = column(await web.read(editor), doing).cards
         const move = request({ type: 'moveCard', cardId: card.id, version: card.version, columnId: done })
         const access = { type: 'access' as const, projectId, userId: editor.userId }
-        const rename = request({ type: 'renameColumn', columnId: doing, name: 'В процессе' })
+        const rename = request({
+          type: 'renameColumn',
+          columnId: doing,
+          expectedName: 'В работе',
+          name: 'В процессе',
+        })
         await second.change(editor, rename)
         assert.equal(column(await web.read(owner), doing).name, 'В процессе')
         await send({ ...access, role: 'viewer' })
