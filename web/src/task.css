@@ -1,11 +1,21 @@
 .task-sheet {
   width: min(510px, calc(100vw - 32px));
 }
+.task-sheet .sheet-head {
+  padding-block: 11px 9px;
+}
+.task-sheet .sheet-head h2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 645;
+  letter-spacing: -0.03em;
+}
 .task-sheet .sheet-body {
-  padding-top: 6px;
+  padding-top: 0;
   scroll-padding-block: 20px;
 }
 .task-inputs .field {
+  margin: 0;
   field-sizing: content;
   resize: none;
   overflow-wrap: anywhere;
@@ -37,9 +47,24 @@
   font-size: 15px;
   line-height: 21px;
 }
-.task-inputs .field:focus-visible {
-  outline: 2px solid var(--action);
+/* При вводе видны каретка и более тёмная подсказка. Рамку оставляем
+   для переходов с клавиатуры и режима высокой контрастности. */
+.task-sheet :is(input, textarea):focus-visible {
+  caret-color: var(--ink);
+  outline: none;
+}
+.task-sheet :is(input, textarea):focus-visible::placeholder {
+  color: var(--secondary);
+}
+.task-sheet[data-tabbing] :is(input, textarea):focus-visible {
+  outline: 2px solid var(--secondary);
   outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .task-sheet :is(input, textarea):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 .task-sheet .property,
 .task-sheet .form .property {
@@ -171,8 +196,8 @@
 .tag-picker,
 .add-file {
   height: 44px;
-  padding: 0 4px;
-  margin-right: -4px;
+  padding: 0 10px;
+  margin-right: -10px;
   font-size: 14px;
   color: var(--action);
   border-radius: 14px;
@@ -184,7 +209,7 @@
 }
 .tag-picker:focus-visible,
 .add-file:focus-visible {
-  outline-offset: -1px;
+  outline-offset: -5px;
   outline-width: 2px;
 }
 .group.labels-group > .labels-input::before {

@@ -54,6 +54,7 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
   const box = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = box.current!
+    if (document.activeElement?.matches('button:focus-visible')) dialog.dataset.tabbing = ''
     dialog.showModal()
     const first = dialog.querySelector<HTMLElement>('[data-first]')
     first?.focus({ preventScroll: true })
@@ -71,6 +72,12 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
       className={'sheet ' + className}
       ref={box}
       aria-label={title}
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Tab') e.currentTarget.dataset.tabbing = ''
+      }}
+      onPointerDownCapture={(e) => {
+        delete e.currentTarget.dataset.tabbing
+      }}
       onCancel={(e) => {
         e.preventDefault()
         dismiss()
