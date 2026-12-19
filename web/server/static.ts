@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
 import express from 'express'
 
 export function serveBuild(app: express.Express) {
@@ -12,5 +11,6 @@ export function serveBuild(app: express.Express) {
     next()
   })
   app.use(express.static('dist'))
-  app.get('/oauth2/device/confirm', (_req, res) => res.sendFile(resolve('dist/index.html')))
+  // Express проверяет скрытые каталоги только в пути внутри dist, а не в пути к проекту.
+  app.get('/oauth2/device/confirm', (_req, res) => res.sendFile('index.html', { root: 'dist' }))
 }
