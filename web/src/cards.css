@@ -130,27 +130,44 @@ button.lane-placeholder {
   letter-spacing: -0.012em;
 }
 .lanes:not(.as-list) :is(.lane-add, button.lane-placeholder) {
-  align-self: center;
+  /* Те же края, что у карточек, в том числе в пустой колонке. */
+  align-self: stretch;
+  width: auto;
 }
 .lane-add {
   margin: 6px 8px;
 }
 :is(.lane-add, button.lane-placeholder):focus-visible {
   outline: 2px solid var(--action);
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
-/* Двигается только подпись с подложкой. Область нажатия остаётся высотой 44 px. */
+/* Область нажатия неподвижна. Из центра раскрывается только фон. */
 .lane-add-label {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 100%;
   gap: 8px;
-  min-height: 36px;
+  min-height: 42px;
   padding-inline: 14px;
   border-radius: inherit;
   transition:
     color 150ms,
-    background-color 150ms,
-    transform 240ms cubic-bezier(0.2, 0.82, 0.25, 1.22);
+    transform 230ms cubic-bezier(0.2, 0.82, 0.25, 1.22);
+}
+.lane-add-label::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--action);
+  border-radius: inherit;
+  opacity: 0;
+  transition:
+    opacity 140ms,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .lane-add-label .glyph {
   color: var(--accent);
@@ -158,17 +175,25 @@ button.lane-placeholder {
 @media (hover: hover) {
   button:hover > .lane-add-label {
     color: color-mix(in srgb, var(--action) 82%, var(--card-text));
-    background-color: color-mix(in srgb, var(--action) 9%, transparent);
+  }
+  button:hover > .lane-add-label::before {
+    opacity: 0.1;
   }
 }
 button:is(:active, [data-touching]) > .lane-add-label {
   color: color-mix(in srgb, var(--action) 75%, var(--card-text));
-  background-color: color-mix(in srgb, var(--action) 16%, transparent);
+  transition-duration: 85ms;
+}
+button:is(:active, [data-touching]) > .lane-add-label::before {
+  opacity: 0.17;
   transition-duration: 85ms;
 }
 @media (prefers-reduced-motion: no-preference) {
+  button:not(:hover, :active, [data-touching]) > .lane-add-label::before {
+    transform: scale(0.8, 0.88);
+  }
   button:is(:active, [data-touching]) > .lane-add-label {
-    transform: scale(0.955);
+    transform: scale(0.965);
   }
 }
 .card-list {
@@ -663,6 +688,7 @@ span.lane-placeholder {
   height: 54px;
 }
 .as-list .lane-add-label {
+  min-height: 38px;
   padding-inline: var(--list-pad);
 }
 .as-list .lane-panel .card-list {
