@@ -23,7 +23,10 @@ test('Защита. Два пользователя, две копии Web, пе
   await page.goto('/')
   await page.locator('.workspace-button').click()
   await button(page, 'Новый проект').click()
+  const created = page.waitForResponse('**/api/changes')
   await create(page, 'Проект для защиты')
+  // При повторном прогоне в одной базе название уже может встречаться.
+  const projectId: string = (await (await created).json()).id
   await button(page, 'Создать доску').click()
   await create(page, 'Канбан')
   await button(page, 'Добавить колонку').click()
@@ -73,7 +76,8 @@ test('Защита. Два пользователя, две копии Web, пе
   await expect(page.getByLabel('Срок', { exact: true })).toHaveValue('28.12.2026')
   await expect(page.getByRole('dialog').locator('.labels-input').getByText('Отчётность')).toBeVisible()
   const path = await page.getByRole('link', { name: 'Данные.txt' }).getAttribute('href')
-  const download = await other.request.get(secondary + path)
+  // Повторяем только чтение при сбросе уже открытого HTTP-соединения.
+  const download = await other.request.get(secondary + path, { maxRetries: 1 })
   expect(download.ok()).toBe(true)
   expect(await download.body()).toEqual(body)
   await button(page, 'Исполнители').click()
@@ -129,7 +133,7 @@ test('Защита. Два пользователя, две копии Web, пе
     await expect(column(p, 'Готово').locator('.task')).toHaveCount(1)
   }
   const after = (await workspace(page)).projects
-    .find((p) => p.name === 'Проект для защиты')!
+    .find((p) => p.id === projectId)!
     .boards[0].columns.find((c) => c.name === 'Готово')!.cards
   expect(after).toHaveLength(1)
   expect(after[0]).toMatchObject({
