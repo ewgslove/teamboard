@@ -154,9 +154,8 @@ export function useColumnScroll(board: Board | undefined, list: boolean, rail: b
       })
       setCapacity(slots)
     }
-    let width = track.clientWidth
+    let width = 0
     let viewport = innerWidth
-    fitColumns(track)
     // При повороте телефона меняются и ширина, и число видимых колонок.
     // Браузер может оставить прежний scrollLeft или сам выбрать первую колонку.
     function alignAfterResize() {
@@ -172,6 +171,9 @@ export function useColumnScroll(board: Board | undefined, list: boolean, rail: b
       }
       return true
     }
+    // При смене режима панели эффект запускается заново уже с новой шириной.
+    // Сразу прерываем прежнюю прокрутку и выравниваем выбранную колонку по ID.
+    alignAfterResize()
     const resize = new ResizeObserver(alignAfterResize)
     resize.observe(track)
     // При смене отступов ширина ленты может сохраниться, а зазор уже изменился.
