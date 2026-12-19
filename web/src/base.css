@@ -8,7 +8,7 @@
   --list-bg: #f2f2f6;
   --side-tint: #f4f6f9;
   --list-surface: #fff;
-  --list-secondary: #87898f;
+  --list-secondary: var(--secondary);
   --surface: #fff;
   --ink: #2c2d2e;
   --muted: #87898f;
@@ -104,10 +104,15 @@ a {
 }
 button {
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s,
-    box-shadow 0.15s;
+}
+/* На сенсорном экране переключаем фон и подписи темы в одном кадре. */
+@media (hover: hover) {
+  button {
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      box-shadow 0.15s;
+  }
 }
 /* Координаты кнопок и строк остаются постоянными, в том числе под открытым меню. */
 button:active:not(:disabled) {

@@ -394,27 +394,87 @@ textarea.field {
   margin-bottom: 12px;
   font-size: 36px;
 }
+@keyframes present-sheet {
+  from {
+    transform: translateY(calc(100% + 24px));
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .sheet[open] > .sheet-inner {
+    animation: present-sheet 325ms cubic-bezier(0.2, 0.82, 0.23, 1);
+  }
+  .sheet[open]::backdrop {
+    transition: opacity 210ms ease-out;
+  }
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .sheet[data-closing]::backdrop {
+    opacity: 0;
+  }
+}
 @media (max-width: 600px) {
   .sheet {
     width: 100%;
     margin: auto 0 0;
   }
   .sheet-inner {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    border-radius: 34px 34px 0 0;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
   }
   .sheet-body {
     padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
-  .sheet.tall .sheet-inner {
-    height: calc(100dvh - max(72px, env(safe-area-inset-top)));
+  /* Показываем, с какой стороны есть продолжение. Заголовок и
+     нижнее действие находятся за пределами прокручиваемой области. */
+  .sheet-body[data-above],
+  .sheet-body[data-below] {
+    mask-image: linear-gradient(
+      transparent,
+      black var(--fade-top, 0px),
+      black calc(100% - var(--fade-bottom, 0px)),
+      transparent
+    );
   }
-  .sheet.tall .sheet-body {
-    flex: 1;
+  .sheet-body[data-above] {
+    --fade-top: 14px;
   }
-  .sheet.tall .sheet-body > .bottom {
-    margin-top: auto;
+  .sheet-body[data-below] {
+    --fade-bottom: 12px;
+  }
+  .sheet-head {
+    position: relative;
+    touch-action: pinch-zoom;
+    user-select: none;
+    padding-block: 14px 6px;
+  }
+  .sheet-head:has(.sheet-close)::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: calc(50% - 18px);
+    height: 4px;
+    width: 36px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--ink) 19%, transparent);
+  }
+  .sheet-head h2 {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 610;
+    letter-spacing: -0.02em;
+  }
+  .sheet-inner > .sheet-body {
+    padding-top: 0;
+  }
+  .sheet::backdrop {
+    background: #0b152d50;
+    backdrop-filter: blur(4px);
+  }
+  [data-theme='dark'] .sheet::backdrop {
+    background: #0009;
   }
   .sheet.compact-sheet {
     width: calc(100% - 12px);
@@ -479,11 +539,6 @@ textarea.field {
 .member-tools .invite-member:is(:hover, :active) {
   background: var(--tint);
   color: var(--action);
-}
-@media (max-width: 600px) {
-  .sheet.tall.projects-sheet .sheet-inner {
-    height: calc(100dvh - max(62px, env(safe-area-inset-top)));
-  }
 }
 .profile-sheet .profile-intro {
   gap: 4px;

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { message } from './api.ts'
+import { markScrollEdges } from './useBoardLayout.ts'
+import { useSheetMotion } from './useSheetMotion.ts'
 import { Tool } from './visual.tsx'
 
 interface Props {
@@ -10,6 +12,7 @@ interface Props {
   className?: string
   busy?: boolean
   locked?: boolean
+  confirmClose?: () => void
 }
 
 // Экранная клавиатура может уменьшить только видимую часть окна.
@@ -49,22 +52,28 @@ export function followViewport(dialog: HTMLDialogElement, body: HTMLElement) {
 
 // Нативный dialog удерживает фокус и возвращает его кнопке, открывшей окно.
 // Меню размещаем внутри dialog, за пределами прокручиваемого блока.
-export function Sheet({ title, close, children, footer, className = '', busy, locked }: Props) {
+export function Sheet({ title, close, children, footer, className = '', busy, locked, confirmClose }: Props) {
   const box = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = box.current!
     dialog.showModal()
     const first = dialog.querySelector<HTMLElement>('[data-first]')
     first?.focus({ preventScroll: true })
-    const stop = followViewport(dialog, dialog.querySelector<HTMLElement>('.sheet-body')!)
+    const body = dialog.querySelector<HTMLElement>('.sheet-body')!
+    const stop = followViewport(dialog, body)
+    const updateEdges = () => markScrollEdges(body)
+    const observer = new ResizeObserver(updateEdges)
+    observer.observe(body)
+    for (const child of body.children) observer.observe(child)
+    body.addEventListener('scroll', updateEdges, { passive: true })
     return () => {
+      observer.disconnect()
+      body.removeEventListener('scroll', updateEdges)
       stop?.()
       dialog.close()
     }
   }, [])
-  const dismiss = () => {
-    if (!locked && !busy) close()
-  }
+  const { panel, dismiss, handle } = useSheetMotion(close, !!(locked || busy), confirmClose)
   return (
     <dialog
       className={'sheet ' + className}
@@ -72,14 +81,15 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
+        e.stopPropagation()
         dismiss()
       }}
       onClick={(e) => {
         if (e.target === box.current) dismiss()
       }}
     >
-      <div className="sheet-inner">
-        <header className="sheet-head">
+      <div className="sheet-inner" ref={panel}>
+        <header className="sheet-head" {...handle}>
           <span aria-hidden="true" />
           <h2>{title}</h2>
           {!locked && (

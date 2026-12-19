@@ -120,6 +120,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
   const locked = readOnly || lost || busy
   const validIds = assignees.filter((id) => current?.members.some((m) => m.id === id))
   const kept = (card?.attachments || []).filter((f) => !removed.includes(f.id))
+  const attachmentCount = kept.length + files.length
   const suggestions = [
     ...new Set((currentBoard || board).columns.flatMap((c) => c.cards.flatMap((t) => t.labels))),
   ]
@@ -171,16 +172,12 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
     )
     saved(result, to)
   }
-  function dismiss() {
-    if (confirm) setConfirm(false)
-    else if (dirty) setConfirm(true)
-    else close()
-  }
   return (
     <>
       <Sheet
         title={card ? 'Задача' : 'Новая задача'}
-        close={dismiss}
+        close={close}
+        confirmClose={dirty ? () => setConfirm(true) : undefined}
         busy={busy}
         className="task-sheet"
         footer={
@@ -253,7 +250,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                 maxLength={5000}
                 onChange={(e) => setDescription(e.target.value)}
                 readOnly={readOnly || lost}
-                rows={2}
+                rows={1}
               />
             )}
           </fieldset>
@@ -357,7 +354,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
             <div className="file-heading">
               <span className="property">
                 <Icon name="link" />
-                Вложения
+                {attachmentCount ? 'Вложения · ' + attachmentCount : 'Вложения'}
               </span>
               {!readOnly && (
                 <button
@@ -365,7 +362,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                   className="add-file"
                   aria-label="Прикрепить файл"
                   onClick={() => picker.current?.click()}
-                  disabled={locked || files.length + kept.length >= 5}
+                  disabled={locked || attachmentCount >= 5}
                 >
                   <Icon name="plus" size={17} />
                   Добавить файл
@@ -423,10 +420,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                 onChange={(e) => {
                   const added = Array.from(e.target.files || [])
                   e.target.value = ''
-                  if (
-                    added.length + files.length + kept.length > 5 ||
-                    added.some((f) => f.size > 5 * 1024 * 1024)
-                  ) {
+                  if (added.length + attachmentCount > 5 || added.some((f) => f.size > 5 * 1024 * 1024)) {
                     setError('Можно добавить до 5 файлов по 5 МиБ каждый.')
                   } else {
                     setFiles([...files, ...added])
@@ -441,9 +435,13 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
         </form>
       </Sheet>
       {confirm && (
-        <Sheet title="Закрыть без сохранения?" className="compact-sheet" close={() => setConfirm(false)}>
+        <Sheet
+          title="Закрыть без сохранения?"
+          className="compact-sheet confirm-task"
+          close={() => setConfirm(false)}
+        >
           <button type="button" className="primary" data-first onClick={() => setConfirm(false)}>
-            Продолжить
+            Вернуться к задаче
           </button>
           <button type="button" className="text-button danger" onClick={close}>
             Закрыть без сохранения

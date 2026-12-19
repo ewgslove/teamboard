@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { button, capture, column, command, connect, option, primary, workspace } from './helpers.ts'
+import { button, capture, column, command, connect, option, primary, settleSheet, workspace } from './helpers.ts'
 
 test('Оборванный JSON после HTTP 200 и пустой ответ после записи не порождают дубль', async ({ page }) => {
   await connect(page, 'member-1')
@@ -111,7 +111,10 @@ test('Конфликт версий не стирает текст, сохран
   await page.setViewportSize({ width: 320, height: 560 })
   const card = page.locator('[data-card=card-9]')
   await card.click()
-  await page.getByPlaceholder('Описание').fill('Локальные заметки')
+  await settleSheet(page)
+  // Достаточно текста, чтобы даже в компактном режиме пришлось прокрутить форму.
+  const notes = 'Локальные заметки\nКоманды\nАргументы\nОтветы\nОшибки\nПрава\nПорядок\nПример вызова'
+  await page.getByPlaceholder('Описание').fill(notes)
   await button(page, 'Прикрепить файл').scrollIntoViewIfNeeded()
   await expect(page.getByPlaceholder('Название задачи')).not.toBeInViewport()
   const remote = (await workspace(other)).projects[0].boards[0].columns
@@ -127,13 +130,13 @@ test('Конфликт версий не стирает текст, сохран
     removeFiles: [],
   })
   await expect(page.getByText(/Задачу уже изменили/)).toBeInViewport({ ratio: 1 })
-  await expect(page.getByPlaceholder('Описание')).toHaveValue('Локальные заметки')
+  await expect(page.getByPlaceholder('Описание')).toHaveValue(notes)
   await expect(button(page, 'Сохранить')).toBeDisabled()
   await capture(page, 'conflict')
   await button(page, 'Закрыть').click()
   await capture(page, 'discard')
-  await button(page, 'Продолжить').click()
-  await expect(page.getByPlaceholder('Описание')).toHaveValue('Локальные заметки')
+  await button(page, 'Вернуться к задаче').click()
+  await expect(page.getByPlaceholder('Описание')).toHaveValue(notes)
   await button(page, 'Закрыть').click()
   await button(page, 'Закрыть без сохранения').click()
   await expect(card).toHaveText(/Согласовать контракт MCP/)

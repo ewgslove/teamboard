@@ -26,6 +26,7 @@ for (const theme of ['light', 'dark'] as const) {
           await button(page, 'Новая задача').click()
           await expect(page.locator('input[name=columnId]')).toHaveValue(ids[i])
           await button(page, 'Закрыть').click()
+          await expect(button(page, 'Новая задача')).toBeFocused()
           await pill.focus()
         }
       }

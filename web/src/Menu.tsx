@@ -136,6 +136,19 @@ export function Menu({
   function close(restore = true) {
     setOpen(false)
     if (restore) trigger.current?.focus({ preventScroll: true })
+    if (tags && restore) {
+      // После выбора на низком экране показываем и кнопку, и новые метки.
+      // При клике в другое поле его собственная прокрутка имеет приоритет.
+      requestAnimationFrame(() => {
+        const group = trigger.current?.closest('.labels-group')
+        const body = group?.closest('.sheet-body')
+        if (!group || !body || document.activeElement !== trigger.current) return
+        const rect = group.getBoundingClientRect()
+        const bounds = body.getBoundingClientRect()
+        if (rect.height < bounds.height && (rect.top < bounds.top || rect.bottom > bounds.bottom))
+          group.scrollIntoView({ block: 'nearest' })
+      })
+    }
   }
   function focus(index: number) {
     const row = list.current?.querySelector<HTMLButtonElement>('[data-index="' + index + '"]')

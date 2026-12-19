@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { boxCheck, button, capture, connect } from './helpers.ts'
+import { boxCheck, button, capture, connect, settleSheet } from './helpers.ts'
 
 test.use({ hasTouch: true })
 
@@ -23,6 +23,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(name).toBeFocused()
       await expect(name).toHaveCSS('outline-style', 'none')
       await page.evaluate(() => document.fonts.ready)
+      await settleSheet(page)
       const frame = (await header.boundingBox())!
       const title = (await heading.boundingBox())!
       const close = (await button(page, 'Закрыть').boundingBox())!

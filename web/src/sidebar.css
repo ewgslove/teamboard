@@ -297,7 +297,7 @@ button.section-title {
   animation: shade-in 265ms ease-out;
 }
 
-@media (min-height: 570px) {
+@media (min-height: 540px) {
   .sidebar {
     overflow: visible;
   }
@@ -549,7 +549,48 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
     height: 44px;
   }
 }
-@media (min-height: 570px) and (max-height: 780px) {
+/* На телефоне панель продолжает левую кромку экрана.
+   Оставляем рядом полосу в одно касание для закрытия. */
+@media (max-width: 740px) {
+  .drawer-open .sidebar {
+    margin: 0;
+    width: min(336px, calc(100vw - 44px));
+    border-radius: 0 28px 28px 0;
+    padding-top: env(safe-area-inset-top);
+    padding-left: max(16px, env(safe-area-inset-left));
+    box-shadow: 8px 0 48px #0b152d1a;
+    overscroll-behavior: contain;
+  }
+  .drawer-open .account-row {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .dock {
+    transition: opacity 180ms ease-out;
+  }
+  .drawer-open .dock {
+    opacity: 0;
+  }
+  .drawer-open .workspace-button {
+    padding-right: 14px;
+  }
+  .drawer-open .nav-row small {
+    min-width: 20px;
+    text-align: center;
+  }
+  .drawer-open .section-title {
+    padding-right: 0;
+  }
+  .drawer-open button.section-title {
+    padding-right: 15px;
+  }
+  .drawer-open .account-row > .tool {
+    margin-inline: 0;
+  }
+  .drawer-open .nav-scroll {
+    overscroll-behavior: contain;
+  }
+}
+@media (min-height: 540px) and (max-height: 780px) {
   .sidebar .brand-row {
     height: 64px;
     padding-top: 0;
@@ -571,9 +612,9 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
     padding-block: 6px;
   }
 }
-@media (min-height: 570px) and (max-height: 740px) {
+@media (min-height: 540px) and (max-height: 740px) {
   .drawer-open .nav-scroll {
-    padding-block: 4px;
+    padding-block: 12px 4px;
   }
   .drawer-open .nav-scroll nav + nav {
     margin-top: 6px;

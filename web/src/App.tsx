@@ -72,12 +72,13 @@ export function App() {
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setToast(''), 3600)
   }
-  function close() {
-    open(undefined)
-    // При одновременном закрытии формы и подтверждения браузер не всегда возвращает фокус.
+  // Ждём, пока React уберёт dialog. К этому моменту кнопка в мобильной
+  // панели может быть скрыта — тогда возвращаемся к кнопке открытия меню.
+  useEffect(() => {
+    if (view || !opener.current) return
     const previous = opener.current
     opener.current = null
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       if (document.activeElement && document.activeElement !== document.body) return
       if (previous?.isConnected && previous.getClientRects().length) previous.focus({ preventScroll: true })
       else {
@@ -87,6 +88,11 @@ export function App() {
         button?.focus({ preventScroll: true })
       }
     })
+    return () => cancelAnimationFrame(frame)
+  }, [view])
+
+  function close() {
+    open(undefined)
     if (location.pathname !== '/' || location.search) history.replaceState(null, '', '/')
     sessionStorage.removeItem('deviceReturn')
   }

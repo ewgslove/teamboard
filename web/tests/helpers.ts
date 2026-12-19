@@ -34,6 +34,18 @@ export async function workspace(page: Page): Promise<Workspace> {
   return res.json()
 }
 
+// Снимаем размеры после фактического завершения движения. Уменьшенная
+// анимация и разные скорости браузеров не требуют отдельного таймера.
+export async function settleSheet(page: Page) {
+  await page
+    .locator('.sheet-inner')
+    .last()
+    .evaluate(async (panel) => {
+      await Promise.allSettled(panel.getAnimations().map((a) => a.finished))
+      await new Promise(requestAnimationFrame)
+    })
+}
+
 export async function capture(page: Page, name: string) {
   const dir = process.env.EVIDENCE_DIR
   if (!dir) return

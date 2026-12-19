@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { action, button, capture, column, connect, boxCheck } from './helpers.ts'
+import { action, button, capture, column, connect, boxCheck, settleSheet } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
   test('Сверка с фреймами Nodes на 375 × 812 · ' + theme, async ({ page }) => {
@@ -15,9 +15,18 @@ for (const theme of ['light', 'dark'] as const) {
     await page.locator('.workspace-button').click()
     await shot('project')
     const sheet = page.locator('.sheet-inner')
-    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 62, width: 375 })
+    // Контентные панели стоят на нижней границе экрана. Отступ до первой
+    // строки отсчитываем от шапки, даже если на экране всего один проект.
+    async function top() {
+      await settleSheet(page)
+      const bounds = (await sheet.boundingBox())!
+      expect(bounds).toMatchObject({ x: 0, width: 375 })
+      expect(bounds.y + bounds.height).toBe(812)
+      return bounds.y
+    }
+    const projects = await top()
     const firstProject = page.locator('.person-button').first()
-    expect(await firstProject.boundingBox()).toMatchObject({ height: 64 })
+    expect(await firstProject.boundingBox()).toMatchObject({ y: projects + 68, height: 64 })
     expect(await firstProject.locator('.glyph').boundingBox()).toMatchObject({
       x: 319,
       width: 20,
@@ -33,12 +42,12 @@ for (const theme of ['light', 'dark'] as const) {
     await button(page, 'Открыть меню').click()
     await page.locator('.nav-row').filter({ hasText: 'Участники' }).click()
     await shot('members')
-    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 72, width: 375 })
+    const people = await top()
     const firstFour = page.locator('.person-row .avatar')
     for (let i = 0; i < 4; i++) {
       expect(await firstFour.nth(i).boundingBox()).toMatchObject({
         x: 16,
-        y: 164 + i * 60,
+        y: people + 74 + i * 60,
         width: 40,
         height: 40,
       })
@@ -60,14 +69,18 @@ for (const theme of ['light', 'dark'] as const) {
     await button(page, 'Закрыть').click()
     await button(page, 'Новая задача').click()
     await shot('task')
-    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 72, width: 375 })
+    const task = await top()
+    expect(await page.getByPlaceholder('Название задачи').boundingBox()).toMatchObject({ y: task + 64 })
+    const last = (await page.locator('.files-group').boundingBox())!
+    expect((await button(page, 'Создать задачу').boundingBox())!.y - last.y - last.height).toBe(24)
     expect(await button(page, 'Колонка').boundingBox()).toMatchObject({ height: 52 })
     await button(page, 'Закрыть').click()
     await button(page, 'Открыть меню').click()
     await page.locator('.profile').click()
     await shot('profile')
+    const profile = await top()
     expect(await page.locator('.profile-intro .avatar').boundingBox()).toMatchObject({
-      y: 156,
+      y: profile + 64,
       width: 100,
       height: 100,
     })

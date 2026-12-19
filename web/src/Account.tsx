@@ -136,7 +136,7 @@ interface ProfileProps {
 export function Profile({ me, close, session, device, signOut, changeUser }: ProfileProps) {
   const { busy, submit, error } = useSubmit()
   return (
-    <Sheet title="Аккаунт" close={close} busy={busy} className="tall profile-sheet">
+    <Sheet title="Аккаунт" close={close} busy={busy} className="profile-sheet">
       <div className="profile-intro">
         <Avatar person={me} size={100} />
         <b>{me.name}</b>

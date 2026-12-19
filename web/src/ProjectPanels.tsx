@@ -49,7 +49,7 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
 
   if (view.kind === 'projects')
     return (
-      <Sheet title="Проекты" close={close} className="tall projects-sheet">
+      <Sheet title="Проекты" close={close} className="projects-sheet">
         {data.projects.length ? (
           <div className="group">
             {data.projects.map((p) => {
@@ -202,7 +202,7 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
         title="Участники"
         close={close}
         busy={busy}
-        className="tall team-sheet"
+        className="team-sheet"
         footer={
           <div className="member-tools">
             <SearchField aria-label="Найти участника" placeholder="Поиск" value={search} change={setSearch} />
@@ -219,7 +219,8 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
           </div>
         }
       >
-        <div className="person-list">
+        {/* Поиск не сдвигает заголовок и строки короткого списка при каждом вводе. */}
+        <div className="person-list" style={{ minHeight: Math.min(project.members.length, 6) * 60 }}>
           {results.map((m) => (
             <div className="person-row" key={m.id}>
               <Avatar person={m} size={40} />

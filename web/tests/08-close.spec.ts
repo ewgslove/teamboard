@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { button, capture, connect } from './helpers.ts'
+import { button, capture, connect, settleSheet } from './helpers.ts'
 import { mkdir } from 'node:fs/promises'
 
 async function plain(control: Locator, keyboard = false) {
@@ -38,6 +38,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await connect(page, 'member-1')
         const create = button(page, 'Новая задача')
         await create.click()
+        await settleSheet(page)
         const close = button(page, 'Закрыть')
         const box = (await close.boundingBox())!
         expect([box.width, box.height]).toEqual([44, 44])
@@ -57,6 +58,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
         await page.mouse.move(1, 1)
         await create.press('Enter')
+        await settleSheet(page)
         await page.keyboard.press('Shift+Tab')
         await expect(close).toBeFocused()
         await plain(close, true)

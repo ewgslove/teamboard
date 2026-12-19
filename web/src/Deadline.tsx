@@ -31,6 +31,7 @@ export function Deadline({
   const toggle = useRef<HTMLButtonElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [cursor, setCursor] = useState(new Date())
   useEffect(() => {
     if (disabled) setOpen(false)
@@ -95,7 +96,10 @@ export function Deadline({
           type="text"
           inputMode="numeric"
           name="dueDate"
-          placeholder={disabled ? 'Без срока' : 'ДД.ММ.ГГГГ'}
+          placeholder={editing ? 'ДД.ММ.ГГГГ' : 'Без срока'}
+          aria-description="Дата в формате ДД.ММ.ГГГГ"
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
           autoComplete="off"
           value={value}
           onChange={(e) => {

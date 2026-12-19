@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { boxCheck, button, capture, connect, fixture } from './helpers.ts'
+import { boxCheck, button, capture, connect, fixture, settleSheet } from './helpers.ts'
 
 test.use({ hasTouch: true })
 test.afterEach(async ({ page }) => {
@@ -25,6 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
       await connect(page, 'member-1')
       await button(page, 'Новая задача').click()
+      await settleSheet(page)
       const field = button(page, 'Выбрать метки')
       const menu = page.getByRole('menu', { name: 'Выбрать метки' })
       const items = menu.getByRole('menuitemcheckbox')

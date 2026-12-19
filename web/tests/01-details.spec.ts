@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { boxCheck, button, capture, column, connect, option } from './helpers.ts'
+import { boxCheck, button, capture, column, connect, option, settleSheet } from './helpers.ts'
 
 test.use({ hasTouch: true })
 
@@ -107,6 +107,7 @@ for (const [width, height] of sizes)
       await find.fill('Алина')
       const line = page.locator('.person-list .person-row')
       await expect(line).toHaveCount(1)
+      await settleSheet(page)
       const nameBox = (await line.locator('.identity').boundingBox())!
       await page.touchscreen.tap(nameBox.x + 10, nameBox.y + 12)
       await expect(option(page, 'Наблюдатель')).toBeVisible()

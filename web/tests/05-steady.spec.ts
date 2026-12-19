@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Workspace } from '../shared/model.ts'
-import { boxCheck, button, capture, connect, option } from './helpers.ts'
+import { boxCheck, button, capture, connect, option, settleSheet } from './helpers.ts'
 
 // Ждём фактического завершения нажатия. Скорость отрисовки у браузеров разная.
 async function settle(control: Locator) {
@@ -80,6 +80,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.evaluate(() => document.fonts.ready)
       await checkSteady(page, 'Перейти к колонке')
       await button(page, 'Новая задача').click()
+      await settleSheet(page)
       const close = button(page, 'Закрыть')
       await expect(close).toBeVisible()
       await expect(close).not.toHaveClass(/\bglass\b/)
@@ -140,6 +141,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
       await connect(page, 'member-1')
       await button(page, 'Новая задача').click()
+      await settleSheet(page)
       const column = button(page, 'Колонка')
       const people = button(page, 'Исполнители')
       const tags = button(page, 'Выбрать метки')
