@@ -25,6 +25,42 @@ async function transaction<T>(pool: Pool, run: (db: PoolClient) => Promise<T>): 
   }
 }
 
+function findAttachment({ projects }: Pick<State, 'projects'>, id: string) {
+  return projects
+    .flatMap((p) => p.boards)
+    .flatMap((b) => b.columns)
+    .flatMap((c) => c.cards)
+    .flatMap((c) => c.attachments)
+    .find((a) => a.id === id)
+}
+
+// В существующем демо заменяем только точную копию прежнего примера.
+// Файл мог быть удалён, а саму карточку могли переименовать или перенести.
+async function updateCardExample(db: PoolClient) {
+  const id = 'file-api'
+  const previous = Buffer.from(
+    JSON.stringify(
+      { id: 'card-1', title: 'Подготовить отчёт', columnId: 'doing', assigneeId: 'member-1' },
+      null,
+      2
+    )
+  )
+  const { rows } = await db.query<{ document: State }>(
+    `SELECT s.document FROM web_demo_state s
+     JOIN web_demo_files f ON f.id = $1 AND f.content = $2
+     WHERE s.id = 1 FOR UPDATE OF s`,
+    [id, previous]
+  )
+  const state = rows[0]?.document
+  if (!state) return
+  const attachment = findAttachment(state, id)
+  if (!attachment || attachment.name !== seedFiles[id].name) return
+  const bytes = Buffer.from(seedFiles[id].base64, 'base64')
+  attachment.size = bytes.length
+  await db.query('UPDATE web_demo_files SET content = $1 WHERE id = $2', [bytes, id])
+  await db.query('UPDATE web_demo_state SET document = $1 WHERE id = 1', [state])
+}
+
 async function setup(db: PoolClient) {
   // Два экземпляра Web могут стартовать одновременно на чистой базе.
   await db.query("SELECT pg_advisory_xact_lock(hashtext(current_schema() || '.web_demo_state'))")
@@ -43,7 +79,7 @@ async function setup(db: PoolClient) {
   const seeded = await db.query('INSERT INTO web_demo_state VALUES (1, $1) ON CONFLICT DO NOTHING', [
     { projects: seedProjects(), invites: [] },
   ])
-  if (!seeded.rowCount) return
+  if (!seeded.rowCount) return updateCardExample(db)
   for (const [id, file] of Object.entries(seedFiles)) {
     await db.query('INSERT INTO web_demo_files VALUES ($1, $2)', [id, Buffer.from(file.base64, 'base64')])
   }
@@ -116,14 +152,7 @@ export async function createDemoCore(pool: Pool): Promise<Core> {
         [id]
       )
       const row = result.rows[0]
-      const file =
-        row &&
-        view(row.document, me)
-          .projects.flatMap((p) => p.boards)
-          .flatMap((b) => b.columns)
-          .flatMap((c) => c.cards)
-          .flatMap((c) => c.attachments)
-          .find((a) => a.id === id)
+      const file = row && findAttachment(view(row.document, me), id)
       if (!file) throw new ApiError(404, 'Вложение недоступно.')
       return { name: file.name, base64: row.content.toString('base64') }
     },

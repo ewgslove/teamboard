@@ -23,7 +23,7 @@ function request(command: Command, files: Change['files'] = []) {
   return parseChange({ requestId: randomUUID(), command, files })
 }
 
-function column(workspace: Workspace, id: string) {
+function column(workspace: Pick<Workspace, 'projects'>, id: string) {
   const match = workspace.projects
     .flatMap((p) => p.boards)
     .flatMap((b) => b.columns)
@@ -156,6 +156,43 @@ test(
       assert.equal(downloaded.name, attachment.name)
       assert.equal(Buffer.from(downloaded.base64, 'base64').length, attachment.size)
       await assert.rejects(second.attachment(stranger, attachment.id), status(404))
+    })
+
+    await t.test('Обновляем только старый пример JSON, сохраняя доски, правки и другие файлы', async () => {
+      const original = await web.read(owner)
+      const demo = await web.attachment(owner, 'file-api')
+      const contents = Buffer.from(demo.base64, 'base64')
+      const legacy = Buffer.from(
+        JSON.stringify(
+          { id: 'card-1', title: 'Подготовить отчёт', columnId: 'doing', assigneeId: 'member-1' },
+          null,
+          2
+        )
+      )
+      const pool = pools[0]
+      const replaceFile = (bytes: Buffer) =>
+        pool.query("UPDATE web_demo_files SET content = $1 WHERE id = 'file-api'", [bytes])
+      const { rows } = await pool.query<{ document: Pick<Workspace, 'projects'> }>(
+        'SELECT document FROM web_demo_state'
+      )
+      const { document } = rows[0]
+      const sample = column(document, 'backlog').cards.find((c) => c.id === 'card-3')!.attachments[0]
+      assert.equal(sample.size, contents.length)
+      sample.size = legacy.length
+      await pool.query('UPDATE web_demo_state SET document = $1', [document])
+      await replaceFile(legacy)
+      const cover = await web.attachment(owner, 'file-cover')
+      await Promise.all(pools.map(createDemoCore))
+      assert.deepEqual(await web.read(owner), original)
+      assert.deepEqual(await second.attachment(owner, 'file-api'), demo)
+      assert.deepEqual(await second.attachment(owner, 'file-cover'), cover)
+      assert.deepEqual(JSON.parse(contents.toString('utf8')).assigneeIds, ['member-1'])
+
+      const custom = Buffer.alloc(contents.length, 32)
+      await replaceFile(custom)
+      await createDemoCore(pool)
+      assert.equal((await web.attachment(owner, 'file-api')).base64, custom.toString('base64'))
+      await replaceFile(contents)
     })
 
     await t.test('Приглашение видят владелец и адресат, принять может только адресат', async () => {
