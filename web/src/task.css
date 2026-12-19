@@ -1,0 +1,490 @@
+.task-sheet {
+  width: min(510px, calc(100vw - 32px));
+}
+.task-sheet .sheet-head {
+  padding-block: 11px 9px;
+}
+.task-sheet .sheet-head h2 {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 630;
+  letter-spacing: -0.02em;
+}
+.task-sheet .sheet-body {
+  padding-top: 0;
+  scroll-padding-block: 20px;
+}
+.task-inputs .field {
+  margin: 0;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.task-sheet .task-inputs .title-input {
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.012em;
+  font-weight: 575;
+  padding: 14px var(--inset);
+  min-height: var(--row);
+  border-radius: var(--field-radius) var(--field-radius) 0 0;
+}
+.task-inputs .title-input::placeholder {
+  font-size: 17px;
+  font-weight: 500;
+}
+.task-inputs .title-input:only-child {
+  border-radius: var(--field-radius);
+}
+/* У textarea нет псевдоэлемента для обычного разделителя группы.
+   Линия всегда следует за последней строкой растущего заголовка. */
+.task-inputs .title-input:not(:only-child) {
+  background: linear-gradient(var(--separator), var(--separator)) center bottom /
+    calc(100% - 2 * var(--inset)) 1px no-repeat;
+}
+.task-inputs textarea[name='description'] {
+  border-radius: 0 0 var(--field-radius) var(--field-radius);
+  min-height: 62px;
+  max-height: max(136px, 42dvh);
+  padding: 13px var(--inset) 15px;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.007em;
+}
+[data-theme='dark'] .task-inputs textarea[name='description'] {
+  font-weight: 390;
+}
+.task-sheet .choice-value {
+  font-weight: 435;
+}
+.task-sheet :is(input, textarea)::placeholder {
+  color: light-dark(#73757d, var(--muted));
+  opacity: 1;
+}
+/* При вводе видны каретка и более тёмная подсказка. Рамку оставляем
+   для переходов с клавиатуры и режима высокой контрастности. */
+.task-sheet :is(input, textarea):focus-visible {
+  caret-color: var(--ink);
+  outline: none;
+}
+.task-sheet :is(input, textarea):focus-visible::placeholder {
+  color: var(--secondary);
+}
+[data-tabbing] .task-sheet :is(input, textarea):focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .task-sheet :is(input, textarea):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+.task-sheet .property,
+.task-sheet .form .property {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--row-title);
+  font-weight: 465;
+  margin: 0;
+  color: inherit;
+  white-space: nowrap;
+  flex: none;
+}
+.task-sheet .property > .glyph,
+.task-sheet .choice .property > .glyph {
+  color: var(--secondary);
+}
+.task-sheet .group .property:first-child {
+  flex: none;
+}
+.task-sheet .form .deadline .property {
+  margin-right: auto;
+}
+.properties .choice > .glyph {
+  width: 18px !important;
+  height: 18px !important;
+}
+/* Права могут измениться при открытой форме. Значения остаются читаемыми. */
+.task-sheet .choice:disabled {
+  opacity: 1;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.task-sheet .choice:disabled > .glyph {
+  display: none;
+}
+.task-sheet .choice:disabled .choice-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.deadline {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 8px 4px 16px;
+  gap: 8px;
+}
+.deadline input {
+  width: 128px;
+  text-align: right;
+  font-size: 15px;
+  color: var(--secondary);
+  border-radius: 8px;
+  padding: 8px 4px;
+}
+.deadline input:disabled {
+  opacity: 1;
+  padding-right: 10px;
+}
+/* Подсвечиваем сам календарь. Прозрачная область касания не должна
+   рисовать выступающий круг у края строки. */
+.deadline .tool:is(:hover, [aria-expanded='true']) {
+  background: transparent;
+  color: var(--action);
+}
+.deadline .tool:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: -3px;
+}
+.calendar {
+  padding: 0 16px 12px;
+  font-size: 14px;
+}
+.month {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+}
+.month strong {
+  font-weight: 550;
+  font-size: 15px;
+}
+.month strong:first-letter {
+  text-transform: uppercase;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+}
+.days span {
+  color: var(--secondary);
+  font-size: 12px;
+  text-align: center;
+  padding: 4px 0;
+}
+.days button {
+  border-radius: 18px;
+  height: 36px;
+}
+.days button:hover {
+  background: var(--hover);
+}
+.days button[aria-current='date'] {
+  color: var(--action);
+  font-weight: 650;
+}
+.days button[aria-pressed='true'] {
+  color: white;
+  background: var(--solid);
+}
+.file-heading,
+.tag-heading,
+.tag-picker,
+.add-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.file-heading,
+.tag-heading {
+  justify-content: space-between;
+  padding: 0 16px;
+  min-height: 52px;
+}
+.tag-count {
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tag-heading {
+  min-height: 46px;
+}
+.tag-picker,
+.add-file {
+  height: 44px;
+  padding: 0 10px;
+  margin-right: -10px;
+  font-size: 14px;
+  color: var(--action);
+  border-radius: 14px;
+  font-weight: 530;
+}
+.tag-picker:active:not(:disabled),
+.add-file:active:not(:disabled) {
+  color: color-mix(in srgb, var(--action) 77%, var(--ink));
+}
+.tag-picker:focus-visible,
+.add-file:focus-visible {
+  outline-color: var(--secondary);
+  outline-offset: -5px;
+  outline-width: 2px;
+}
+.group.labels-group > .labels-input::before {
+  display: none;
+}
+.labels-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 14px 10px;
+  min-height: 40px;
+  gap: 5px 8px;
+}
+.labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
+  /* Нижний отступ остаётся за пределами прокручиваемой области. */
+  padding-bottom: 0;
+  border-bottom: 10px solid transparent;
+  overflow: auto;
+  scrollbar-width: thin;
+  align-content: flex-start;
+}
+.labels-input > button.label {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 6px 4px 12px;
+  gap: 2px;
+  text-align: center;
+}
+.labels-input > button.label:hover > .glyph {
+  opacity: 1;
+}
+.labels-input .label {
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.labels-input > button > span {
+  min-width: 0;
+}
+.labels-input > button > .glyph {
+  opacity: 0.76;
+  transition: opacity 140ms;
+}
+.labels-input input {
+  flex: 1;
+  min-width: 116px;
+  height: 32px;
+  font-size: 15px;
+  padding-inline: 2px;
+  border-radius: 10px;
+}
+.labels-input input:focus-visible {
+  outline-offset: 1px;
+  outline-width: 2px;
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 16px;
+  min-height: 52px;
+  font-size: 14px;
+}
+.file-row > :nth-child(2) {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+.file-row small {
+  color: var(--secondary);
+  flex: none;
+}
+.file-preview {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: none;
+}
+.file-row > a {
+  color: var(--ink);
+  font-weight: 530;
+}
+.file-row > a:hover {
+  color: var(--action);
+}
+@media (max-width: 600px) {
+  .task-sheet {
+    width: 100%;
+  }
+  .task-sheet .sheet-head {
+    padding-block: 14px 6px;
+  }
+  .task-sheet .sheet-head h2 {
+    font-size: 18px;
+    font-weight: 610;
+  }
+  .task-sheet .choice,
+  .task-sheet .tag-picker,
+  .task-sheet .add-file {
+    font-size: 15px;
+  }
+  .task-sheet .group.properties > :not([hidden]) ~ :not([hidden])::before {
+    left: 46px;
+  }
+  .task-sheet .files-group:not(:has(.file-row)) {
+    border-radius: 26px;
+  }
+  .task-sheet .deadline {
+    gap: 0;
+    padding-right: 3px;
+  }
+  .task-sheet .deadline input:not(:disabled) {
+    padding-right: 0;
+  }
+  .deadline input:not(:focus) {
+    font-size: 15px;
+    font-weight: 435;
+  }
+  .deadline .tool {
+    margin-right: -5px;
+    padding-right: 10px;
+    position: relative;
+  }
+  .deadline .tool:focus-visible {
+    outline: none;
+  }
+  .deadline .tool:focus-visible::before {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    outline: 2px solid var(--secondary);
+  }
+  .task-sheet .tag-picker {
+    border-radius: 999px;
+  }
+  .confirm-task .sheet-inner .sheet-body {
+    padding-top: 10px;
+  }
+  .task-sheet .faces {
+    display: none;
+  }
+  .task-sheet .task-inputs textarea[name='description'],
+  .task-sheet .field,
+  .task-sheet input {
+    font-size: 16px;
+  }
+  .deadline .tool {
+    width: 44px;
+    height: 44px;
+  }
+  .task-sheet .sheet-footer {
+    padding-block: 20px max(20px, env(safe-area-inset-bottom));
+  }
+  .labels-input input,
+  .labels-input > button.label {
+    min-height: 36px;
+  }
+}
+@media (min-width: 375px) and (max-width: 600px) {
+  .labels-input {
+    padding-left: 44px;
+  }
+}
+@media (max-width: 370px) {
+  .labels-input {
+    gap: 5px;
+    padding-inline: 12px;
+  }
+  .labels-input > button.label {
+    padding-inline: 10px 5px;
+  }
+  .labels-input input {
+    min-width: 112px;
+  }
+  .labels-input input::placeholder {
+    font-size: 13.5px;
+  }
+  .task-sheet .form .property {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .task-sheet .property .glyph {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  .task-sheet .form .choice {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .task-sheet .choice-value {
+    font-size: 13px;
+  }
+  .task-sheet .form .properties .choice {
+    padding-inline: 13px;
+  }
+  .file-heading,
+  .tag-heading {
+    padding-inline: 13px;
+  }
+  .file-heading,
+  .add-file {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .task-sheet .group.properties > :not([hidden]) ~ :not([hidden])::before {
+    left: 37px;
+  }
+  .task-sheet .deadline {
+    padding-inline: 13px 0;
+  }
+  .deadline input {
+    width: 121px;
+  }
+  .deadline input:not(:focus) {
+    font-size: 13px;
+  }
+  .deadline .tool {
+    margin-right: -7px;
+    padding-right: 14px;
+  }
+}
+@media (max-width: 600px) and (max-height: 650px) {
+  .task-sheet .sheet-head {
+    padding-block: 12px 2px;
+  }
+  .task-sheet .form {
+    gap: 10px;
+  }
+  .task-sheet .task-inputs .title-input {
+    padding-block: 12px;
+    min-height: 48px;
+  }
+  .task-inputs textarea[name='description'] {
+    padding-block: 12px;
+    min-height: 48px;
+  }
+  .task-sheet .properties .choice,
+  .task-sheet .deadline,
+  .file-heading {
+    min-height: 46px;
+    padding-block: 1px;
+  }
+  .task-sheet .sheet-footer {
+    padding-block: 8px max(12px, env(safe-area-inset-bottom));
+  }
+}

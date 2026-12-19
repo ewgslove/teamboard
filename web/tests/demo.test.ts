@@ -1,0 +1,291 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import test from 'node:test'
+import { Pool } from 'pg'
+import { createDemoCore } from '../server/demo/index.ts'
+import { parseChange } from '../server/validation.ts'
+import { ApiError, type CardFields, type Change, type Command, type Workspace } from '../shared/model.ts'
+
+const owner = { userId: 'member-1' }
+const editor = { userId: 'member-2' }
+const stranger = { userId: 'member-5' }
+const fields: CardFields = {
+  title: 'Подготовить отчёт',
+  description: 'Проверить даты и слайды',
+  assigneeIds: [editor.userId],
+  dueDate: '2027-01-19',
+  labels: ['Защита', 'КФУ'],
+}
+const file = { name: 'Файл.bin', base64: Buffer.from([0, 1, 254, 255]).toString('base64') }
+const status = (code: number) => (error: unknown) => error instanceof ApiError && error.status === code
+
+function request(command: Command, files: Change['files'] = []) {
+  return parseChange({ requestId: randomUUID(), command, files })
+}
+
+function column(workspace: Workspace, id: string) {
+  const match = workspace.projects
+    .flatMap((p) => p.boards)
+    .flatMap((b) => b.columns)
+    .find((c) => c.id === id)
+  assert.ok(match, 'Колонка должна быть доступна')
+  return match
+}
+
+test('Валидация формы, дат, идентификаторов и вложений до вызова адаптера', () => {
+  const card = { type: 'createCard' as const, columnId: 'doing', fields }
+  assert.deepEqual(request(card, [file]).command, card)
+  for (const invalid of [
+    { title: ' ' },
+    { title: 'ы'.repeat(201) },
+    { description: 'а'.repeat(5001) },
+    { description: 'a\0b' },
+    { title: '\ud800' },
+    { dueDate: '2026-02-29' },
+    { assigneeIds: ['one', 'one'] },
+    { labels: [''] },
+    { labels: ['а'.repeat(33)] },
+    { labels: Array.from({ length: 11 }, (_, i) => String(i)) },
+  ]) {
+    assert.throws(() => request({ ...card, fields: { ...fields, ...invalid } }), status(400))
+  }
+  assert.throws(() => parseChange({ requestId: 'invalid', command: card }), status(400))
+  assert.throws(() => request({ type: 'createProject', name: 'а'.repeat(81) }), status(400))
+  assert.throws(() => request({ type: 'createProject', name: 'Новый' }, [file]), status(400))
+  const move = { type: 'moveColumn' as const, columnId: 'doing' }
+  assert.throws(() => request({ ...move, beforeId: '' }), status(400))
+  assert.throws(() => request(move, [file]), status(400))
+  assert.throws(
+    () => parseChange({ requestId: randomUUID(), command: { ...move, boardId: 'b' } }),
+    status(400)
+  )
+  assert.throws(() => request(card, Array(6).fill(file)), status(400))
+  assert.throws(() => request(card, [{ ...file, name: '../путь' }]), status(400))
+  assert.throws(() => request(card, [{ ...file, base64: 'не base64' }]), status(400))
+  const max = 5 * 1024 * 1024
+  request(card, [{ ...file, base64: Buffer.alloc(max).toString('base64') }])
+  assert.throws(
+    () => request(card, [{ ...file, base64: Buffer.alloc(max + 1).toString('base64') }]),
+    status(400)
+  )
+})
+
+const connectionString = process.env.TEST_DATABASE_URL
+test(
+  'Два экземпляра Web и общее хранилище PostgreSQL',
+  {
+    skip: !connectionString && 'Нужна переменная TEST_DATABASE_URL',
+  },
+  async (t) => {
+    // У каждого запуска отдельная схема. Существующие таблицы проекта не затрагиваются.
+    const schema = 'demo_test_' + randomUUID().replaceAll('-', '')
+    const admin = new Pool({ connectionString })
+    const pools = [1, 2].map(() => new Pool({ connectionString, options: '-c search_path=' + schema }))
+    t.after(async () => {
+      await Promise.all(pools.map((p) => p.end()))
+      try {
+        await admin.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE')
+      } finally {
+        await admin.end()
+      }
+    })
+    await admin.query('CREATE SCHEMA ' + schema)
+    const [web, second] = await Promise.all(pools.map((pool) => createDemoCore(pool)))
+    const send = (command: Command, files?: Change['files']) => web.change(owner, request(command, files))
+    const projectId = (await send({ type: 'createProject', name: 'Защита' })).id
+    const boardId = (await send({ type: 'createBoard', projectId, name: 'Первая версия' })).id
+    const doing = (await send({ type: 'createColumn', boardId, name: 'В работе' })).id
+    const done = (await send({ type: 'createColumn', boardId, name: 'Готово' })).id
+
+    await t.test(
+      'Перенос сохраняет все задачи колонки, повтор запроса учитывает последующие правки',
+      async () => {
+        const columns = (data: Workspace) =>
+          data.projects.flatMap((p) => p.boards).find((b) => b.id === 'board-1')!.columns
+        const original = columns(await web.read(owner))
+        const [todo, active, review, finished] = original
+        const move = { type: 'moveColumn' as const, columnId: todo.id }
+        const change = request({ ...move, beforeId: finished.id })
+        const applied = await second.change(editor, change)
+        assert.equal(applied.id, todo.id)
+        assert.deepEqual(columns(applied.workspace), [active, review, todo, finished])
+        assert.deepEqual(columns(await web.read(owner)), [active, review, todo, finished])
+
+        const end = [active, review, finished, todo]
+        assert.deepEqual(columns((await send(move)).workspace), end)
+        const replay = await web.change(editor, change)
+        assert.equal(replay.id, todo.id)
+        assert.deepEqual(columns(replay.workspace), end)
+        assert.deepEqual(columns((await send({ ...move, beforeId: todo.id })).workspace), end)
+        await send({ ...move, beforeId: active.id })
+        assert.deepEqual(columns(await second.read(editor)), original)
+      }
+    )
+
+    await t.test('Перенос недоступен наблюдателю, за пределы доски и к устаревшей позиции', async () => {
+      const before = await web.read(owner)
+      const move = { type: 'moveColumn' as const, columnId: 'backlog' }
+      await assert.rejects(second.change({ userId: 'member-4' }, request(move)), status(403))
+      await assert.rejects(second.change(stranger, request(move)), status(403))
+      await assert.rejects(send({ ...move, beforeId: 'ideas' }), status(409))
+      await assert.rejects(send({ ...move, beforeId: 'deleted' }), status(409))
+      assert.deepEqual(await second.read(owner), before)
+    })
+
+    await t.test('Начальные вложения открываются только у участников исходного проекта', async () => {
+      const snapshot = await second.read(owner)
+      const attachment = column(snapshot, 'backlog').cards.flatMap((c) => c.attachments)[0]
+      const downloaded = await web.attachment(owner, attachment.id)
+      assert.equal(downloaded.name, attachment.name)
+      assert.equal(Buffer.from(downloaded.base64, 'base64').length, attachment.size)
+      await assert.rejects(second.attachment(stranger, attachment.id), status(404))
+    })
+
+    await t.test('Приглашение видят владелец и адресат, принять может только адресат', async () => {
+      const invitation = {
+        type: 'invite' as const,
+        projectId,
+        userId: editor.userId,
+        role: 'editor' as const,
+      }
+      const inviteId = (await send(invitation)).id
+      assert.ok((await second.read(editor)).invites.some((i) => i.id === inviteId))
+      assert.ok(!(await second.read(stranger)).invites.some((i) => i.id === inviteId))
+      await assert.rejects(send(invitation), status(409))
+      const accept = request({ type: 'respond', inviteId, accept: true })
+      await assert.rejects(second.change(stranger, accept), status(403))
+      await second.change(editor, accept)
+      await second.change(editor, accept)
+      const project = (await web.read(editor)).projects.find((p) => p.id === projectId)
+      assert.equal(project?.members.filter((m) => m.id === editor.userId).length, 1)
+      await assert.rejects(
+        second.change(editor, request({ ...invitation, userId: stranger.userId })),
+        status(403)
+      )
+      const cancelled = await send({ ...invitation, userId: stranger.userId })
+      await send({ type: 'cancelInvite', inviteId: cancelled.id })
+      await assert.rejects(
+        second.change(stranger, request({ type: 'respond', inviteId: cancelled.id, accept: true })),
+        status(404)
+      )
+      const declined = await send({ ...invitation, userId: stranger.userId })
+      await second.change(stranger, request({ type: 'respond', inviteId: declined.id, accept: false }))
+      assert.ok(!(await web.read(stranger)).projects.some((p) => p.id === projectId))
+    })
+
+    await t.test('Имитация Telegram и MCP на границе API. Повтор и перенос без дубликата', async () => {
+      const fromTelegram = request({ type: 'createCard', columnId: doing, fields }, [file])
+      const [first, retry] = await Promise.all([
+        web.change(editor, fromTelegram),
+        second.change(editor, fromTelegram),
+      ])
+      assert.equal(first.id, retry.id)
+      const [card] = column(await web.read(owner), doing).cards
+      assert.equal(card.id, first.id)
+      assert.equal(card.attachments[0].size, 4)
+      const fromMcp = request({ type: 'moveCard', cardId: card.id, version: card.version, columnId: done })
+      await assert.rejects(second.change(stranger, fromMcp), status(403))
+      assert.equal(column(await web.read(owner), doing).cards.length, 1)
+      await second.change(editor, fromMcp)
+      await web.change(editor, fromMcp)
+      const refreshed = await (await createDemoCore(pools[0])).read(owner)
+      assert.equal(column(refreshed, doing).cards.length, 0)
+      assert.deepEqual(column(refreshed, done).cards, [{ ...card, version: card.version + 1 }])
+      const id = card.attachments[0].id
+      assert.deepEqual(await second.attachment(owner, id), file)
+      await assert.rejects(web.attachment(stranger, id), status(404))
+      await assert.rejects(web.change(editor, { ...fromMcp, requestId: fromTelegram.requestId }), status(409))
+      await assert.rejects(
+        web.change(
+          owner,
+          request({
+            type: 'moveCard',
+            cardId: card.id,
+            version: card.version + 1,
+            columnId: 'doing',
+          })
+        ),
+        status(403)
+      )
+      assert.equal(column(await web.read(editor), done).cards[0].id, card.id)
+    })
+
+    await t.test('Изменение полей и файла атомарно. Устаревший редактор получает конфликт', async () => {
+      const [card] = column(await second.read(editor), done).cards
+      const update: Command = {
+        type: 'updateCard',
+        cardId: card.id,
+        version: card.version,
+        columnId: doing,
+        fields: { ...fields, description: 'Проверено', assigneeIds: [owner.userId, editor.userId] },
+        removeFiles: [card.attachments[0].id],
+      }
+      await assert.rejects(send({ ...update, removeFiles: ['missing-file'] }), status(400))
+      await assert.rejects(send({ ...update, removeFiles: [] }, Array(5).fill(file)), status(400))
+      await assert.rejects(
+        send({ ...update, fields: { ...fields, assigneeIds: [stranger.userId] } }),
+        status(400)
+      )
+      assert.deepEqual(await web.attachment(owner, card.attachments[0].id), file)
+      const other = { name: 'Новый.txt', base64: Buffer.from('текст').toString('base64') }
+      const writes = await Promise.allSettled([
+        send(update, [other]),
+        second.change(editor, request(update, [other])),
+      ])
+      assert.equal(writes.filter((w) => w.status === 'fulfilled').length, 1)
+      const rejected = writes.find((w) => w.status === 'rejected')
+      assert.ok(rejected && status(409)(rejected.reason))
+      const [after] = column(await second.read(editor), doing).cards
+      assert.deepEqual(after, {
+        ...update.fields,
+        id: card.id,
+        version: card.version + 1,
+        attachments: after.attachments,
+      })
+      assert.equal(after.attachments.length, 1)
+      assert.deepEqual(await web.attachment(owner, after.attachments[0].id), other)
+      await assert.rejects(web.attachment(owner, card.attachments[0].id), status(404))
+    })
+
+    await t.test('Сортировка в колонке и откат при исчезновении точки вставки', async () => {
+      const [first] = column(await web.read(owner), doing).cards
+      const b = await send({ type: 'createCard', columnId: doing, fields: { ...fields, title: 'Б' } })
+      const c = await send({ type: 'createCard', columnId: doing, fields: { ...fields, title: 'В' } })
+      const move: Command = {
+        type: 'moveCard',
+        cardId: first.id,
+        version: first.version,
+        columnId: doing,
+        beforeId: c.id,
+      }
+      await send(move)
+      await assert.rejects(send({ ...move, version: first.version + 1, columnId: done }), status(409))
+      const order = column(await web.read(owner), doing).cards.map((card) => card.id)
+      assert.deepEqual(order, [b.id, first.id, c.id])
+    })
+
+    await t.test(
+      'После понижения роли изменения отклоняются, после удаления закрывается чтение',
+      async () => {
+        const [card, withFile] = column(await web.read(editor), doing).cards
+        const move = request({ type: 'moveCard', cardId: card.id, version: card.version, columnId: done })
+        const access = { type: 'access' as const, projectId, userId: editor.userId }
+        const rename = request({ type: 'renameColumn', columnId: doing, name: 'В процессе' })
+        await second.change(editor, rename)
+        assert.equal(column(await web.read(owner), doing).name, 'В процессе')
+        await send({ ...access, role: 'viewer' })
+        await assert.rejects(web.change(editor, rename), status(403))
+        await assert.rejects(second.change(editor, move), status(403))
+        assert.equal(column(await second.read(editor), doing).cards[0].id, card.id)
+        await send({ ...access, role: 'remove' })
+        const after = column(await web.read(owner), doing).cards
+        assert.ok(after.every((c) => !c.assigneeIds.includes(editor.userId)))
+        assert.equal(after[0].version, card.version + 1)
+        assert.ok(!(await second.read(editor)).projects.some((p) => p.id === projectId))
+        await assert.rejects(second.attachment(editor, withFile.attachments[0].id), status(404))
+        await assert.rejects(send({ ...access, userId: owner.userId, role: 'remove' }), status(403))
+        await assert.rejects(web.read({ userId: 'unknown' }), status(401))
+      }
+    )
+  }
+)

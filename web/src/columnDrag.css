@@ -1,0 +1,119 @@
+.lane-title[data-draggable] {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y pinch-zoom;
+}
+.as-list .lane-title[data-draggable] :is(h2, .count) {
+  touch-action: pan-x pinch-zoom;
+}
+.lanes[data-moving] {
+  scroll-snap-type: none;
+}
+[data-moving],
+[data-moving] * {
+  cursor: grabbing;
+}
+.column-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: max-content;
+  height: 44px;
+  padding-inline: 16px;
+  color: var(--card-text);
+  background: var(--lane-fill);
+  border-radius: 17px;
+  box-shadow:
+    0 2px 5px #0e162a12,
+    0 8px 26px #0e162a24;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.column-preview > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.column-preview[data-mode='tab'] {
+  border-radius: 999px;
+  height: 36px;
+  padding-inline: 12px;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 535;
+  background: var(--menu-fill);
+  color: var(--action);
+}
+[data-lifted] {
+  opacity: 0.43;
+}
+.lane[data-insert] {
+  position: relative;
+}
+.lane[data-insert]::before,
+.column-tabs [data-insert]::before {
+  position: absolute;
+  content: '';
+  z-index: 1;
+  background: var(--accent);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.lanes:not(.as-list) [data-insert]::before {
+  width: 3px;
+  top: 10px;
+  height: min(54%, 210px);
+}
+.lanes:not(.as-list) [data-insert='before']::before {
+  left: calc((var(--gutter) + 3px) / -2);
+}
+.lanes:not(.as-list) [data-insert='after']::before {
+  right: calc((var(--gutter) + 3px) / -2);
+}
+.lanes:not(.as-list) [data-insert='before']:first-child::before {
+  left: 0;
+}
+.lanes:not(.as-list) [data-insert='after']:last-child::before {
+  right: 0;
+}
+.as-list [data-insert]::before {
+  left: 16px;
+  right: 16px;
+  height: 3px;
+}
+.as-list [data-insert='before']::before {
+  top: 0;
+}
+.as-list [data-insert='after']::before {
+  bottom: -3px;
+}
+.column-tabs [data-insert] {
+  overflow: visible;
+  text-indent: 0;
+}
+.column-tabs [data-insert]::before {
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+}
+.column-tabs [data-insert='before']::before {
+  left: -1px;
+}
+.column-tabs [data-insert='after']::before {
+  right: -1px;
+}
+@media (max-width: 370px) {
+  .column-preview[data-mode='tab'] {
+    font-size: 12px;
+  }
+}
