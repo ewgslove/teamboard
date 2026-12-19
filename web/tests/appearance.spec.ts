@@ -38,12 +38,34 @@ async function checkMenu(page: Page, label: string, names: string[], next: strin
   const selected = option(page, names[0])
   await expect(trigger).toBeInViewport({ ratio: 1 })
   await expect(trigger).toHaveAccessibleDescription(names[0])
-  await trigger.click()
+  const heading = page.locator('h1')
+  const task = page.locator('[data-card]').first()
+  const titleBox = (await heading.boundingBox())!
+  const taskBox = await task.boundingBox()
+  if (label === picker) await heading.click({ position: { x: 8, y: 12 } })
+  else await trigger.click()
   await expect(list.getByRole('option')).toHaveText(names)
   await expect(selected).toBeFocused()
   await expect(selected).toHaveAttribute('aria-selected', 'true')
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await boxCheck(page)
+  if (label === picker) {
+    // Раскрытие привязано к началу заголовка, карточки и сам заголовок неподвижны.
+    const menu = (await list.boundingBox())!
+    expect(Math.abs(menu.x - titleBox.x)).toBeLessThan(1)
+    expect(Math.abs(menu.y - titleBox.y - titleBox.height - 6)).toBeLessThan(1)
+    expect(await heading.boundingBox()).toEqual(titleBox)
+    expect(await task.boundingBox()).toEqual(taskBox)
+    expect(await selected.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+    const preview = (await selected.locator('.option-preview').boundingBox())!
+    const name = (await selected.locator('.option-text').boundingBox())!
+    const check = (await selected.locator('.check-space').boundingBox())!
+    expect(preview.x).toBeLessThan(name.x)
+    expect(check.x).toBeGreaterThan(name.x + name.width)
+    for (const rect of [name, check]) {
+      expect(Math.abs(rect.y + rect.height / 2 - preview.y - preview.height / 2)).toBeLessThan(1)
+    }
+  }
   const previews = list.locator('img')
   await expect(previews).toHaveCount(label === background ? 4 : 3)
   // У однотонного фона вместо фотографии свой образец. Подписи начинаются на одной линии.
@@ -64,6 +86,11 @@ async function checkMenu(page: Page, label: string, names: string[], next: strin
 
   await page.keyboard.press('ArrowDown')
   await expect(option(page, names[1])).toBeFocused()
+  if (label === picker) {
+    await expect(list).toHaveAttribute('data-keyboard', 'true')
+    await expect(option(page, names[1])).not.toHaveCSS('box-shadow', 'none')
+    expect(await task.boundingBox()).toEqual(taskBox)
+  }
   await page.keyboard.press('Escape')
   await expect(list).toHaveCount(0)
   await expect(trigger).toBeFocused()

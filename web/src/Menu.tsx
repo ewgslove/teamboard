@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
 import type { Person } from '../shared/model.ts'
@@ -49,6 +57,8 @@ export function Menu({
   const id = useId()
   const select = value !== undefined
   const tags = className === 'tag-picker'
+  const boards = className === 'board-picker'
+  const [byKeyboard, setByKeyboard] = useState(false)
   const selected = options.find((o) => o.id === value)
   const multi = options.some((o) => o.checked !== undefined)
   const description = multi
@@ -219,11 +229,17 @@ export function Menu({
         aria-haspopup={select ? 'listbox' : 'menu'}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-describedby={select || multi ? id + '-value' : undefined}
-        onClick={() => (open ? close() : show())}
+        aria-description={boards ? description : undefined}
+        aria-describedby={!boards && (select || multi) ? id + '-value' : undefined}
+        onClick={(event) => {
+          if (open) return close()
+          if (boards) setByKeyboard(event.detail === 0)
+          show()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault()
+            if (boards) setByKeyboard(true)
             show(e.key === 'ArrowUp')
           }
           if (e.key === 'Escape' && open) {
@@ -241,7 +257,7 @@ export function Menu({
           </>
         )}
       </button>
-      {(select || multi) && (
+      {!boards && (select || multi) && (
         <span id={id + '-value'} hidden>
           {description}
         </span>
@@ -257,8 +273,13 @@ export function Menu({
             id={id}
             role={select ? 'listbox' : 'menu'}
             aria-label={label}
-            onKeyDown={navigate}
-            className="popup"
+            onKeyDown={(e) => {
+              if (boards) setByKeyboard(true)
+              navigate(e)
+            }}
+            data-keyboard={(boards && byKeyboard) || undefined}
+            onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
+            className={boards ? 'popup board-menu' : 'popup'}
             style={{
               ...floatingStyles,
               visibility: isPositioned ? 'visible' : 'hidden',

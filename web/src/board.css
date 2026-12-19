@@ -121,7 +121,6 @@
 }
 .board-head,
 .board-tools,
-.board-heading,
 .team-actions,
 .tool-group,
 .mobile-tools,
@@ -175,31 +174,31 @@
   max-width: 100%;
 }
 .board-picker {
-  height: 34px;
-  color: inherit;
-  margin-left: 1px;
-  width: 30px;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 6px;
+  padding-right: 5px;
+  text-align: left;
+  border-radius: 9px;
 }
-.board-head .board-picker:is(:hover, :active, [aria-expanded='true']) {
-  background: transparent;
-  color: inherit;
+.board-picker > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-picker::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
+  border-radius: 12px;
 }
 .board-head .board-picker:focus-visible {
   outline: none;
 }
-.board-heading:has(.board-picker:focus-visible) {
-  border-radius: 9px;
-  outline: 2px solid var(--action);
-  outline-offset: 0;
-  /* У названия остаётся воздух внутри рамки, а строка команды над ней не двигается. */
-  padding-inline: 3px;
-  margin-inline: -3px;
-  max-width: calc(100% + 6px);
-}
-.board-picker:after {
-  content: '';
-  position: absolute;
-  inset: 0;
+.board-picker:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 .context {
   font-size: 12px;
@@ -574,18 +573,13 @@ h1 {
   .workspace:not(.compact) .context {
     display: flex;
   }
-  .board-name {
-    flex: 1;
-  }
   h1 {
     font-size: 21px;
     line-height: 26px;
     letter-spacing: -0.023em;
   }
   .board-picker {
-    height: 26px;
-    width: 26px;
-    margin-left: 1px;
+    gap: 5px;
   }
   .board-picker .glyph {
     width: 16px !important;
@@ -607,7 +601,7 @@ h1 {
     justify-content: center;
     color: var(--ink);
   }
-  .board-head .tool:not(.board-picker):focus-visible {
+  .board-head .tool:focus-visible {
     outline-offset: -5px;
     outline-width: 2px;
   }
@@ -772,8 +766,8 @@ h1 {
   }
 
   .board-picker {
-    height: 24px;
-    width: 24px;
+    gap: 4px;
+    padding-right: 4px;
   }
   .mobile-tools {
     gap: 0;

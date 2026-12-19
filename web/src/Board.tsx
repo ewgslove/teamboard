@@ -314,13 +314,11 @@ export function BoardScreen({
               <span>{board && project ? project.name : 'Teamboard'}</span>
               {demo && ' · Демо'}
             </span>
-            <div className="board-heading">
-              <h1 title={board?.name}>{board?.name || project?.name || 'Проекты'}</h1>
-              {project && board && project.boards.length > 1 && (
+            <h1 className="board-heading" aria-label={board?.name}>
+              {project && board && project.boards.length > 1 ? (
                 <Menu
                   label="Выбрать доску"
-                  expandedWidth={320}
-                  className="tool board-picker"
+                  className="board-picker"
                   align="start"
                   value={board.id}
                   options={project.boards.map((b, i) => ({
@@ -330,10 +328,13 @@ export function BoardScreen({
                   }))}
                   onPick={selectBoard}
                 >
+                  <span>{board.name}</span>
                   <Icon name="down" size={20} />
                 </Menu>
+              ) : (
+                board?.name || project?.name || 'Проекты'
               )}
-            </div>
+            </h1>
           </div>
           {oneLine && toolbar}
           {project && !mobile && (

@@ -106,7 +106,7 @@
 }
 .identity b,
 .nav-row > span:not(.glyph),
-.board-heading h1,
+.board-heading:not(:has(.board-picker)),
 .lane-title h2,
 .label,
 .context > span,
