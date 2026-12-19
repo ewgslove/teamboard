@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
+import { markScrollEdges } from './useBoardLayout.ts'
 import type { Person } from '../shared/model.ts'
 import { Avatar, Icon, Label, type IconName } from './visual.tsx'
 
@@ -37,6 +38,25 @@ interface MenuProps {
   disabled?: boolean
   align?: 'start' | 'end'
   expandedWidth?: number
+}
+
+// Начало и конец длинного списка могут состоять из строк разной высоты.
+// Считаем, сколько названий целиком помещается от каждого края.
+function fitBoardMenu(popup: HTMLElement, available: number) {
+  const limit = Math.min(available, 400) // до восьми строк по 48 px и два отступа по 8 px
+  const padding = 2 * parseFloat(getComputedStyle(popup).paddingTop)
+  const rows = Array.from(popup.querySelectorAll('button'))
+  function height(order: HTMLButtonElement[]) {
+    let used = padding
+    for (const row of order) {
+      if (used + row.offsetHeight > limit) break
+      used += row.offsetHeight
+    }
+    return (used > padding ? used : limit) + 'px'
+  }
+  popup.style.setProperty('--first-page', height(rows))
+  popup.style.setProperty('--last-page', height(rows.reverse()))
+  markScrollEdges(popup)
 }
 
 // Выбор одного значения и меню действий имеют разную семантику,
@@ -98,6 +118,7 @@ export function Menu({
         apply: ({ elements, availableHeight }) => {
           const popup = elements.floating
           let height = Math.max(0, availableHeight)
+          if (boards) return fitBoardMenu(popup, height)
           if (tags && popup.scrollHeight > height) {
             // При открытии длинного списка не оставляем половину метки у нижнего края.
             const inset = parseFloat(getComputedStyle(popup).paddingBottom)
@@ -120,6 +141,8 @@ export function Menu({
     const row = list.current?.querySelector<HTMLButtonElement>('[data-index="' + index + '"]')
     if (!row || row.disabled) return
     active.current = index
+    if (boards && (index === 0 || index === options.length - 1))
+      list.current?.toggleAttribute('data-end', index !== 0)
     row.focus({ preventScroll: true })
     row.scrollIntoView({ block: 'nearest' })
   }
@@ -277,6 +300,7 @@ export function Menu({
               if (boards) setByKeyboard(true)
               navigate(e)
             }}
+            onScroll={boards ? (event) => markScrollEdges(event.currentTarget) : undefined}
             data-keyboard={(boards && byKeyboard) || undefined}
             onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
             className={boards ? 'popup board-menu' : 'popup'}

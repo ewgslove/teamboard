@@ -32,6 +32,26 @@ async function checkShortPanel(page: Page) {
     .toBe(true)
 }
 
+// Ни в начале, ни в конце длинного меню край не должен пересекать текст или превью.
+async function checkWholeBoardRows(page: Page) {
+  const popup = page.locator('.board-menu')
+  await expect
+    .poll(() =>
+      popup.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return (
+          box.height <= 400 &&
+          Array.from(el.querySelectorAll('.option-text,.option-preview')).every((node) => {
+            const row = node.getBoundingClientRect()
+            if (row.bottom <= box.top || row.top >= box.bottom) return true
+            return row.top >= box.top + 7 && row.bottom <= box.bottom - 7
+          })
+        )
+      })
+    )
+    .toBe(true)
+}
+
 async function checkMenu(page: Page, label: string, names: string[], next: string, shot: string) {
   const trigger = button(page, label)
   const list = page.getByRole('listbox', { name: label })
@@ -240,12 +260,19 @@ for (const [width, height] of sizes) {
       await trigger.tap()
       await expect(option(page, title)).toBeFocused()
       await boxCheck(page)
+      await checkWholeBoardRows(page)
+      const anchor = (await page.locator('.board-menu').boundingBox())!
       await page.keyboard.press('End')
       await expect(option(page, last)).toBeFocused()
       await expect(option(page, last)).toBeInViewport({ ratio: 1 })
       await boxCheck(page)
       expect(await page.getByRole('listbox').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
-      if (width !== 390) await capture(page, 'pick-long-' + size)
+      await checkWholeBoardRows(page)
+      await expect(page.locator('.board-menu')).toHaveAttribute('data-above', '')
+      const end = (await page.locator('.board-menu').boundingBox())!
+      expect(end.x).toBe(anchor.x)
+      expect(end.y).toBe(anchor.y)
+      await capture(page, 'pick-long-' + size)
       await page.keyboard.press('Enter')
       await expect(trigger).toBeFocused()
       await expect(trigger).toHaveAccessibleDescription(last)
@@ -256,6 +283,8 @@ for (const [width, height] of sizes) {
       await page.keyboard.press('Home')
       await expect(option(page, title)).toBeFocused()
       await expect(option(page, title)).toBeInViewport({ ratio: 1 })
+      await checkWholeBoardRows(page)
+      await expect(page.locator('.board-menu')).toHaveAttribute('data-below', '')
       await page.keyboard.press('Escape')
       await expect(trigger).toBeFocused()
       await expect(trigger).toHaveAccessibleDescription(last)

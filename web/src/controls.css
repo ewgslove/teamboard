@@ -170,9 +170,34 @@ button[aria-expanded='true'] > [data-icon='down'] {
 /* Выбор доски выровнен с первой буквой заголовка. */
 .board-menu {
   width: 268px;
+  max-height: var(--first-page, 400px);
+  scroll-padding-block: 16px;
   max-width: calc(100vw - 68px);
   border-radius: 22px;
   animation: open-boards 170ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.board-menu[data-end] {
+  max-height: var(--last-page, 400px);
+}
+/* При прокрутке мягко скрываем только тот край, где есть продолжение. */
+.board-menu[data-above]::before,
+.board-menu[data-below]::after {
+  content: '';
+  display: block;
+  position: sticky;
+  z-index: 1;
+  pointer-events: none;
+  height: 26px;
+  background: linear-gradient(var(--menu-fill) 30%, transparent);
+}
+.board-menu[data-above]::before {
+  top: -8px;
+  margin: -8px -8px -18px;
+}
+.board-menu[data-below]::after {
+  bottom: -8px;
+  margin: -18px -8px -8px;
+  transform: rotate(180deg);
 }
 @keyframes open-boards {
   from {
