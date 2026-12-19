@@ -1,0 +1,23 @@
+name: Проблема доступности
+description: Рассказать, что мешает пользоваться интерфейсом.
+title: "[Доступность] "
+labels: ["accessibility"]
+body:
+  - type: textarea
+    id: barrier
+    attributes:
+      label: Что вы хотели сделать и где возникло препятствие
+      description: Опишите, что произошло и какого результата вы ожидали. Личные данные не нужны.
+      placeholder: После закрытия списка исполнителей клавишей Esc фокус ушёл с кнопки.
+    validations:
+      required: true
+  - type: textarea
+    id: interaction
+    attributes:
+      label: Как вы управляли интерфейсом
+      description: Можно указать клавиши, жесты, браузер, тему, масштаб или программу экранного доступа.
+  - type: textarea
+    id: context
+    attributes:
+      label: Что помогло обойти проблему
+      description: Заполните, если нашли другой способ выполнить действие.

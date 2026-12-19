@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Сообщить об уязвимости приватно
+    url: https://github.com/ewgslove/teamboard/security/advisories/new
+    about: Отправьте сведения об уязвимости сопровождающим без публикации в Issues.
+  - name: Задать вопрос команде
+    url: https://github.com/ewgslove/teamboard/discussions
+    about: Обсудите запуск, поведение интерфейса или идею до создания задачи.

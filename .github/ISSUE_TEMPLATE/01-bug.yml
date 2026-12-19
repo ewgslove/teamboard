@@ -1,0 +1,53 @@
+name: Сообщить об ошибке
+description: Помогите воспроизвести проблему в одном из модулей Teamboard.
+title: "[Ошибка] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Это публичная задача. Удалите из примеров личные данные, токены и cookie.
+        [Об уязвимости сообщите приватно](https://github.com/ewgslove/teamboard/security/advisories/new).
+  - type: dropdown
+    id: module
+    attributes:
+      label: Где возникла ошибка
+      options:
+        - Web
+        - Ядро и авторизация
+        - Telegram
+        - MCP
+        - Интеграция модулей
+        - Документация и запуск
+        - Пока не знаю
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить
+      placeholder: |
+        1. Открыть доску «Первая версия».
+        2. Включить «Мои задачи».
+        3. Перетащить карточку и отпустить на том же месте.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Что произошло
+      description: Укажите наблюдаемое поведение или текст ошибки.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Как должно быть
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Условия проверки
+      description: Если известны, укажите версию, браузер, ОС, режим demo или live и роль.
+      placeholder: "main, Chromium, Windows, demo, участник"

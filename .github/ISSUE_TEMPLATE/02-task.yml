@@ -1,0 +1,45 @@
+name: Задача команды
+description: Согласовать результат, зависимости и способ проверки.
+title: "[Задача] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Сверьтесь с [планом команды](https://github.com/ewgslove/teamboard/blob/main/docs/PLAN.md).
+        Если задача уже есть, дополните её вместо создания новой.
+  - type: dropdown
+    id: modules
+    attributes:
+      label: Какие части затронуты
+      multiple: true
+      options:
+        - Web
+        - Ядро и авторизация
+        - Telegram
+        - MCP
+        - Интеграция и тесты
+        - Документация
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Что должно заработать
+      placeholder: Участник создаёт карточку в Telegram и видит её на той же доске в браузере.
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: Как проверить готовность
+      description: Опишите действия, ожидаемый результат и важный случай отказа.
+      placeholder: |
+        - [ ] После обновления страницы карточка остаётся в выбранной колонке.
+        - [ ] Повторная доставка сообщения не создаёт дубликат.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Ответственный и зависимости
+      description: Укажите согласованный GitHub-логин, пункт плана, связанные задачи и необходимые решения по API.
