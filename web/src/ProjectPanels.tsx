@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { SearchField } from './SearchField.tsx'
+import { normalizeSearch } from './search.ts'
 import { Avatar, Icon, Tool, ProjectAvatar } from './visual.tsx'
 import { Menu } from './Menu.tsx'
 import { Sheet, Notice, useSubmit } from './Sheet.tsx'
@@ -190,7 +192,10 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
           )}
         </Sheet>
       )
-    const results = project.members.filter((m) => m.name.toLowerCase().includes(search.trim().toLowerCase()))
+    const words = normalizeSearch(search).trim().split(/\s+/)
+    const results = project.members.filter((m) =>
+      words.every((word) => normalizeSearch(m.name).includes(word))
+    )
     const removing = project.members.find((m) => m.id === removeId)
     return (
       <Sheet
@@ -200,15 +205,7 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
         className="tall team-sheet"
         footer={
           <div className="member-tools">
-            <div className="member-search">
-              <Icon name="search" size={24} />
-              <input
-                aria-label="Найти участника"
-                placeholder="Поиск"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+            <SearchField aria-label="Найти участника" placeholder="Поиск" value={search} change={setSearch} />
             {owner && (
               <Tool
                 icon="addUser"

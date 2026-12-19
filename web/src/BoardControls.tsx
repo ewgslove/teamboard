@@ -77,7 +77,13 @@ export function ColumnMenu({ board, column, open, list, move }: ColumnMenuProps)
   )
 }
 
-export function ColumnJump({ board, active, jump, count }: ColumnNavigation & { count?: number }) {
+export function ColumnJump({
+  board,
+  active,
+  jump,
+  count,
+  total,
+}: ColumnNavigation & { count?: number; total?: number }) {
   const column = board.columns[active] || board.columns[0]
   return (
     <Menu
@@ -89,7 +95,11 @@ export function ColumnJump({ board, active, jump, count }: ColumnNavigation & { 
       onPick={(id) => jump(board.columns.findIndex((c) => c.id === id))}
     >
       <span className="full-count">
-        {count === undefined ? 'Все колонки · ' + board.columns.length : taskCount(count)}
+        {count === undefined
+          ? 'Все колонки · ' + board.columns.length
+          : total
+            ? count + ' из ' + total
+            : taskCount(count)}
       </span>
       <Icon name="down" size={14} />
     </Menu>

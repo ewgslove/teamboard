@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Board, Card, Column, Project, Workspace } from '../shared/model.ts'
 import { DragBoard, DropLane, CardList, Tile } from './DragBoard.tsx'
 import { Menu } from './Menu.tsx'
@@ -7,19 +7,12 @@ import { dragColumn, type MoveColumn } from './columnDrag.ts'
 import { useGesture } from './gestures.ts'
 import { CardFace, taskHint } from './CardFace.tsx'
 import { ColumnJump, ColumnMenu, ColumnTabs, LayoutSwitch } from './BoardControls.tsx'
+import { findTasks } from './search.ts'
+import { BoardSearch } from './BoardSearch.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { useNavigation } from './useNavigation.ts'
 import { useBoardScenes, useColumnScroll, useMedia } from './useBoardLayout.ts'
-import {
-  contains,
-  finished,
-  matches,
-  normalizeSearch,
-  scenes,
-  shortcuts,
-  statusIcon,
-  taskCount,
-} from './boardModel.ts'
+import { finished, matches, scenes, shortcuts, statusIcon, taskCount } from './boardModel.ts'
 import type { CardFocus, FocusCard, Open } from './views.ts'
 import { Faces, Icon, Tool } from './visual.tsx'
 
@@ -63,7 +56,7 @@ export function BoardScreen({
   const [list, setList] = useState(() => localStorage.getItem('teamboard.layout') === 'list')
   const { sceneFor, chooseScene } = useBoardScenes(data.me.id)
   const resetButton = useRef<HTMLButtonElement>(null)
-  const searchInput = useRef<HTMLInputElement>(null)
+  const startSearch = useRef<HTMLElement | null>(null)
 
   const role = project?.members.find((m) => m.id === data.me.id)?.role
   const writable = !!role && role !== 'viewer'
@@ -97,12 +90,20 @@ export function BoardScreen({
       divider: i === 0,
     })) || []),
   ]
-  const needle = normalizeSearch(query.trim())
-  const filtering = filter !== 'all' || !!needle
+  const filterName = filters.find((option) => option.id === filter)?.text || ''
+  const filtering = filter !== 'all' || !!query
+  // Сортируется только выдача. На доске задачи сохраняют порядок, заданный командой.
+  const matchingIds = useMemo(
+    () =>
+      query && board && project
+        ? new Set(findTasks(board, project.members, query).map((hit) => hit.card.id))
+        : undefined,
+    [board, project?.members, query]
+  )
   const results =
     board?.columns.map((column) =>
       column.cards.filter(
-        (card) => matches(card, column, filter, data.me.id) && contains(card, needle, project?.members || [])
+        (card) => (!matchingIds || matchingIds.has(card.id)) && matches(card, column, filter, data.me.id)
       )
     ) || []
   const found = results.reduce((sum, cards) => sum + cards.length, 0)
@@ -118,22 +119,25 @@ export function BoardScreen({
     if (board && project) open({ kind: 'task', board, column, project, card })
   }
   function search() {
+    const source = document.activeElement
+    startSearch.current = !drawer && source instanceof HTMLElement && source !== document.body ? source : null
     if (drawer) dismiss()
     setSearching(true)
-    requestAnimationFrame(() => searchInput.current?.focus())
+  }
+  function restoreSearchFocus(selector: string, previous?: HTMLElement | null) {
+    requestAnimationFrame(() => {
+      const fallback = selector === 'search' ? (mobile ? '.search-tool' : '.side-search') : selector
+      const trigger = previous?.getClientRects().length
+        ? previous
+        : document.querySelector<HTMLElement>(fallback)
+      trigger?.focus({ preventScroll: true })
+      trigger?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
   }
   function reset() {
     setFilter('all')
     setQuery('')
     setSearching(false)
-  }
-  function restoreSearchFocus() {
-    requestAnimationFrame(() => {
-      const selector = mobile ? '.search-tool' : '.side-search'
-      const trigger = document.querySelector<HTMLElement>(searching ? selector : '.filters')
-      trigger?.focus({ preventScroll: true })
-      trigger?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    })
   }
   function selectBoard(id: string) {
     if (!project) return
@@ -153,16 +157,14 @@ export function BoardScreen({
       if ((event.ctrlKey || event.metaKey) && event.code === 'KeyK') {
         event.preventDefault()
         search()
-        searchInput.current?.select()
-      } else if (event.key === 'Escape' && !drawer && searching) {
-        setSearching(false)
+      } else if (event.key === 'Escape' && !drawer && query) {
         setQuery('')
-        restoreSearchFocus()
+        restoreSearchFocus('search')
       }
     }
     document.addEventListener('keydown', handle)
     return () => document.removeEventListener('keydown', handle)
-  }, [hasColumns, drawer, mobile, searching])
+  }, [hasColumns, drawer, mobile, query])
   useEffect(() => {
     reset()
   }, [project?.id, board?.id])
@@ -181,6 +183,11 @@ export function BoardScreen({
   // При сохранении под фильтром не теряем задачу и не снимаем фильтр без спроса.
   useLayoutEffect(() => {
     if (!focus) return
+    // При сохранении из выдачи сначала убираем модальный слой и только потом фокусируем карточку.
+    if (searching) {
+      setSearching(false)
+      return
+    }
     const focusId = focus.id
     const card = document.querySelector<HTMLElement>('[data-card="' + CSS.escape(focusId) + '"]')
     if (card) {
@@ -195,7 +202,7 @@ export function BoardScreen({
       }
     }
     focusCard(undefined)
-  }, [focus])
+  }, [focus, searching])
 
   const layout = <LayoutSwitch list={list} switchView={switchView} />
   const create = writable && activeColumn && (
@@ -373,27 +380,53 @@ export function BoardScreen({
           {!mobile && create}
         </header>
         {!oneLine && toolbar}
-        {(searching || filter !== 'all') && (
+        {filtering && (
           <div className="search-bar">
-            {searching && (
-              <label className="search-entry">
-                <Icon name="search" size={19} />
-                <input
-                  ref={searchInput}
-                  autoFocus
-                  aria-label="Поиск задач"
-                  placeholder="Поиск задач"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
+            {query && (
+              <span className="query-token">
+                <button
+                  className="applied-search"
+                  aria-label="Изменить запрос"
+                  aria-description={query}
+                  onClick={search}
+                >
+                  <Icon name="search" size={18} />
+                  <span>{query}</span>
+                </button>
+                {filter !== 'all' && (
+                  <Tool
+                    icon="close"
+                    label="Удалить запрос"
+                    size={24}
+                    onClick={() => {
+                      setQuery('')
+                      restoreSearchFocus('search')
+                    }}
+                  />
+                )}
+              </span>
             )}
             {filter !== 'all' && (
-              <span className="filter-token">{filters.find((o) => o.id === filter)?.text}</span>
+              <span className="filter-token">
+                <span>{filterName}</span>
+                {query && (
+                  <Tool
+                    icon="close"
+                    label="Снять фильтр"
+                    size={24}
+                    onClick={() => {
+                      setFilter('all')
+                      restoreSearchFocus('.applied-search')
+                    }}
+                  />
+                )}
+              </span>
             )}
-            <span className="match-count" role="status">
-              {taskCount(found)}
-            </span>
+            {!hiddenCard && (
+              <span className="match-count" role="status">
+                {taskCount(found)}
+              </span>
+            )}
             <button
               type="button"
               ref={resetButton}
@@ -403,7 +436,7 @@ export function BoardScreen({
                 if (hiddenCard) {
                   notify('')
                   focusCard({ id: hiddenCard })
-                } else restoreSearchFocus()
+                } else restoreSearchFocus(query ? 'search' : '.filters')
               }}
             >
               {hiddenCard ? 'Показать задачу' : 'Сбросить'}
@@ -412,10 +445,10 @@ export function BoardScreen({
         )}
         {noMatches && (
           <section className="empty empty-results">
-            <Icon name={needle ? 'search' : 'filter'} size={36} />
+            <Icon name={query ? 'search' : 'filter'} size={36} />
             <h2>Задачи не найдены</h2>
             <p>
-              {needle
+              {query
                 ? 'Попробуйте другой запрос или сбросьте поиск.'
                 : 'Смените фильтр или сбросьте его, чтобы увидеть все задачи.'}
             </p>
@@ -601,7 +634,11 @@ export function BoardScreen({
               {layout}
               {!list && !noMatches && board.columns.length > 1 ? (
                 <>
-                  <ColumnJump {...{ board, active, jump }} count={results[active]?.length || 0} />
+                  <ColumnJump
+                    {...{ board, active, jump }}
+                    count={results[active]?.length || 0}
+                    total={query ? found : undefined}
+                  />
                   {writable && <ColumnMenu column={activeColumn} {...{ board, open, list, move }} />}
                 </>
               ) : (
@@ -613,6 +650,27 @@ export function BoardScreen({
           </div>
         )}
       </main>
+      {searching && board && project && (
+        <BoardSearch
+          board={board}
+          members={project.members}
+          userId={data.me.id}
+          initialQuery={query}
+          filter={filter}
+          filterName={filterName}
+          open={showTask}
+          close={() => {
+            setSearching(false)
+            restoreSearchFocus('search', startSearch.current)
+          }}
+          apply={(text, scope) => {
+            setQuery(text)
+            setFilter(scope)
+            setSearching(false)
+            restoreSearchFocus(text ? '.applied-search' : 'search')
+          }}
+        />
+      )}
     </div>
   )
 }

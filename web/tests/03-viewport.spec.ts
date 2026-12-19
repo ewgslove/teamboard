@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { button, connect } from './helpers.ts'
+import { button, capture, connect } from './helpers.ts'
 import { mkdir } from 'node:fs/promises'
 
 test.use({ hasTouch: true })
@@ -82,4 +82,35 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     }
   )
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test('Поиск над экранной клавиатурой и возврат к списку · ' + scheme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await connect(page, 'member-1')
+    for (const [width, height, visible, top] of [
+      [320, 710, 310, 36],
+      [390, 844, 401, 0],
+    ]) {
+      await page.setViewportSize({ width, height })
+      // Дожидаемся смены навигации после первого перехода с широкой версии.
+      await page.locator('.mobile-tools').getByRole('button', { name: 'Поиск по доске' }).tap()
+      const field = page.getByRole('combobox', { name: 'Поиск задач' })
+      await viewport(page, visible, top)
+      await inside(field, top, visible)
+      await field.fill('Саша')
+      await field.press('Control+End')
+      const last = page.getByRole('option', { selected: true })
+      await expect(last).toContainText('Подготовить стенд')
+      await inside(last, top, visible)
+      await inside(button(page, 'Показать на доске'), top, visible)
+      await capture(page, 'find-keyboard-' + width + '-' + scheme)
+      await button(page, 'Очистить поиск').tap()
+      await expect(field).toBeFocused()
+      await viewport(page, height, 0)
+      await expect(page.locator('.board-search')).not.toHaveAttribute('data-keyboard', 'open')
+      await button(page, 'Отмена').tap()
+      await expect(button(page, 'Поиск по доске')).toBeFocused()
+    }
+  })
 }

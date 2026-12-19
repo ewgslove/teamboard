@@ -9,6 +9,7 @@ import './columnDrag.css'
 import './controls.css'
 import './sheets.css'
 import './task.css'
+import './search.css'
 
 const root = document.getElementById('root')!
 

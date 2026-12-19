@@ -287,7 +287,8 @@ for (const [width, height] of sizes) {
         await page.keyboard.press('Control+k')
         await expect(page.getByPlaceholder('Поиск задач')).toBeFocused()
         await page.keyboard.press('Escape')
-        await expect(search).toBeFocused()
+        // Горячая клавиша возвращает фокус туда, откуда открыли поиск.
+        await expect(quick).toBeFocused()
         await expect(search).toBeInViewport({ ratio: 1 })
         await expect(current).toBeInViewport({ ratio: 1 })
       }

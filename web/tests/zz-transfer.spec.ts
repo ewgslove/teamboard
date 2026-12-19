@@ -67,6 +67,8 @@ test('Многострочное описание, ввод с клавиату�
   await expect(button(page, title)).toBeFocused()
   await page.keyboard.press('Control+k')
   await page.getByPlaceholder('Поиск задач').fill('ПРОВЕРИТЬ ОТЧЕТ')
+  await expect(page.getByRole('option').filter({ hasText: title })).toHaveCount(1)
+  await button(page, 'Показать на доске').click()
   await expect(button(page, title)).toBeVisible()
   await page.reload()
   await button(page, title).click()

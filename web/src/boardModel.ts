@@ -1,4 +1,4 @@
-import type { Card, Column, Member } from '../shared/model.ts'
+import type { Card, Column } from '../shared/model.ts'
 import { dateLabel, type IconName } from './visual.tsx'
 
 export const scenes = [
@@ -41,20 +41,8 @@ export function matches(card: Card, column: Column, filter: string, userId: stri
   return true
 }
 
-export function normalizeSearch(text: string) {
-  return text.toLowerCase().replaceAll('ё', 'е')
-}
-export function contains(card: Card, query: string, members: Member[]) {
-  if (!query) return true
-  const names = members.filter((m) => card.assigneeIds.includes(m.id)).map((m) => m.name)
-  const files = card.attachments.map((f) => f.name)
-  return normalizeSearch(
-    [card.title, card.description, ...card.labels, ...names, ...files].join(' ')
-  ).includes(query)
-}
-
 const plural = new Intl.PluralRules('ru')
-export function taskCount(count: number) {
+export function taskCount(count: number, singular = 'задача') {
   const form = plural.select(count)
-  return count + ' ' + (form === 'one' ? 'задача' : form === 'few' ? 'задачи' : 'задач')
+  return count + ' ' + (form === 'one' ? singular : form === 'few' ? 'задачи' : 'задач')
 }

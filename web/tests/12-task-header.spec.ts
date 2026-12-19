@@ -39,6 +39,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await name.press('Tab')
       await expect(description).toBeFocused()
       await expect(description).toHaveCSS('outline-style', 'solid')
+      if (width === 1440) await capture(page, 'task-tab-1440-' + colorScheme)
       await expect(name).toHaveCSS('background-image', line)
       await description.press('Shift+Tab')
       await expect(name).toBeFocused()

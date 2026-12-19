@@ -50,6 +50,8 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
   await button(page, 'Светлая тема').click()
   await button(page, 'Поиск по доске').click()
   await page.getByPlaceholder('Поиск задач').fill('GitHub')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await button(page, 'Показать на доске').click()
   await expect(page.locator('.task')).toHaveCount(1)
   await button(page, 'Сбросить').click()
   await button(page, 'Фильтры').click()

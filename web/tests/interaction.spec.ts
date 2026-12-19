@@ -43,7 +43,7 @@ for (const theme of ['light', 'dark'] as const) {
         height: 40,
       })
     }
-    expect(await page.locator('.member-search').boundingBox()).toMatchObject({
+    expect(await page.locator('.member-tools .search-field').boundingBox()).toMatchObject({
       x: 16,
       y: 739,
       width: 283,

@@ -14,10 +14,9 @@ interface Props {
 
 // Экранная клавиатура может уменьшить только видимую часть окна.
 // Учитываем её границы, не ограничивая масштабирование страницы пользователем.
-function followViewport(dialog: HTMLDialogElement) {
+export function followViewport(dialog: HTMLDialogElement, body: HTMLElement) {
   const view = window.visualViewport
   if (!view) return
-  const body = dialog.querySelector<HTMLElement>('.sheet-body')!
   const fit = () => {
     const hidden = innerHeight - view.height
     if (hidden < 80 || Math.abs(view.scale - 1) > 0.01) {
@@ -57,7 +56,7 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
     dialog.showModal()
     const first = dialog.querySelector<HTMLElement>('[data-first]')
     first?.focus({ preventScroll: true })
-    const stop = followViewport(dialog)
+    const stop = followViewport(dialog, dialog.querySelector<HTMLElement>('.sheet-body')!)
     return () => {
       stop?.()
       dialog.close()
