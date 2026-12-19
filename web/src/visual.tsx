@@ -27,7 +27,7 @@ export type IconName =
   | 'add'
   | 'file'
   | 'remove'
-  | 'bars'
+  | 'teamboard'
   | 'empty'
   | 'done'
   | 'clock'
@@ -74,11 +74,11 @@ export function Tool({
   )
 }
 
-export function Brand({ size = 22 }: { size?: number }) {
+export function Brand({ size = 38 }: { size?: number }) {
   return (
     <span className="brand">
       <span className="brand-mark">
-        <Icon name="bars" size={size} />
+        <Icon name="teamboard" size={size} />
       </span>
       <span>Teamboard</span>
     </span>

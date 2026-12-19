@@ -330,7 +330,6 @@ textarea.field {
 .screen .brand-mark {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
 }
 .screen .primary,
 .screen .glass {
@@ -361,7 +360,6 @@ textarea.field {
 .demo-login .brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
 }
 .demo-login .group {
   border-radius: var(--projects-radius);

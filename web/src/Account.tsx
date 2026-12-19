@@ -74,7 +74,7 @@ export function Login({ session, connect, loading, error }: LoginProps) {
   return (
     <main className="screen">
       <section className={session.mode === 'demo' ? 'demo-login' : undefined}>
-        <Brand size={session.mode === 'demo' ? 26 : 48} />
+        <Brand size={session.mode === 'demo' ? 44 : 78} />
         {session.mode === 'demo' ? (
           <>
             <h1>Войти в демо</h1>

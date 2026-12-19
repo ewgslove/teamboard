@@ -234,8 +234,8 @@ button[data-dismiss]:focus-visible {
 .brand {
   font-size: 21px;
   font-weight: 675;
-  letter-spacing: -0.035em;
-  gap: 9px;
+  letter-spacing: -0.04em;
+  gap: 8px;
 }
 .avatar {
   background: linear-gradient(150deg, #55b7ff, var(--accent));

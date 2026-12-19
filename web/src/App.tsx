@@ -108,7 +108,7 @@ export function App() {
     return (
       <main className="screen">
         <section>
-          <Brand size={48} />
+          <Brand size={78} />
           {problem ? (
             <>
               <p role="alert">{problem}</p>
