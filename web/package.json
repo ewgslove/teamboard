@@ -1,0 +1,41 @@
+{
+  "name": "teamboard-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0"
+  },
+  "scripts": {
+    "dev": "node --import tsx server/start.ts --dev",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "node --import tsx server/start.ts",
+    "demo": "npm run build && node --import tsx server/start.ts",
+    "test": "tsx scripts/test.ts",
+    "test:browser": "npm run build && tsx scripts/test.ts --browser"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@floating-ui/react": "^0.27.20",
+    "@fontsource-variable/inter": "^5.3.2",
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "typescript": "5.9",
+    "vite": "^8.4.4"
+  }
+}

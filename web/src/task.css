@@ -1,0 +1,344 @@
+.task-sheet {
+  width: min(510px, calc(100vw - 32px));
+}
+.task-sheet .sheet-body {
+  padding-top: 6px;
+  scroll-padding-block: 20px;
+}
+.task-inputs .field {
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.task-sheet .task-inputs .title-input {
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.025em;
+  font-weight: 605;
+  padding: 13px var(--inset);
+  min-height: var(--row);
+  border-radius: var(--field-radius) var(--field-radius) 0 0;
+}
+.task-inputs .title-input:only-child {
+  border-radius: var(--field-radius);
+}
+/* У textarea нет псевдоэлемента для обычного разделителя группы.
+   Линия всегда следует за последней строкой растущего заголовка. */
+.task-inputs .title-input:not(:only-child) {
+  background: linear-gradient(var(--separator), var(--separator)) center bottom /
+    calc(100% - 2 * var(--inset)) 1px no-repeat;
+}
+.task-inputs textarea[name='description'] {
+  border-radius: 0 0 var(--field-radius) var(--field-radius);
+  min-height: 62px;
+  max-height: max(136px, 42dvh);
+  padding: 13px var(--inset) 15px;
+  font-size: 15px;
+  line-height: 21px;
+}
+.task-inputs .field:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.task-sheet .property,
+.task-sheet .form .property {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--row-title);
+  font-weight: 440;
+  margin: 0;
+  color: inherit;
+  white-space: nowrap;
+  flex: none;
+}
+.task-sheet .property > .glyph,
+.task-sheet .choice .property > .glyph {
+  color: var(--secondary);
+}
+.task-sheet .group .property:first-child {
+  flex: none;
+}
+.task-sheet .form .deadline .property {
+  margin-right: auto;
+}
+.properties .choice > .glyph {
+  width: 18px !important;
+  height: 18px !important;
+}
+/* Права могут измениться при открытой форме. Значения остаются читаемыми. */
+.task-sheet .choice:disabled {
+  opacity: 1;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.task-sheet .choice:disabled > .glyph {
+  display: none;
+}
+.task-sheet .choice:disabled .choice-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.deadline {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 8px 4px 16px;
+  gap: 8px;
+}
+.deadline input {
+  width: 128px;
+  text-align: right;
+  font-size: 15px;
+  color: var(--secondary);
+  border-radius: 8px;
+  padding: 8px 4px;
+}
+.deadline input:disabled {
+  opacity: 1;
+  padding-right: 10px;
+}
+.calendar {
+  padding: 0 16px 12px;
+  font-size: 14px;
+}
+.month {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+}
+.month strong {
+  font-weight: 550;
+  font-size: 15px;
+}
+.month strong:first-letter {
+  text-transform: uppercase;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+}
+.days span {
+  color: var(--secondary);
+  font-size: 12px;
+  text-align: center;
+  padding: 4px 0;
+}
+.days button {
+  border-radius: 18px;
+  height: 36px;
+}
+.days button:hover {
+  background: var(--hover);
+}
+.days button[aria-current='date'] {
+  color: var(--action);
+  font-weight: 650;
+}
+.days button[aria-pressed='true'] {
+  color: white;
+  background: var(--solid);
+}
+.file-heading,
+.tag-heading,
+.tag-picker,
+.add-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.file-heading,
+.tag-heading {
+  justify-content: space-between;
+  padding: 0 16px;
+  min-height: 52px;
+}
+.tag-count {
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tag-heading {
+  min-height: 46px;
+}
+.tag-picker,
+.add-file {
+  height: 44px;
+  padding: 0 4px;
+  margin-right: -4px;
+  font-size: 14px;
+  color: var(--action);
+  border-radius: 14px;
+  font-weight: 500;
+}
+.tag-picker:active:not(:disabled),
+.add-file:active:not(:disabled) {
+  color: color-mix(in srgb, var(--action) 77%, var(--ink));
+}
+.tag-picker:focus-visible,
+.add-file:focus-visible {
+  outline-offset: -1px;
+  outline-width: 2px;
+}
+.group.labels-group > .labels-input::before {
+  display: none;
+}
+.labels-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 14px 10px;
+  min-height: 40px;
+  gap: 5px 8px;
+}
+.labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
+  /* Нижний отступ остаётся за пределами прокручиваемой области. */
+  padding-bottom: 0;
+  border-bottom: 10px solid transparent;
+  overflow: auto;
+  scrollbar-width: thin;
+  align-content: flex-start;
+}
+.labels-input > button.label {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 6px 4px 12px;
+  gap: 2px;
+  text-align: center;
+}
+.labels-input > button.label:hover > .glyph {
+  opacity: 1;
+}
+.labels-input .label {
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.labels-input > button > span {
+  min-width: 0;
+}
+.labels-input > button > .glyph {
+  opacity: 0.76;
+  transition: opacity 140ms;
+}
+.labels-input input {
+  flex: 1;
+  min-width: 116px;
+  height: 32px;
+  font-size: 15px;
+  padding-inline: 2px;
+  border-radius: 10px;
+}
+.labels-input input:focus-visible {
+  outline-offset: 1px;
+  outline-width: 2px;
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 16px;
+  min-height: 52px;
+  font-size: 14px;
+}
+.file-row > :nth-child(2) {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+.file-row small {
+  color: var(--secondary);
+  flex: none;
+}
+.file-preview {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: none;
+}
+.file-row > a {
+  color: var(--ink);
+  font-weight: 500;
+}
+.file-row > a:hover {
+  color: var(--action);
+}
+@media (max-width: 600px) {
+  .task-sheet {
+    width: 100%;
+  }
+  .task-sheet .choice {
+    font-size: 15px;
+  }
+  .task-sheet .faces {
+    display: none;
+  }
+  .task-sheet .task-inputs textarea[name='description'],
+  .task-sheet .field,
+  .task-sheet input {
+    font-size: 16px;
+  }
+  .deadline .tool {
+    width: 44px;
+    height: 44px;
+  }
+  .task-sheet .sheet-footer {
+    padding-block: 10px max(16px, env(safe-area-inset-bottom));
+  }
+  .labels-input input,
+  .labels-input > button.label {
+    min-height: 36px;
+  }
+}
+@media (max-width: 600px) and (min-height: 760px) {
+  .task-sheet .sheet-inner {
+    height: calc(100dvh - max(72px, env(safe-area-inset-top)));
+  }
+}
+@media (max-width: 370px) {
+  .task-sheet .task-inputs textarea.title-input {
+    font-size: 18px;
+    line-height: 23px;
+  }
+  .task-sheet .form .property {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .task-sheet .property .glyph {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  .task-sheet .form .choice {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .task-sheet .choice-value {
+    font-size: 13px;
+  }
+  .task-sheet .form .properties .choice {
+    padding-inline: 13px;
+  }
+  .file-heading,
+  .tag-heading {
+    padding-inline: 13px;
+  }
+  .file-heading,
+  .add-file {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .deadline input {
+    width: 121px;
+  }
+}

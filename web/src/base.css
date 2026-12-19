@@ -1,0 +1,281 @@
+:root {
+  font-family:
+    'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color-scheme: light;
+  /* Telegram Nodes, 3:61641 и 3:63802. Отдельные оттенки для списков и форм. */
+  --bg: #f2f2f6;
+  --list-bg: #f2f2f6;
+  --side-tint: #f4f6f9;
+  --list-surface: #fff;
+  --list-secondary: #87898f;
+  --surface: #fff;
+  --ink: #2c2d2e;
+  --muted: #87898f;
+  --secondary: #676a72;
+  --accent: #008bff;
+  --action: #006acc;
+  --tint: #e5f2ff;
+  --separator: #e6e7ec;
+  --hover: #090e2810;
+  --glass: rgba(255, 255, 255, 0.77);
+  /* Веб-меню открывается на непрозрачном фоне. */
+  --menu-fill: #fff;
+  --menu-radius: 20px;
+  --menu-shadow: 0 6px 24px #151b311c, 0 1px 5px #151b310d;
+  --segment: #0000000a;
+  --inset: 16px;
+  --row-title: 500 15px/18px 'Inter Variable', sans-serif;
+  --row-subtitle: 400 14px/18px 'Inter Variable', sans-serif;
+  --profile-title: 500 25px/32px 'Inter Variable', sans-serif;
+  --sheet-title: 500 16px/20px 'Inter Variable', sans-serif;
+  --menu-font: 460 15px/18px 'Inter Variable', sans-serif;
+  --glass-edge: #ffffffe8;
+  --shadow: 0 2px 6px #19203506, 0 1px 2px #1920350a;
+  --red: #b52233;
+  --solid: #0071da;
+  --radius: 18px;
+  --field-radius: 18px;
+  --projects-radius: 20px;
+  --avatar-ring: 1.6px;
+  --row: 52px;
+  --sheet: 28px;
+  --overlay-shadow: 0 15px 75px #0000002e;
+  --blur: 20px;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141414;
+  --list-bg: #131313;
+  --side-tint: #292a2d;
+  --list-surface: #1c1c1e;
+  --list-secondary: #8c8e94;
+  --menu-fill: #262629;
+  --menu-shadow: 0 10px 32px #00000035, 0 1px 5px #00000024;
+  --segment: #ffffff0a;
+  --surface: #1d1d1f;
+  --ink: #e7e8ea;
+  --muted: #989aa3;
+  --secondary: #b1b2b9;
+  --accent: #008bff;
+  --action: #49abff;
+  --tint: #15334b;
+  --separator: #303034;
+  --hover: #fff1;
+  --glass: rgba(40, 40, 43, 0.77);
+  --glass-edge: #ffffff1a;
+  --shadow: 0 1px 2px #0003, 0 0 0 1px #ffffff08;
+  --red: #ff7179;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+body {
+  min-width: 300px;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+/* Координаты кнопок и строк остаются постоянными, в том числе под открытым меню. */
+button:active:not(:disabled) {
+  transition-duration: 0s;
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+a,
+.text-button {
+  color: var(--action);
+  text-decoration: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+a:hover,
+.text-button:hover {
+  text-decoration: underline;
+}
+.glyph {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  background: currentColor;
+  mask: var(--glyph) center/contain no-repeat;
+  pointer-events: none;
+}
+.tool,
+.glass,
+.primary,
+.brand,
+.faces,
+.avatar,
+.empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tool,
+.glass,
+.primary {
+  gap: 8px;
+  white-space: nowrap;
+  flex: none;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.tool {
+  height: 36px;
+  width: 36px;
+  color: var(--secondary);
+}
+.tool:not(.glass, [data-dismiss]):hover {
+  background-color: var(--hover);
+  color: var(--ink);
+}
+.glass {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  height: 44px;
+  color: var(--ink);
+}
+.tool.glass {
+  width: 44px;
+}
+.glass:hover {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.primary {
+  min-height: 48px;
+  padding: 6px 20px;
+  font-size: 17px;
+  font-weight: 510;
+  background: var(--solid);
+  box-shadow: 0 2px 5px #00000010;
+  color: white;
+}
+.primary:hover:not(:disabled) {
+  background: #0067c7;
+}
+.primary:active:not(:disabled) {
+  background: #005eb8;
+}
+.tool:active:not(:disabled, [data-dismiss]),
+.glass:active:not(:disabled) {
+  background: var(--tint);
+  color: var(--action);
+}
+/* У крестика меняется только сам знак. Область нажатия остаётся прозрачной. */
+button[data-dismiss] {
+  transition: color 140ms;
+}
+button[data-dismiss]:hover:not(:disabled) {
+  color: var(--ink);
+}
+button[data-dismiss]:active:not(:disabled) {
+  color: var(--secondary);
+}
+button[data-dismiss]:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 690;
+  letter-spacing: -0.05em;
+  gap: 9px;
+}
+.avatar {
+  background: linear-gradient(150deg, #55b7ff, #008bff);
+  border-radius: 50%;
+  color: white;
+  font-weight: 600;
+  overflow: hidden;
+  flex: none;
+  user-select: none;
+  line-height: 1;
+}
+.avatar img {
+  object-fit: cover;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.faces {
+  flex: none;
+}
+.faces .avatar {
+  box-shadow: 0 0 0 1.6px var(--surface);
+}
+.faces .avatar + .avatar {
+  margin-left: -8px;
+}
+.empty {
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  padding: 20px;
+  text-align: center;
+}
+.empty h2 {
+  font-size: 18px;
+  font-weight: 550;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

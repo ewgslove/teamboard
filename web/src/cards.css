@@ -1,0 +1,807 @@
+.lanes {
+  display: flex;
+  gap: var(--gutter);
+  padding: 0 var(--pad) var(--pad);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: var(--pad);
+  overscroll-behavior-x: contain;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.lane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 202px;
+  max-width: 430px;
+}
+.lane-panel {
+  container: lane / inline-size;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-height: 0;
+  background: var(--lane-fill);
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 0 1px var(--lane-edge),
+    0 1px 3px #1f406109;
+  overflow: hidden;
+}
+.as-list .lane-panel {
+  display: contents;
+}
+.lane-title,
+.task-copy,
+.task-foot,
+.task-foot time,
+.file-count,
+.no-avatar,
+.assigned,
+.timing,
+.label-row {
+  display: flex;
+  align-items: center;
+}
+.lane-title {
+  gap: 8px;
+  flex: none;
+  height: 60px;
+  padding: 0 12px 0 20px;
+}
+.lane-title > .glyph {
+  color: #858e9f;
+}
+.lane-title[data-status='clock'] > .glyph {
+  color: #0078f9;
+}
+.lane-title[data-status='wait'] > .glyph {
+  color: #e2900a;
+}
+.lane-title[data-status='done'] > .glyph {
+  color: #14ad69;
+}
+.lane-title h2 {
+  color: var(--card-text);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  font-size: 16.5px;
+  line-height: 20px;
+  font-weight: 610;
+  letter-spacing: -0.01em;
+}
+.count {
+  padding: 0 5px;
+  flex: none;
+  min-width: 20px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  background: var(--count-fill);
+  color: var(--count-ink);
+  border-radius: 999px;
+  margin-right: auto;
+}
+.lane-title .tool {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.column-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.lane-title .tool:last-child {
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* На сенсорном экране и при навигации с клавиатуры меню всегда достижимо. */
+  .lanes:not(.as-list) .lane-panel:not(:hover, :focus-within) .column-menu[aria-expanded='false'] {
+    opacity: 0;
+  }
+}
+.lane-title .column-menu {
+  transition:
+    opacity 0.15s,
+    background-color 0.15s;
+}
+.lane-add,
+button.lane-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: var(--board-blue);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 515;
+  letter-spacing: -0.012em;
+}
+.lane-add {
+  margin: 6px 8px;
+}
+:is(.lane-add, button.lane-placeholder) .glyph {
+  color: var(--board-plus);
+}
+@media (hover: hover) {
+  :is(.lane-add, button.lane-placeholder):hover {
+    color: color-mix(in srgb, var(--board-blue) 75%, var(--card-text));
+  }
+}
+.card-list {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  /* У тени есть место по краям даже внутри области прокрутки. */
+  padding: 10px 8px;
+  margin: -10px 0;
+  scroll-padding-block: 14px;
+}
+.card-list[data-above] {
+  --fade-top: 21px;
+}
+.card-list[data-below] {
+  --fade-bottom: 24px;
+}
+.lanes:not(.drag-active, .as-list) .card-list:is([data-above], [data-below]) {
+  mask-image: linear-gradient(
+    transparent,
+    black var(--fade-top, 0px),
+    black calc(100% - var(--fade-bottom, 0px)),
+    transparent
+  );
+}
+.lane-panel > .card-list:last-child {
+  margin-bottom: 0;
+  padding-bottom: 8px;
+}
+.lane-panel > .card-list:first-child {
+  margin-top: 0;
+  padding-top: 8px;
+}
+.drop-area {
+  --task-gap: 8px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: var(--task-gap);
+}
+.lanes[hidden] {
+  display: none;
+}
+/* Пустая группа использует ту же строку создания, что и заполненная. */
+span.lane-placeholder {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.lanes:not(.as-list) .card-list:only-child:has(.lane-placeholder) {
+  padding-block: 6px;
+}
+.lanes:not(.as-list) .lane-title + .card-list:has(.lane-placeholder) {
+  padding-block: 0 10px;
+  margin-top: -6px;
+}
+
+.task {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  min-height: 56px;
+  width: 100%;
+  flex: none;
+  padding: 12px 14px 14px;
+  border-radius: 20px;
+  background: var(--card-fill);
+  text-align: left;
+  position: relative;
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: var(--card-shadow);
+}
+.task[data-readonly] {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .task:hover {
+    box-shadow:
+      0 0 0 1px #3861ae1a,
+      0 6px 18px #131a3011,
+      0 1px 3px #131a300e;
+  }
+  [data-theme='dark'] .task:hover {
+    box-shadow:
+      inset 0 0 0 1px #ffffff28,
+      0 4px 12px #0002;
+  }
+}
+.task-copy {
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.task-text {
+  flex: 1;
+  min-width: 0;
+}
+.task-title,
+.task-desc {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.task-title {
+  color: var(--card-text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 595;
+  letter-spacing: -0.016em;
+  -webkit-line-clamp: 3;
+}
+.task-desc {
+  font-size: 14px;
+  line-height: 19px;
+  letter-spacing: -0.008em;
+  margin-top: 6px;
+  color: var(--secondary);
+  -webkit-line-clamp: 2;
+}
+.cover {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.task-foot {
+  gap: 10px 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 24px;
+  font-size: 12.5px;
+  font-weight: 425;
+  letter-spacing: 0;
+  line-height: 16px;
+  color: var(--secondary);
+}
+.label-row {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.label {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 8.5px;
+  border-radius: 999px;
+  line-height: 16px;
+  letter-spacing: -0.012em;
+  font-size: 12px;
+  font-weight: 535;
+  background: var(--tag-fill);
+  color: var(--tag-ink);
+}
+/* Явные пары для обеих тем. Они одинаковы на карточке, в форме и в меню. */
+.label.blue {
+  --tag-fill: light-dark(#deeeff, #123c60);
+  --tag-ink: light-dark(#0067c8, #7bc5ff);
+}
+.label.urgent {
+  --tag-fill: light-dark(#ffe7e6, #53272c);
+  --tag-ink: light-dark(#cc2b2f, #ff9396);
+}
+.label.green {
+  --tag-fill: light-dark(#def7e5, #173f2d);
+  --tag-ink: light-dark(#14743a, #7ae99f);
+}
+.label.indigo {
+  --tag-fill: light-dark(#ebe9ff, #34305f);
+  --tag-ink: light-dark(#5749d9, #bbb0ff);
+}
+.label.sky {
+  --tag-fill: light-dark(#e4edff, #223862);
+  --tag-ink: light-dark(#315ecf, #93b9ff);
+}
+.label.iris {
+  --tag-fill: light-dark(#f1e8ff, #412d5b);
+  --tag-ink: light-dark(#8335c6, #d6a9ff);
+}
+.label.rose {
+  --tag-fill: light-dark(#ffe8ec, #532535);
+  --tag-ink: light-dark(#c12545, #ff95a9);
+}
+.label.mint {
+  --tag-fill: light-dark(#ddf6ef, #153f3a);
+  --tag-ink: light-dark(#01715b, #69e4ca);
+}
+.label.pink {
+  --tag-fill: light-dark(#fce6f5, #51213f);
+  --tag-ink: light-dark(#af267d, #ff9cd6);
+}
+[data-theme='dark'] .task-foot {
+  --late: var(--red);
+}
+
+.timing {
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.task-foot time,
+.file-count {
+  gap: 4px;
+  white-space: nowrap;
+}
+.file-count {
+  padding-inline: 3px;
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 480;
+  color: var(--secondary);
+}
+.lanes:not(.as-list) time {
+  text-transform: lowercase;
+}
+.task-foot time.late {
+  color: var(--late, #c52023);
+}
+.no-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--side-tint);
+  justify-content: center;
+}
+.assigned {
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  border-radius: 16px;
+}
+.assignee-short {
+  display: none;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lanes:not(.as-list) .timing,
+.dragged .timing {
+  width: 100%;
+}
+.lanes:not(.as-list) .assignee-short.single {
+  display: block;
+  max-width: 95px;
+}
+@media (min-width: 1000px) {
+  .as-list .task-foot .assigned {
+    width: 168px;
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  .as-list .assigned .assignee-names {
+    display: block;
+    position: static;
+    opacity: 1;
+    max-width: 130px;
+    padding: 0;
+    background: none;
+    color: var(--secondary);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: auto;
+  }
+  .as-list .assigned:has(.avatar + .avatar) .assignee-names {
+    display: none;
+  }
+  .as-list .assigned:has(.avatar + .avatar) .assignee-short {
+    display: block;
+    font-size: 13px;
+  }
+}
+.task .avatar {
+  box-shadow: 0 0 0 1.6px var(--card-fill);
+}
+.assigned .avatar + .avatar {
+  margin-left: -6px;
+}
+.assignee-names {
+  position: absolute;
+  right: 52px;
+  bottom: 14px;
+  padding: 7px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  max-width: calc(100% - 86px);
+  color: var(--surface);
+  background: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+}
+@media (hover: hover) {
+  .assigned:hover .assignee-names {
+    opacity: 1;
+    transition: opacity 0.15s 0.22s;
+  }
+}
+.assigned:has(.avatar + .avatar) .assignee-names {
+  right: 74px;
+}
+.assigned:has(.avatar + .avatar + .avatar) .assignee-names {
+  right: 92px;
+  max-width: calc(100% - 112px);
+}
+
+@container lane (width < 260px) {
+  .lane-title {
+    gap: 5px;
+    padding-inline: 15px 7px;
+  }
+  .lane-title h2 {
+    font-size: 15px;
+  }
+  .lane-title .tool {
+    width: 28px;
+  }
+  .lane-add,
+  button.lane-placeholder {
+    padding-inline: 8px;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .timing,
+  .assigned {
+    gap: 5px;
+  }
+  .task-copy {
+    gap: 7px;
+  }
+  .cover {
+    width: 36px;
+    height: 36px;
+  }
+}
+@container lane (width < 232px) {
+  .lane-title h2 {
+    letter-spacing: -0.02em;
+  }
+  .lane-title .tool {
+    width: 26px;
+  }
+  .lane-title .count {
+    padding-inline: 3px;
+    min-width: 18px;
+  }
+  .task {
+    padding-inline: 12px;
+  }
+  .task-foot {
+    font-size: 12px;
+  }
+  .task-foot time {
+    gap: 3px;
+  }
+}
+@container lane (width < 216px) {
+  .lane-title {
+    padding-left: 12px;
+    gap: 4px;
+  }
+  .lane-title h2 {
+    font-size: 14px;
+    letter-spacing: -0.028em;
+  }
+}
+
+.lanes.drag-active .task {
+  transform: none;
+  transition: none;
+}
+.lanes.drag-active .lane-add,
+.lanes.drag-active .lane-placeholder {
+  visibility: hidden;
+}
+.lanes.drag-active .drop-area {
+  position: relative;
+}
+.lanes.drag-active .lane-placeholder + .insert-line {
+  position: absolute;
+  inset: 50% 10px auto;
+  margin: -2px 0 0;
+}
+.picked {
+  opacity: 0.33;
+}
+.dragged.task {
+  transform: rotate(1.5deg);
+  box-shadow:
+    0 15px 40px #0003,
+    0 1px 4px #0001;
+  cursor: grabbing;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.dragged .cover,
+.dragged .task-desc,
+.dragged .label-row {
+  display: none;
+}
+.dragged .task-title {
+  -webkit-line-clamp: 2;
+}
+.lanes:not(.as-list) .drop-zone .lane-panel {
+  background: color-mix(in srgb, var(--accent) 10%, var(--lane-fill));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.as-list .drop-zone .card-list {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 0 0 var(--list-radius) var(--list-radius);
+}
+.drop-zone .lane-title h2 {
+  color: var(--action);
+}
+.lanes.drag-active {
+  scroll-snap-type: none;
+}
+.lanes.drag-active .lane {
+  scroll-snap-align: none;
+}
+.insert-line {
+  --line: 4px;
+  flex: none;
+  height: var(--line);
+  margin: calc((var(--task-gap) + var(--line)) / -2) 4px;
+  border-radius: 10px;
+  background: var(--accent);
+  z-index: 1;
+}
+
+.lanes.as-list {
+  flex-direction: column;
+  overflow: auto;
+  padding-bottom: 32px;
+  scroll-snap-type: none;
+  scroll-padding: 0 var(--pad) 24px;
+}
+.as-list .lane {
+  --list-pad: 18px;
+  --list-radius: 22px;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 100%;
+  margin-inline: auto;
+  max-width: 1280px;
+  scroll-snap-align: none;
+  border-radius: var(--list-radius);
+  background: var(--card-fill);
+  box-shadow: var(--card-shadow);
+}
+.as-list .lane-title {
+  height: 56px;
+  padding-inline: var(--list-pad) 14px;
+  position: relative;
+}
+.as-list .lane-title::after,
+.as-list .task:not(:last-of-type)::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--list-pad) 0;
+  height: 1px;
+  background: var(--separator);
+}
+.as-list button.lane-placeholder {
+  height: 54px;
+  padding-inline: var(--list-pad);
+}
+.as-list .lane-panel .card-list {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.as-list .drop-area {
+  --task-gap: 0px;
+}
+.as-list .task {
+  flex-direction: row;
+  align-items: center;
+  padding: 14px var(--list-pad);
+  gap: 20px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.as-list .task:last-of-type {
+  border-radius: 0 0 var(--list-radius) var(--list-radius);
+}
+@media (hover: hover) {
+  .as-list .task:not(.picked):hover {
+    background: color-mix(in srgb, var(--card-fill) 93%, var(--accent));
+    box-shadow: none;
+  }
+}
+.as-list .task:focus-visible {
+  outline-offset: -3px;
+}
+.as-list .task-copy {
+  flex: 1;
+  align-items: center;
+}
+.as-list .task-title {
+  font-weight: 555;
+  -webkit-line-clamp: 2;
+}
+.as-list .cover {
+  order: -1;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.as-list .task-desc {
+  -webkit-line-clamp: 1;
+  margin-top: 3px;
+}
+.as-list .task-foot {
+  width: 46%;
+  max-width: 422px;
+}
+@media (min-width: 741px) {
+  .as-list .timing {
+    gap: 14px;
+  }
+  .as-list .assigned {
+    width: 54px;
+    justify-content: flex-end;
+  }
+  .as-list .task-foot time {
+    min-width: 80px;
+  }
+}
+.as-list .assignee-names {
+  bottom: 12px;
+  z-index: 2;
+}
+@media (min-width: 980px) {
+  .lanes:not(.as-list) {
+    margin-inline: var(--pad);
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+  .lanes:not(.as-list) .lane {
+    min-width: 200px;
+    flex: 0 0 var(--lane-width, 200px);
+  }
+  .lanes:not(.as-list)[data-overflow] .lane[data-current] .count {
+    color: var(--action);
+    background: var(--tint);
+  }
+}
+@media (min-width: 741px) and (max-width: 979px) {
+  .lane {
+    min-width: 0;
+    flex: 0 0 calc(50% - var(--gutter) / 2);
+    max-width: none;
+  }
+  .lane-title .tool {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 979px) {
+  .lanes {
+    scroll-snap-type: x mandatory;
+  }
+  .lane {
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 740px) {
+  .lanes {
+    padding: 0 0 var(--dock);
+    scroll-padding: 0;
+    scrollbar-width: none;
+  }
+  .lane {
+    min-width: 0;
+    flex: 0 0 100%;
+    max-width: none;
+    padding-inline: var(--pad);
+    overflow: hidden;
+  }
+  .lane-title .tool {
+    width: 44px;
+    height: 44px;
+  }
+  .as-list.lanes {
+    /* Последнюю строку можно полностью поднять выше кнопки создания. */
+    padding-bottom: calc(var(--dock) + 10px);
+    scroll-padding-bottom: calc(var(--dock) + 10px);
+    gap: 16px;
+  }
+  .as-list .lane {
+    --list-pad: 14px;
+    --list-radius: 20px;
+    overflow: visible;
+    padding-inline: 0;
+    width: calc(100% - var(--pad) * 2);
+  }
+  .as-list .lane-title {
+    padding-right: 4px;
+    height: 52px;
+  }
+  .as-list button.lane-placeholder {
+    height: 52px;
+  }
+  .as-list .task {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .as-list .task-foot {
+    width: 100%;
+    max-width: none;
+  }
+  .as-list .task-desc {
+    display: none;
+  }
+  .task-foot {
+    font-size: 13px;
+  }
+  .task-title {
+    font-size: 16px;
+    line-height: 21px;
+    -webkit-line-clamp: 4;
+  }
+  .task-foot .assigned {
+    max-width: 126px;
+  }
+  .as-list .timing .assignee-short.single {
+    display: inline-block;
+  }
+}
+@media (max-width: 370px) {
+  .task-foot {
+    font-size: 12.5px;
+  }
+}
+@media (max-height: 520px) {
+  .lane-add {
+    display: none;
+  }
+  .lane-title {
+    height: 44px;
+  }
+}

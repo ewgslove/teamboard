@@ -1,0 +1,150 @@
+import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { action, button, capture, column, connect, boxCheck } from './helpers.ts'
+
+for (const theme of ['light', 'dark'] as const) {
+  test('Сверка с фреймами Nodes на 375 × 812 · ' + theme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await connect(page, 'member-1')
+    const shot = async (name: string) => {
+      await page.mouse.move(1, 1)
+      await capture(page, 'ref-' + name + '-' + theme)
+    }
+    await button(page, 'Открыть меню').click()
+    await page.locator('.workspace-button').click()
+    await shot('project')
+    const sheet = page.locator('.sheet-inner')
+    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 62, width: 375 })
+    const firstProject = page.locator('.person-button').first()
+    expect(await firstProject.boundingBox()).toMatchObject({ height: 64 })
+    expect(await firstProject.locator('.glyph').boundingBox()).toMatchObject({
+      x: 319,
+      width: 20,
+      height: 20,
+    })
+    expect(await page.locator('.projects-sheet .bottom').boundingBox()).toMatchObject({
+      x: 16,
+      y: 735,
+      width: 343,
+      height: 52,
+    })
+    await button(page, 'Закрыть').click()
+    await button(page, 'Открыть меню').click()
+    await page.locator('.nav-row').filter({ hasText: 'Участники' }).click()
+    await shot('members')
+    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 72, width: 375 })
+    const firstFour = page.locator('.person-row .avatar')
+    for (let i = 0; i < 4; i++) {
+      expect(await firstFour.nth(i).boundingBox()).toMatchObject({
+        x: 16,
+        y: 164 + i * 60,
+        width: 40,
+        height: 40,
+      })
+    }
+    expect(await page.locator('.member-search').boundingBox()).toMatchObject({
+      x: 16,
+      y: 739,
+      width: 283,
+      height: 48,
+    })
+    await button(page, 'Роль — Саша Власова').click()
+    await boxCheck(page)
+    expect(await page.locator('.popup').boundingBox()).toMatchObject({ width: 180 })
+    await shot('role')
+    await page.keyboard.press('Escape')
+    await button(page, 'Пригласить участника').click()
+    await shot('invitation')
+    await button(page, 'Закрыть').click()
+    await button(page, 'Закрыть').click()
+    await button(page, 'Новая задача').click()
+    await shot('task')
+    expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 72, width: 375 })
+    expect(await button(page, 'Колонка').boundingBox()).toMatchObject({ height: 52 })
+    await button(page, 'Закрыть').click()
+    await button(page, 'Открыть меню').click()
+    await page.locator('.profile').click()
+    await shot('profile')
+    expect(await page.locator('.profile-intro .avatar').boundingBox()).toMatchObject({
+      y: 156,
+      width: 100,
+      height: 100,
+    })
+    await button(page, 'Выйти').click()
+    await expect(page.getByText('Войти в демо')).toBeVisible()
+    await shot('login')
+  })
+}
+
+test('Вложения. Настоящее открытие изображения, скачивание, загрузка, удаление и повторная проверка', async ({
+  page,
+}) => {
+  await connect(page, 'member-1')
+  await page.locator('[data-card="card-5"]').click()
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Обложка.jpg' }).click()
+  const image = await popup
+  await expect(image.locator('img')).toBeVisible()
+  expect(await image.locator('img').evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await image.close()
+  await button(page, 'Закрыть').click()
+  await page.locator('[data-card=card-3]').click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Пример карточки.json' }).click()
+  const saved = await download
+  expect(saved.suggestedFilename()).toBe('Пример карточки.json')
+  expect(JSON.parse(await readFile(await saved.path(), 'utf8')).title).toBe('Подготовить отчёт')
+  await button(page, 'Закрыть').click()
+  await button(page, 'Новая задача').click()
+  await page.getByPlaceholder('Название задачи').fill('Добавить вложения к инструкции')
+  const files = page.locator('input[type=file]')
+  await files.setInputFiles({
+    name: 'big.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  })
+  await expect(page.getByRole('alert')).toHaveText(/5 МиБ/)
+  await files.setInputFiles('server/fixtures/desk.jpg')
+  await button(page, 'Создать задачу').click()
+  const task = button(page, 'Добавить вложения к инструкции')
+  await expect(task.locator('img.cover')).toBeVisible()
+  await task.click()
+  const path = await page.getByRole('link', { name: 'desk.jpg' }).getAttribute('href')
+  expect(await (await page.request.get(path!)).body()).toEqual(await readFile('server/fixtures/desk.jpg'))
+  await button(page, 'Убрать desk.jpg').click()
+  await button(page, 'Сохранить').click()
+  await expect(task.locator('.cover')).toHaveCount(0)
+  expect((await page.request.get(path!)).status()).toBe(404)
+})
+
+test('Поиск и управление колонками, приглашение, отмена и повторная отправка с другой ролью', async ({
+  page,
+}) => {
+  await connect(page, 'member-1')
+  await button(page, 'Идеи').click()
+  await button(page, 'Настроить колонку «Обсудить»').click()
+  await action(page, 'Переименовать колонку').click()
+  await page.getByPlaceholder('Название', { exact: true }).fill('Предложения')
+  await button(page, 'Сохранить').click()
+  await expect(column(page, 'Предложения')).toHaveCount(1)
+  await page.reload()
+  await expect(column(page, 'Предложения')).toHaveCount(1)
+  await button(page, 'Участники проекта').click()
+  const search = page.getByPlaceholder('Поиск', { exact: true })
+  await search.fill('КИМ')
+  await expect(page.locator('.person-row')).toHaveCount(1)
+  await search.fill('')
+  for (const name of ['Наблюдатель', 'Участник']) {
+    await button(page, 'Пригласить участника').click()
+    await button(page, 'Участник').click()
+    await page.getByRole('option', { name: /Илья/ }).click()
+    await button(page, 'Роль').click()
+    await page.getByRole('option', { name: new RegExp(name) }).click()
+    await expect(page.locator('[name=role]')).toHaveValue(name === 'Участник' ? 'editor' : 'viewer')
+    await button(page, 'Отправить приглашение').click()
+    await page.locator('.person-row').filter({ hasText: 'Илья' }).getByText(name, { exact: true }).waitFor()
+    await button(page, 'Отменить').click()
+    await expect(page.getByText('Ожидают ответа')).toHaveCount(0)
+  }
+})

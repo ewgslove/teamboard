@@ -1,0 +1,203 @@
+import type { CSSProperties, ButtonHTMLAttributes } from 'react'
+import type { Person } from '../shared/model.ts'
+
+export type IconName =
+  | 'tasks'
+  | 'boards'
+  | 'search'
+  | 'members'
+  | 'filter'
+  | 'plus'
+  | 'addUser'
+  | 'close'
+  | 'more'
+  | 'check'
+  | 'down'
+  | 'right'
+  | 'left'
+  | 'calendar'
+  | 'user'
+  | 'moon'
+  | 'sun'
+  | 'edit'
+  | 'logout'
+  | 'devices'
+  | 'panel'
+  | 'link'
+  | 'add'
+  | 'file'
+  | 'remove'
+  | 'bars'
+  | 'empty'
+  | 'done'
+  | 'clock'
+  | 'wait'
+  | 'colors'
+  | 'stack'
+  | 'tag'
+
+// Оригиналы 24×24 из My Icons. Цвет задаёт родитель, контур берётся из файла целиком.
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="glyph"
+      data-icon={name}
+      style={
+        {
+          width: size,
+          height: size,
+          '--glyph': 'url("/icons/' + name + '.svg")',
+        } as CSSProperties
+      }
+    />
+  )
+}
+
+export function Tool({
+  icon,
+  label,
+  size,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string; size?: number }) {
+  return (
+    <button
+      type="button"
+      className="tool"
+      aria-label={label}
+      title={icon === 'close' ? undefined : label}
+      data-dismiss={icon === 'close' || undefined}
+      {...rest}
+    >
+      <Icon name={icon} size={size} />
+    </button>
+  )
+}
+
+export function Brand({ size = 22 }: { size?: number }) {
+  return (
+    <span className="brand">
+      <span className="brand-mark">
+        <Icon name="bars" size={size} />
+      </span>
+      <span>Teamboard</span>
+    </span>
+  )
+}
+
+export function ProjectAvatar({ id, name }: { id?: string; name?: string }) {
+  const demo = id === 'project-1' && document.documentElement.dataset.mode === 'demo'
+  return (
+    <span aria-hidden="true" className="project-id">
+      {demo ? <img src="/scenes/team.jpg" alt="" /> : name?.[0]?.toUpperCase() || 'Т'}
+    </span>
+  )
+}
+
+// Новые участники без фотографии узнаются по инициалам и постоянному цвету.
+const avatarColors = [
+  '#007aff',
+  '#ff8d28',
+  '#af52de',
+  '#ff375f',
+  '#00c0df',
+  '#34c759',
+  '#077f88',
+  '#ba5d14',
+  '#6155f5',
+]
+function avatarColor(name: string) {
+  let index = 0
+  for (const letter of name) index = (index * 31 + letter.charCodeAt(0)) % avatarColors.length
+  return avatarColors[index]
+}
+
+export function Avatar({ person, size = 28 }: { person: Person; size?: number }) {
+  const local = /^member-[1-5]$/.test(person.id) && document.documentElement.dataset.mode === 'demo'
+  return (
+    <span
+      className="avatar"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.43,
+        background: local ? undefined : avatarColor(person.name),
+      }}
+    >
+      {local ? (
+        <img alt={person.name} src={'/members/' + person.id + '.png'} />
+      ) : (
+        <span aria-label={person.name}>
+          {person.name
+            .split(' ')
+            .map((w) => w[0])
+            .slice(0, 2)
+            .join('')}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function Faces({ people, limit = 4, size = 28 }: { people: Person[]; limit?: number; size?: number }) {
+  return (
+    <span className="faces">
+      {people.slice(0, limit).map((person) => (
+        <Avatar key={person.id} person={person} size={size} />
+      ))}
+      {people.length > limit && (
+        <span className="avatar" style={{ width: size, height: size }}>
+          +{people.length - limit}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function dateLabel(iso: string, now = new Date()) {
+  const date = new Date(iso + 'T00:00:00')
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const diff = Math.round((date.getTime() - today.getTime()) / 86400000)
+  const label =
+    diff === 0
+      ? 'Сегодня'
+      : diff === 1
+        ? 'Завтра'
+        : diff === -1
+          ? 'Вчера'
+          : date
+              .toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'short',
+                year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+              })
+              .replace(/\.$/, '')
+  return { diff, label }
+}
+
+const colors: Record<string, string> = {
+  Telegram: 'blue',
+  Веб: 'blue',
+  Web: 'sky',
+  Срочно: 'urgent',
+  Бот: 'green',
+  Дизайн: 'iris',
+  Тесты: 'rose',
+  Ядро: 'mint',
+  MCP: 'indigo',
+  Команда: 'pink',
+}
+export function labelStyle(text: string) {
+  if (Object.hasOwn(colors, text)) return 'label ' + colors[text]
+  // Название даёт один и тот же оттенок на доске и в меню у всех участников.
+  const palette = ['iris', 'sky', 'rose', 'pink', 'mint', 'indigo', 'green']
+  let index = 0
+  for (const char of text.toLocaleLowerCase('ru')) index = (index * 31 + char.charCodeAt(0)) % palette.length
+  return 'label ' + palette[index]
+}
+
+export function Label({ text }: { text: string }) {
+  return <span className={labelStyle(text)}>{text}</span>
+}
+
+export const isImageName = (name: string) => /\.(jpe?g|png|gif|webp)$/i.test(name)

@@ -1,0 +1,298 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
+import type { Person } from '../shared/model.ts'
+import { Avatar, Icon, Label, type IconName } from './visual.tsx'
+
+export interface Option {
+  id: string
+  text: string
+  hint?: string
+  person?: Person
+  preview?: string
+  tag?: boolean
+  icon?: IconName
+  vertical?: boolean
+  disabled?: boolean
+  danger?: boolean
+  checked?: boolean
+  divider?: boolean
+}
+interface MenuProps {
+  label: string
+  options: Option[]
+  onPick: (id: string) => void
+  value?: string
+  name?: string
+  className?: string
+  children?: ReactNode
+  disabled?: boolean
+  align?: 'start' | 'end'
+  expandedWidth?: number
+}
+
+// Выбор одного значения и меню действий имеют разную семантику,
+// но одинаковые размещение, фокус и обработку клавиш.
+export function Menu({
+  label,
+  options,
+  onPick,
+  value,
+  name,
+  className,
+  children,
+  disabled,
+  align = 'end',
+  expandedWidth,
+}: MenuProps) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const select = value !== undefined
+  const selected = options.find((o) => o.id === value)
+  const multi = options.some((o) => o.checked !== undefined)
+  const description = multi
+    ? options
+        .filter((o) => o.checked)
+        .map((o) => o.text)
+        .join(', ') || 'Не выбраны'
+    : selected?.text || 'Выбрать'
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const list = useRef<HTMLDivElement | null>(null)
+  const active = useRef(0)
+  // В задаче оставляем видимыми крестик и кнопку сохранения. Если высоты
+  // почти нет (горизонтальный телефон), приоритет у самого списка.
+  function bounds() {
+    const body = trigger.current?.closest('.task-sheet .sheet-body')?.getBoundingClientRect()
+    if (!body || body.height < 270) return { padding: 10 }
+    const top = Math.max(10, Math.ceil(body.top))
+    const bottom = Math.max(10, Math.ceil(innerHeight - body.bottom))
+    return { padding: { top, bottom, left: 10, right: 10 } }
+  }
+  function gap() {
+    const button = trigger.current
+    const dock = button?.closest('.dock-controls')
+    return button && dock ? button.getBoundingClientRect().top - dock.getBoundingClientRect().top + 8 : 6
+  }
+  const { refs, floatingStyles, isPositioned } = useFloating({
+    open,
+    strategy: 'fixed',
+    placement: className === 'tag-picker' ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      offset(gap),
+      flip(bounds),
+      shift({ padding: 10 }),
+      size(() => ({
+        ...bounds(),
+        apply: ({ elements, availableHeight }) => {
+          const popup = elements.floating
+          let height = Math.max(0, availableHeight)
+          if (className === 'tag-picker' && popup.scrollHeight > height) {
+            // При открытии длинного списка не оставляем половину метки у нижнего края.
+            const inset = parseFloat(getComputedStyle(popup).paddingBottom)
+            const ends = Array.from(
+              popup.querySelectorAll('button'),
+              (row) => row.offsetTop + row.offsetHeight + inset
+            )
+            height = ends.filter((end) => end <= height).at(-1) ?? height
+          }
+          popup.style.maxHeight = height + 'px'
+        },
+      })),
+    ],
+  })
+  function close(restore = true) {
+    setOpen(false)
+    if (restore) trigger.current?.focus({ preventScroll: true })
+  }
+  function focus(index: number) {
+    const row = list.current?.querySelector<HTMLButtonElement>('[data-index="' + index + '"]')
+    if (!row || row.disabled) return
+    active.current = index
+    row.focus({ preventScroll: true })
+    row.scrollIntoView({ block: 'nearest' })
+  }
+  const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
+  function show(last = false) {
+    if (!enabled.length) return
+    // Переход с клавиатуры может опередить прокрутку длинного списка.
+    // Видимые кнопки не двигаем — их координаты привязаны к меню.
+    const box = trigger.current?.getBoundingClientRect()
+    if (box && (box.top < 0 || box.bottom > innerHeight || box.left < 0 || box.right > innerWidth))
+      trigger.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    const index = options.findIndex((o) => o.id === value && !o.disabled)
+    active.current = last ? enabled[enabled.length - 1] : index >= 0 ? index : enabled[0]
+    setOpen(true)
+  }
+  useEffect(() => {
+    if (disabled || !enabled.length) setOpen(false)
+  }, [disabled, enabled.length])
+  useEffect(() => {
+    if (!open) return
+    if (isPositioned) focus(active.current)
+    const outside = (e: Event) => {
+      // WebKit при повторном клике сначала переводит фокус с пункта на сам диалог.
+      if (e.type === 'focusin' && e.target === trigger.current?.closest('dialog')) return
+      if (
+        e.target instanceof Node &&
+        !list.current?.contains(e.target) &&
+        !trigger.current?.contains(e.target)
+      ) {
+        close(false)
+        // Клик по пустому месту не отдаёт фокус другому полю.
+        if (e.type !== 'focusin')
+          requestAnimationFrame(() => {
+            if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true })
+          })
+      }
+    }
+    // После касания Firefox может прислать только событие мыши.
+    document.addEventListener('mousedown', outside, true)
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside, true)
+    return () => {
+      document.removeEventListener('mousedown', outside, true)
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside, true)
+    }
+  }, [open, isPositioned])
+
+  function navigate(e: KeyboardEvent) {
+    if (e.key === 'Tab') {
+      close()
+      return
+    }
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      e.preventDefault()
+      close()
+      return
+    }
+    const pos = enabled.indexOf(active.current)
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault()
+      const i =
+        e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? enabled.length - 1
+            : (pos + (e.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length
+      focus(enabled[i])
+    } else if (e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      const match = [...enabled.slice(pos + 1), ...enabled.slice(0, pos + 1)].find((i) =>
+        options[i].text.toLowerCase().startsWith(e.key.toLowerCase())
+      )
+      if (match !== undefined) focus(match)
+    }
+  }
+  return (
+    <>
+      {select && name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+      <button
+        ref={(node) => {
+          trigger.current = node
+          refs.setReference(node)
+        }}
+        type="button"
+        className={className || 'choice'}
+        disabled={disabled || !enabled.length}
+        aria-label={label}
+        aria-haspopup={select ? 'listbox' : 'menu'}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-describedby={select || multi ? id + '-value' : undefined}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            show(e.key === 'ArrowUp')
+          }
+          if (e.key === 'Escape' && open) {
+            e.preventDefault()
+            e.stopPropagation()
+            close()
+          }
+        }}
+      >
+        {children || (
+          <>
+            <span>{label}</span>
+            <span className="choice-value">{selected?.text || 'Выбрать'}</span>
+            <Icon name="down" size={16} />
+          </>
+        )}
+      </button>
+      {(select || multi) && (
+        <span id={id + '-value'} hidden>
+          {description}
+        </span>
+      )}
+      {open &&
+        !disabled &&
+        createPortal(
+          <div
+            ref={(node) => {
+              list.current = node
+              refs.setFloating(node)
+            }}
+            id={id}
+            role={select ? 'listbox' : 'menu'}
+            aria-label={label}
+            onKeyDown={navigate}
+            className="popup"
+            style={{
+              ...floatingStyles,
+              visibility: isPositioned ? 'visible' : 'hidden',
+              width: expandedWidth,
+            }}
+          >
+            {options.map((option, i) => (
+              <button
+                type="button"
+                role={select ? 'option' : option.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                aria-checked={option.checked}
+                aria-selected={select ? value === option.id : undefined}
+                className={'option' + (option.danger ? ' danger' : '') + (option.divider ? ' divided' : '')}
+                key={option.id}
+                tabIndex={-1}
+                data-index={i}
+                data-vertical={option.vertical || undefined}
+                onFocus={() => (active.current = i)}
+                disabled={option.disabled}
+                onClick={() => {
+                  close()
+                  onPick(option.id)
+                }}
+              >
+                {select && (
+                  <span className="check-space">
+                    {value === option.id ? (
+                      <Icon name="check" size={16} />
+                    ) : (
+                      option.icon && <Icon name={option.icon} size={16} />
+                    )}
+                  </span>
+                )}
+                {option.preview === '' ? (
+                  <span className="option-preview solid-sample" aria-hidden="true" />
+                ) : (
+                  option.preview && <img className="option-preview" src={option.preview} alt="" />
+                )}
+                {option.person ? (
+                  <Avatar person={option.person} size={26} />
+                ) : (
+                  !select && option.icon && <Icon name={option.icon} size={19} />
+                )}
+                <span className="option-text">
+                  {option.tag ? <Label text={option.text} /> : option.text}
+                  {option.hint && <small>{option.hint}</small>}
+                </span>
+                {option.checked && <Icon name="check" size={16} />}
+              </button>
+            ))}
+          </div>,
+          trigger.current?.closest('dialog') || document.body
+        )}
+    </>
+  )
+}
