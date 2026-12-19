@@ -42,6 +42,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
     await connect(page, 'member-1')
     await palette(page)
+    for (const selector of ['.create', '.board-link[aria-current]']) {
+      const [ink, fill] = await page.locator(selector).evaluate((el) => {
+        const style = getComputedStyle(el)
+        return [style.color, style.backgroundColor]
+      })
+      expect(contrast(ink, fill), selector).toBeGreaterThanOrEqual(4.5)
+    }
     for (const [index, title] of ['Альпы', 'Дюны', 'Озеро', 'Сумерки', 'Однотонный'].entries()) {
       const picker = button(page, 'Фон доски')
       await picker.click()

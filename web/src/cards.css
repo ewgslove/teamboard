@@ -55,7 +55,7 @@
   color: #858e9f;
 }
 .lane-title[data-status='clock'] > .glyph {
-  color: #0078f9;
+  color: var(--accent);
 }
 .lane-title[data-status='wait'] > .glyph {
   color: #e2900a;
@@ -125,7 +125,7 @@ button.lane-placeholder {
   height: 44px;
   padding: 0 14px;
   border-radius: 14px;
-  color: var(--board-blue);
+  color: var(--action);
   font-size: 15px;
   line-height: 20px;
   font-weight: 515;
@@ -135,11 +135,11 @@ button.lane-placeholder {
   margin: 6px 8px;
 }
 :is(.lane-add, button.lane-placeholder) .glyph {
-  color: var(--board-plus);
+  color: var(--accent);
 }
 @media (hover: hover) {
   :is(.lane-add, button.lane-placeholder):hover {
-    color: color-mix(in srgb, var(--board-blue) 75%, var(--card-text));
+    color: color-mix(in srgb, var(--action) 75%, var(--card-text));
   }
 }
 .card-list {

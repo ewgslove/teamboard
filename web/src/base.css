@@ -16,9 +16,10 @@
   --ink: #2c2d2e;
   --muted: #87898f;
   --secondary: #676a72;
-  --accent: #008bff;
-  --action: #006acc;
-  --tint: #e5f2ff;
+  /* Яркий акцент для знаков, более тёмный синий для текста и белых подписей кнопок. */
+  --accent: #0088ff;
+  --action: #1265ce;
+  --tint: #e5f1ff;
   --separator: #e6e7ec;
   --hover: #090e2810;
   --glass: rgba(255, 255, 255, 0.77);
@@ -36,7 +37,7 @@
   --glass-edge: #ffffffe8;
   --shadow: 0 2px 6px #19203506, 0 1px 2px #1920350a;
   --red: #b52233;
-  --solid: #0071da;
+  --solid: #1671e9;
   --radius: 18px;
   --field-radius: 18px;
   --projects-radius: 20px;
@@ -66,9 +67,9 @@
   --ink: #e7e8ea;
   --muted: #989aa3;
   --secondary: #b1b2b9;
-  --accent: #008bff;
-  --action: #49abff;
-  --tint: #15334b;
+  --accent: #0091ff;
+  --action: #68b6ff;
+  --tint: #193554;
   --separator: #303034;
   --hover: #fff1;
   --glass: rgba(40, 40, 43, 0.77);
@@ -203,10 +204,10 @@ a:hover,
   color: white;
 }
 .primary:hover:not(:disabled) {
-  background: #0067c7;
+  background: color-mix(in srgb, var(--solid) 92%, black);
 }
 .primary:active:not(:disabled) {
-  background: #005eb8;
+  background: color-mix(in srgb, var(--solid) 82%, black);
 }
 .tool:active:not(:disabled, [data-dismiss]),
 .glass:active:not(:disabled) {
@@ -235,7 +236,7 @@ button[data-dismiss]:focus-visible {
   gap: 9px;
 }
 .avatar {
-  background: linear-gradient(150deg, #55b7ff, #008bff);
+  background: linear-gradient(150deg, #55b7ff, var(--accent));
   border-radius: 50%;
   color: white;
   font-weight: 600;

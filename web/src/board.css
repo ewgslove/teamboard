@@ -1,4 +1,4 @@
-/* У карточек и колонок разные матовые поверхности. Акцент взят из Nodes 3:62268. */
+/* Матовые поверхности остаются читаемыми и поверх фотографий. */
 .workspace {
   --canvas: #f2f2f7;
   --lane-fill: #eff5fc;
@@ -9,8 +9,6 @@
   --card-shadow: 0 1px 2px #1338640d, 0 3px 9px #0e34550b;
   --count-fill: #44587512;
   --count-ink: #556275;
-  --board-blue: #0065e0;
-  --board-plus: #068aff;
 }
 [data-theme='dark'] .workspace {
   --canvas: #131316;
@@ -22,8 +20,6 @@
   --card-shadow: inset 0 1px #ffffff08, 0 1px 3px #00000029, 0 4px 12px #0000000a;
   --count-fill: #ffffff10;
   --count-ink: #b4bdcb;
-  --board-blue: #60baff;
-  --board-plus: #55b4ff;
 }
 .board-main {
   --tools-gap: 10px;
@@ -253,7 +249,7 @@ h1 {
   font-weight: 560;
   padding: 0 16px;
   background: var(--solid);
-  box-shadow: 0 2px 6px #036ae320;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--solid) 13%, transparent);
 }
 .board-tools {
   gap: 12px;
