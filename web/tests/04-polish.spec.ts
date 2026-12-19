@@ -132,7 +132,7 @@ test('Контур доски и порядок Tab в свёрнутой нав
     'Защита проекта',
     'Новая доска',
     'Тёмная тема',
-    'Аккаунт · Тимур Сафин',
+    'Аккаунт · Майкл Скотт',
   ]) {
     await page.keyboard.press('Tab')
     await expect(button(page, label)).toBeFocused()

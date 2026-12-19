@@ -1,13 +1,8 @@
 import { readFileSync } from 'node:fs'
 import type { Card, Person, Project } from '../shared/model.ts'
+import { demoProfiles } from '../shared/demoProfiles.ts'
 
-export const people: Person[] = [
-  'Тимур Сафин',
-  'Саша Власова',
-  'Алина Каримова',
-  'Марк Ким',
-  'Илья Соколов',
-].map((name, i) => ({ id: 'member-' + (i + 1), name }))
+export const people: Person[] = demoProfiles.map(({ id, name }) => ({ id, name }))
 
 const photo = (path: string) =>
   readFileSync(new URL('./fixtures/' + path, import.meta.url)).toString('base64')

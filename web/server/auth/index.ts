@@ -10,6 +10,7 @@ import {
   type AuthOptions,
 } from './oauth.ts'
 import { createSessions } from './sessions.ts'
+import { demoProfiles } from '../../shared/demoProfiles.ts'
 
 export type { AuthOptions }
 
@@ -50,7 +51,7 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
   router.post('/api/demo/login', async (req, res) => {
     if (oauth) return fail(res, 'invalid_request')
     const user = req.body?.userId
-    if (typeof user !== 'string' || !/^member-[1-5]$/.test(user)) return fail(res, 'invalid_request')
+    if (typeof user !== 'string' || !demoProfiles.some((p) => p.id === user)) return fail(res, 'invalid_request')
     await sessions.start(req, res, user)
     res.sendStatus(204)
   })

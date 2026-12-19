@@ -165,8 +165,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await option(page, 'В работе').click()
       await expect(column).toHaveAccessibleDescription('В работе')
       await people.click()
-      await page.getByRole('menuitemcheckbox', { name: /Саша/ }).click()
-      await expect(people).toHaveAccessibleDescription('Саша Власова')
+      await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
+      await expect(people).toHaveAccessibleDescription('Пэм Бисли')
 
       const design = page.getByRole('menuitemcheckbox', { name: 'Дизайн' })
       const multiline = page.getByRole('menuitemcheckbox', { name: long })

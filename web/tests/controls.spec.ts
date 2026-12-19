@@ -62,11 +62,11 @@ for (const width of [1440, 390, 320])
 
       await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Не выбраны')
       await open(page, 'Исполнители', shot('people'))
-      await page.getByRole('menuitemcheckbox', { name: /Саша/ }).click()
-      await expect(button(page, 'Исполнители')).toContainText('Саша')
-      await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Саша Власова')
+      await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
+      await expect(button(page, 'Исполнители')).toContainText('Пэм')
+      await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Пэм Бисли')
       await button(page, 'Исполнители').click()
-      await expect(page.getByRole('menuitemcheckbox', { name: /Саша/ })).toHaveAttribute(
+      await expect(page.getByRole('menuitemcheckbox', { name: /Пэм/ })).toHaveAttribute(
         'aria-checked',
         'true'
       )
@@ -88,7 +88,7 @@ for (const width of [1440, 390, 320])
       if (mobile && !(await page.locator('.sidebar').isVisible())) await button(page, 'Открыть меню').click()
       await page.locator('.nav-row').filter({ hasText: 'Участники' }).click()
       await capture(page, shot('members'))
-      await open(page, 'Роль — Саша Власова', shot('roles'))
+      await open(page, 'Роль — Пэм Бисли', shot('roles'))
       await page.keyboard.press('Escape')
       await button(page, 'Пригласить участника').click()
       await capture(page, shot('invite-form'))

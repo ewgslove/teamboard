@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await button(page, 'Список').tap()
       if (width >= 1000) {
         const labels = page.locator('.assigned span:is(.assignee-names,.assignee-short):visible')
-        await expect(labels.first()).toHaveText('Саша Власова')
+        await expect(labels.first()).toHaveText('Пэм Бисли')
         expect(
           await labels.evaluateAll((els) => els.every((el) => el.clientWidth + 1 >= el.scrollWidth))
         ).toBe(true)
@@ -208,7 +208,7 @@ test('Имя одиночного исполнителя видно даже н�
   ]) {
     await page.setViewportSize({ width, height })
     await expect(one).toBeInViewport({ ratio: 1 })
-    await expect(one).toHaveText('Саша')
+    await expect(one).toHaveText('Пэм')
     const footer = page.locator('[data-card="card-1"] .task-foot')
     expect(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight <= 28)).toBe(
       true

@@ -98,7 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const field = page.getByRole('combobox', { name: 'Поиск задач' })
       await viewport(page, visible, top)
       await inside(field, top, visible)
-      await field.fill('Саша')
+      await field.fill('Пэм')
       await field.press('Control+End')
       const last = page.getByRole('option', { selected: true })
       await expect(last).toContainText('Подготовить стенд')

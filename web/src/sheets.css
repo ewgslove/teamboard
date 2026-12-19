@@ -199,6 +199,7 @@ textarea.field {
   padding: 10px 16px;
   min-height: 64px;
 }
+.group.demo-users > .person-button + .person-button::before,
 .projects-sheet .group > .person-button + .person-button::before {
   content: none;
 }
@@ -361,13 +362,17 @@ textarea.field {
   width: 36px;
   height: 36px;
 }
-.demo-login .group {
+.group.demo-users {
   border-radius: var(--projects-radius);
+}
+.demo-login .group {
   margin-top: 5px;
 }
-.screen .group > .person-button::before,
-.profile-sheet .group > .person-button::before {
-  left: 68px;
+@media (max-width: 359px) {
+  .demo-users > .person-button {
+    padding-inline: 8px;
+    gap: 8px;
+  }
 }
 @media (max-width: 460px) {
   .screen > section {
@@ -566,11 +571,6 @@ textarea.field {
 .profile-sheet .profile-intro .subtle {
   font: var(--row-subtitle);
   letter-spacing: -0.006em;
-}
-.profile-sheet .person-button {
-  min-height: var(--row);
-  padding-block: 6px;
-  border-radius: var(--field-radius);
 }
 .profile-sheet .row > .glyph:last-child:not(:first-child) {
   margin-left: auto;

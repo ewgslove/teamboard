@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { request, type Session } from './api.ts'
 import { Sheet, Notice, useSubmit } from './Sheet.tsx'
-import { Avatar, Brand, Icon } from './visual.tsx'
+import { Avatar, Brand, Icon, demoProfile } from './visual.tsx'
 import type { Person } from '../shared/model.ts'
 
 interface LoginProps {
@@ -45,22 +45,30 @@ function DemoUsers({
   busy: boolean
 }) {
   return (
-    <div className="group">
-      {session.users.map((p) => (
-        <button
-          type="button"
-          className={'person-button ' + (current === p.id ? 'current' : '')}
-          disabled={busy}
-          key={p.id}
-          onClick={() => select(p.id)}
-        >
-          <Avatar person={p} size={40} />
-          <span className="identity">
-            <b>{p.name}</b>
-          </span>
-          <Icon name={current === p.id ? 'check' : 'right'} size={20} />
-        </button>
-      ))}
+    <div className="group demo-users">
+      {session.users.map((person) => {
+        const status = demoProfile(person)?.status
+        const selected = current === person.id
+        return (
+          <button
+            type="button"
+            className={'person-button ' + (selected ? 'current' : '')}
+            disabled={busy}
+            aria-label={person.name}
+            aria-current={selected || undefined}
+            aria-description={status}
+            key={person.id}
+            onClick={() => select(person.id)}
+          >
+            <Avatar person={person} size={40} />
+            <span className="identity">
+              <b>{person.name}</b>
+              {status && <small>{status}</small>}
+            </span>
+            <Icon name={selected ? 'check' : 'right'} size={20} />
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -78,7 +86,7 @@ export function Login({ session, connect, loading, error }: LoginProps) {
         {session.mode === 'demo' ? (
           <>
             <h1>Войти в демо</h1>
-            <p className="subtle">Выберите участника учебной команды.</p>
+            <p className="subtle">Выберите, от чьего имени войти.</p>
             <DemoUsers session={session} select={(id) => void connect(id)} busy={loading} />
           </>
         ) : (
@@ -144,7 +152,7 @@ export function Profile({ me, close, session, device, signOut, changeUser }: Pro
       </div>
       {session.mode === 'demo' && (
         <div>
-          <h3 className="field-label">Сменить участника</h3>
+          <h3 className="field-label">Сменить аккаунт</h3>
           <DemoUsers
             session={session}
             current={me.id}

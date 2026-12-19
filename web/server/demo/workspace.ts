@@ -24,6 +24,13 @@ export function currentUser(userId: string): Person {
   return person
 }
 
+// В старых снимках PostgreSQL имена продублированы у участников и в приглашениях.
+// При чтении обновляем только имя по постоянному ID, сохраняя роль и назначения.
+function withCurrentName<T extends Person>(person: T): T {
+  const profile = people.find((p) => p.id === person.id)
+  return profile ? { ...person, name: profile.name } : person
+}
+
 // Участник не видит чужие проекты и список ещё не принятых приглашений владельца.
 export function view(state: State, me: Person): Workspace {
   const projects = state.projects.filter((p) => p.members.some((m) => m.id === me.id))
@@ -31,7 +38,12 @@ export function view(state: State, me: Person): Workspace {
   const invites = state.invites.filter(
     (i) => i.person.id === me.id || owned.some((p) => p.id === i.projectId)
   )
-  return { me, projects, invites, people }
+  return {
+    me,
+    projects: projects.map((p) => ({ ...p, members: p.members.map(withCurrentName) })),
+    invites: invites.map((i) => ({ ...i, person: withCurrentName(i.person) })),
+    people,
+  }
 }
 
 export function editable(state: State, me: Person, projectId: string, command: Command): Project {

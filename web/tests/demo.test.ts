@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { Pool } from 'pg'
 import { createDemoCore } from '../server/demo/index.ts'
+import { currentUser, view, type State } from '../server/demo/workspace.ts'
+import { seedProjects } from '../server/seed.ts'
 import { parseChange } from '../server/validation.ts'
 import { ApiError, type CardFields, type Change, type Command, type Workspace } from '../shared/model.ts'
 
@@ -71,6 +73,39 @@ test('Валидация формы, дат, идентификаторов и �
     () => request(card, [{ ...file, base64: Buffer.alloc(max + 1).toString('base64') }]),
     status(400)
   )
+})
+
+test('В старом демо меняются имена, но сохраняются роли, назначения и приглашения', () => {
+  const [project] = seedProjects()
+  const member = project.members.find((m) => m.id === editor.userId)!
+  member.name = 'Старое имя'
+  member.role = 'viewer'
+  const state: State = {
+    projects: [project],
+    invites: [
+      {
+        id: 'invite-1',
+        projectId: project.id,
+        projectName: project.name,
+        person: { id: stranger.userId, name: 'Прежнее имя' },
+        role: 'editor',
+      },
+    ],
+  }
+  const original = structuredClone(state)
+  const data = view(state, currentUser(owner.userId))
+  assert.deepEqual(
+    data.projects[0].members.find((m) => m.id === editor.userId),
+    {
+      ...currentUser(editor.userId),
+      role: 'viewer',
+    }
+  )
+  assert.deepEqual(data.projects[0].boards, original.projects[0].boards)
+  assert.deepEqual(data.invites, [{ ...state.invites[0], person: currentUser(stranger.userId) }])
+  assert.deepEqual(view(state, currentUser(stranger.userId)).invites, data.invites)
+  assert.deepEqual(view(state, currentUser(editor.userId)).invites, [])
+  assert.deepEqual(state, original)
 })
 
 const connectionString = process.env.TEST_DATABASE_URL

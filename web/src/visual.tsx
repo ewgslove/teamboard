@@ -1,5 +1,6 @@
 import type { CSSProperties, ButtonHTMLAttributes } from 'react'
 import type { Person } from '../shared/model.ts'
+import { demoProfiles } from '../shared/demoProfiles.ts'
 
 export type IconName =
   | 'tasks'
@@ -112,8 +113,13 @@ function avatarColor(name: string) {
   return avatarColors[index]
 }
 
+export function demoProfile(person: Person) {
+  if (document.documentElement.dataset.mode !== 'demo') return
+  return demoProfiles.find((p) => p.id === person.id && p.name === person.name)
+}
+
 export function Avatar({ person, size = 28 }: { person: Person; size?: number }) {
-  const local = /^member-[1-5]$/.test(person.id) && document.documentElement.dataset.mode === 'demo'
+  const local = demoProfile(person)
   return (
     <span
       className="avatar"
@@ -125,7 +131,7 @@ export function Avatar({ person, size = 28 }: { person: Person; size?: number })
       }}
     >
       {local ? (
-        <img alt={person.name} src={'/members/' + person.id + '.png'} />
+        <img alt={person.name} src={'/members/' + local.id + '.webp'} />
       ) : (
         <span aria-label={person.name}>
           {person.name

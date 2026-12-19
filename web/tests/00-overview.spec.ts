@@ -99,6 +99,8 @@ test('Нет проектов, подтверждение устройства, 
   await expect(page.getByText('Вход отклонён.')).toBeVisible()
   await button(page, 'Готово').click()
   await page.locator('.profile').click()
+  await expect(button(page, 'Тоби Флендерсон')).toHaveAttribute('aria-current', 'true')
+  await expect(button(page, 'Тоби Флендерсон')).toHaveAccessibleDescription('А мне пришлют ссылку?')
   await capture(page, 'account')
   const old = await page.context().cookies()
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
@@ -109,15 +111,65 @@ test('Нет проектов, подтверждение устройства, 
     headers: { cookie: old.map((c) => c.name + '=' + c.value).join('; ') },
   })
   expect(res.status()).toBe(401)
-  await page.getByRole('button', { name: /Тимур/ }).click()
+  await button(page, 'Майкл Скотт').click()
   await expect(page.locator('h1')).toHaveText('Первая версия')
   await page.goto(secondary)
-  await expect(page.locator('.profile')).toContainText('Тимур')
+  await expect(page.locator('.profile')).toContainText('Майкл')
   const foreign = await page.request.post(primary + '/api/logout', {
     headers: { Origin: 'https://example.org' },
     data: {},
   })
   expect(foreign.status()).toBe(403)
+})
+
+test('На узком экране у всех демо-аккаунтов доступны имя, статус и портрет', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addInitScript(() => localStorage.setItem('teamboard.visited', '1'))
+  await page.goto('/')
+  const rows = page.locator('.demo-users .person-button')
+  await expect(rows).toHaveCount(5)
+  await page.evaluate(() => document.fonts.ready)
+  const pictures = await rows.locator('img').evaluateAll(async (images: HTMLImageElement[]) => {
+    await Promise.all(images.map((image) => image.decode()))
+    return images.map(({ currentSrc, naturalWidth, naturalHeight }) => ({
+      src: currentSrc,
+      side: Math.min(naturalWidth, naturalHeight),
+    }))
+  })
+  expect(new Set(pictures.map((p) => p.src)).size).toBe(5)
+  // Самый крупный портрет в «Аккаунте» занимает 100 CSS px на экране с DPR 2.
+  for (const picture of pictures) expect(picture.side).toBeGreaterThanOrEqual(200)
+  for (const row of await rows.all()) {
+    await expect(row).toBeInViewport({ ratio: 1 })
+    await expect(row.locator('small')).toHaveText(/\S/)
+    expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    for (const line of await row.locator('.identity > *').all()) {
+      expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+  }
+  const pam = button(page, 'Пэм Бисли')
+  await expect(pam).toHaveAccessibleDescription('Джим, желе готово')
+  await pam.press('Enter')
+  await expect(page.locator('[data-card="card-1"] .assignee-short')).toHaveText('Пэм')
+  await button(page, 'Открыть меню').click()
+  await button(page, 'Аккаунт · Пэм Бисли').click()
+  await expect(pam).toHaveAttribute('aria-current', 'true')
+  await button(page, 'Выйти').click()
+  await expect(page.locator('.demo-login')).toBeVisible()
+})
+
+test('У аккаунта live даже с тем же ID остаются инициалы и обычное имя', async ({ page }) => {
+  await page.route('**/api/session', (route) =>
+    route.fulfill({ json: { mode: 'live', users: [], signedIn: true } })
+  )
+  await connect(page, 'member-1')
+  const card = page.locator('[data-card="card-1"]')
+  await expect(card.locator('.assignee-short')).toHaveText('Пэм')
+  await expect(card.locator('.avatar')).toHaveText('ПБ')
+  await expect(page.locator('.avatar img')).toHaveCount(0)
+  await page.locator('.profile').click()
+  await expect(page.locator('.profile-intro .avatar')).toHaveText('МС')
+  await expect(page.locator('.demo-users')).toHaveCount(0)
 })
 
 test('Страница входа live без обращения к внешним провайдерам', async ({ page }) => {

@@ -58,7 +58,7 @@ for (const theme of ['light', 'dark'] as const) {
       width: 283,
       height: 48,
     })
-    await button(page, 'Роль — Саша Власова').click()
+    await button(page, 'Роль — Пэм Бисли').click()
     await boxCheck(page)
     expect(await page.locator('.popup').boundingBox()).toMatchObject({ width: 180 })
     await shot('role')
@@ -151,18 +151,18 @@ test('Поиск и управление колонками, приглашен�
   await expect(column(page, 'Предложения')).toHaveCount(1)
   await button(page, 'Участники проекта').click()
   const search = page.getByPlaceholder('Поиск', { exact: true })
-  await search.fill('КИМ')
+  await search.fill('ШРУТ')
   await expect(page.locator('.person-row')).toHaveCount(1)
   await search.fill('')
   for (const name of ['Наблюдатель', 'Участник']) {
     await button(page, 'Пригласить участника').click()
     await button(page, 'Участник').click()
-    await page.getByRole('option', { name: /Илья/ }).click()
+    await page.getByRole('option', { name: /Тоби/ }).click()
     await button(page, 'Роль').click()
     await page.getByRole('option', { name: new RegExp(name) }).click()
     await expect(page.locator('[name=role]')).toHaveValue(name === 'Участник' ? 'editor' : 'viewer')
     await button(page, 'Отправить приглашение').click()
-    await page.locator('.person-row').filter({ hasText: 'Илья' }).getByText(name, { exact: true }).waitFor()
+    await page.locator('.person-row').filter({ hasText: 'Тоби' }).getByText(name, { exact: true }).waitFor()
     await button(page, 'Отменить').click()
     await expect(page.getByText('Ожидают ответа')).toHaveCount(0)
   }

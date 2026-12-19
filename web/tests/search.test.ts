@@ -4,8 +4,8 @@ import type { Board, Card, Member } from '../shared/model.ts'
 import { findTasks, highlightParts } from '../src/search.ts'
 
 const members: Member[] = [
-  { id: 'm1', name: 'Саша Власова', role: 'editor' },
-  { id: 'm2', name: 'Алина Каримова', role: 'owner' },
+  { id: 'm1', name: 'Пэм Бисли', role: 'editor' },
+  { id: 'm2', name: 'Джим Халперт', role: 'owner' },
 ]
 function task(id: string, title: string, fields: Partial<Card> = {}): Card {
   return {
@@ -28,7 +28,7 @@ const board: Board = {
       id: 'todo',
       name: 'К выполнению',
       cards: [
-        task('notes', 'Дизайн для Саши', {
+        task('notes', 'Дизайн для Пэм', {
           description: 'Введение. '.repeat(60) + 'Прочесть\nотчёт о запуске. ' + 'Подробности. '.repeat(60),
         }),
         task('middle', 'Прочесть отчёт'),
@@ -61,29 +61,29 @@ test('Порядок совпадений от точного названия �
 })
 
 test('Слова в любом порядке ищутся в разных полях одной задачи', () => {
-  const hits = search('  @ВЛАСОВА  отчет\t#Дизайн   PDF ')
+  const hits = search('  @БИСЛИ  отчет\t#Дизайн   PDF ')
   assert.equal(hits.length, 1)
   assert.equal(hits[0].card.id, 'exact')
   assert.equal(hits[0].column.id, 'doing')
   assert.deepEqual(hits[0].people, [members[0]])
-  assert.deepEqual(hits[0].terms, ['власова', 'отчет', 'дизайн', 'pdf'])
-  assert.deepEqual(ids('Саша дизайн план'), ['exact'])
-  assert.deepEqual(ids('Саша неделя'), [])
-  assert.deepEqual(ids('Алина'), [])
+  assert.deepEqual(hits[0].terms, ['бисли', 'отчет', 'дизайн', 'pdf'])
+  assert.deepEqual(ids('Пэм дизайн план'), ['exact'])
+  assert.deepEqual(ids('Пэм неделя'), [])
+  assert.deepEqual(ids('Джим'), [])
 })
 
 test('Префиксы @ и # ограничивают поиск исполнителем и меткой', () => {
   assert.deepEqual(ids('дизайн'), ['notes', 'exact'])
   assert.deepEqual(ids('#дизайн'), ['exact'])
-  assert.deepEqual(ids('@саш'), ['exact'])
+  assert.deepEqual(ids('@пэ'), ['exact'])
   assert.deepEqual(ids('@ #'), ['exact'])
   assert.deepEqual(ids('@дизайн'), [])
-  assert.deepEqual(ids('#Саша'), [])
+  assert.deepEqual(ids('#Пэм'), [])
 })
 
 test('Подпись объясняет совпадение вне заголовка и оставляет найденный фрагмент на виду', () => {
   assert.equal(search('отчет')[0].detail, undefined)
-  assert.equal(search('власова')[0].detail, 'Саша Власова')
+  assert.equal(search('бисли')[0].detail, 'Пэм Бисли')
   assert.equal(search('#дизайн')[0].detail, '#Дизайн')
   assert.equal(search('(v1).p')[0].detail, 'План (v1).pdf')
   const excerpt = search('отчет').at(-1)?.detail
