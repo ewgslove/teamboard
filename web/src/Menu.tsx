@@ -162,6 +162,12 @@ export function Menu({
   const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
   function show(last = false) {
     if (!enabled.length) return
+    // Быстрый ввод может открыть меню, пока форма ещё выезжает снизу.
+    // Кнопку нужно измерить в конечном положении, не затрагивая другие анимации.
+    const panel = trigger.current?.closest('.sheet-inner')
+    for (const motion of panel?.getAnimations() ?? []) {
+      if (motion instanceof CSSAnimation && motion.animationName === 'present-sheet') motion.finish()
+    }
     // Переход с клавиатуры может опередить прокрутку длинного списка.
     // Видимые кнопки не двигаем — их координаты привязаны к меню.
     const box = trigger.current?.getBoundingClientRect()

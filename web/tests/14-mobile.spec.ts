@@ -170,6 +170,32 @@ test('Панель задачи едет от нижней границы, за�
   await expect(task).toBeFocused()
 })
 
+test('Быстрый выбор колонки с клавиатуры во время открытия формы', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await connect(page, 'member-1')
+  // Фиксируем начало движения, чтобы скорость машины не влияла на проверку.
+  await button(page, 'Новая задача').evaluate(async (trigger: HTMLButtonElement) => {
+    trigger.click()
+    await new Promise(requestAnimationFrame)
+    const [opening] = document.querySelector('.task-sheet .sheet-inner')!.getAnimations()
+    opening.pause()
+    await opening.ready
+    opening.currentTime = 20
+  })
+  const field = button(page, 'Колонка')
+  const value = page.locator('input[name=columnId]')
+  const before = await value.inputValue()
+  await field.press('ArrowDown')
+  await expect(page.getByRole('option', { selected: true })).toBeFocused()
+  await boxCheck(page)
+  await page.keyboard.press('End')
+  await page.keyboard.press('Escape')
+  await expect(field).toBeFocused()
+  await expect(value).toHaveValue(before)
+  await expect(field).toBeInViewport({ ratio: 1 })
+})
+
 test.describe('Перемещение мышью', () => {
   test.use({ hasTouch: false })
   test('Короткий жест возвращает шапку, длинный закрывает только чистую форму', async ({ page }) => {
