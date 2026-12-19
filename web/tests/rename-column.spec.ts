@@ -257,6 +257,38 @@ base('Наблюдатель не может открыть быструю пр�
 
 base.describe('Мобильная шапка', () => {
   base.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  base('Два касания одной вкладки работают и без события dblclick', async ({ page }) => {
+    await connect(page, 'member-2')
+    // На сенсорном экране WebKit отправляет два click без dblclick.
+    await page.locator('.column-tabs').evaluate((row) => {
+      row.addEventListener('dblclick', (e) => e.stopPropagation(), true)
+      row.addEventListener('click', (e) => {
+        Object.defineProperty(e, 'detail', { value: 1 })
+        Object.defineProperty(e, 'pointerType', { value: 'mouse' })
+      }, true)
+    })
+    const tabs = page.locator('.column-tabs button')
+    await tabs.nth(1).tap()
+    await tabs.first().tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await tabs.first().tap()
+    await expect(nameField(page)).toHaveValue(original)
+    await button(page, 'Закрыть').tap()
+    await expect(tabs.first()).toBeFocused()
+  })
+
+  base('Enter и пробел выбирают вкладку, F2 открывает правку', async ({ page }) => {
+    await connect(page, 'member-2')
+    const tab = page.locator('.column-tabs button').first()
+    await tab.press('Enter')
+    await tab.press('Space')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await tab.press('F2')
+    await expect(nameField(page)).toHaveValue(original)
+    await nameField(page).press('Escape')
+    await expect(tab).toBeFocused()
+  })
+
   base('Двойное касание вкладки открывает переименование, одиночное переключает колонку', async ({ page }) => {
     await connect(page, 'member-2')
     const tab = page.locator('.column-tabs button').nth(1)

@@ -78,6 +78,8 @@ function scrub(row: HTMLElement, start: Point, from: number, choose: (to: number
 export function Segmented({ label, items, active, choose, columns, move, edit }: Props) {
   const root = useRef<HTMLElement | null>(null)
   const ignoreClick = useRef(false)
+  const touch = useRef(false)
+  const lastTap = useRef<{ id: string; at: number } | null>(null)
   const identity = JSON.stringify(items.map((item) => item.id))
   const start = useGesture(identity + Boolean(move))
   const Root = columns ? 'nav' : 'div'
@@ -152,29 +154,45 @@ export function Segmented({ label, items, active, choose, columns, move, edit }:
             const row = root.current!
             row.removeAttribute('data-keyboard')
             ignoreClick.current = false
+            // В WebKit click после касания может иметь pointerType «mouse».
+            touch.current = e.isPrimary && e.pointerType === 'touch'
+            if (!touch.current) lastTap.current = null
             start(
               e,
               (origin) => {
                 ignoreClick.current = true
+                lastTap.current = null
                 return scrub(row, origin, index, choose)
               },
               move &&
                 ((origin) => {
                   ignoreClick.current = true
+                  lastTap.current = null
                   return dragColumn(row, index, origin, move)
                 })
             )
           }}
+          onPointerCancel={() => {
+            lastTap.current = null
+          }}
           onClick={(event) => {
             if (event.detail && ignoreClick.current) return
             event.currentTarget.focus({ preventScroll: true })
+            // WebKit может выдать два одиночных click без dblclick. Мышь сохраняет системный интервал.
+            const previous = lastTap.current
+            lastTap.current = null
+            if (edit && event.detail) {
+              const twice = touch.current
+                ? previous?.id === item.id && event.timeStamp - previous.at <= 380
+                : event.detail === 2
+              if (twice) return edit(index)
+              if (touch.current) lastTap.current = { id: item.id, at: event.timeStamp }
+            }
             choose(index)
-          }}
-          onDoubleClick={() => {
-            if (!ignoreClick.current) edit?.(index)
           }}
           aria-keyshortcuts={edit ? 'F2' : undefined}
           onKeyDown={(e) => {
+            lastTap.current = null
             if (e.key === 'F2' && edit) {
               e.preventDefault()
               edit(index)
