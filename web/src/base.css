@@ -1,10 +1,7 @@
 :root {
-  font-family:
-    'Inter Variable',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'Onest Variable', 'Segoe UI', sans-serif;
+  font-family: var(--font);
+  font-optical-sizing: auto;
   color-scheme: light;
   /* Telegram Nodes, 3:61641 и 3:63802. Отдельные оттенки для списков и форм. */
   --bg: #f2f2f6;
@@ -29,11 +26,11 @@
   --menu-shadow: 0 6px 24px #151b311c, 0 1px 5px #151b310d;
   --segment: #0000000a;
   --inset: 16px;
-  --row-title: 500 15px/18px 'Inter Variable', sans-serif;
-  --row-subtitle: 400 14px/18px 'Inter Variable', sans-serif;
-  --profile-title: 500 25px/32px 'Inter Variable', sans-serif;
-  --sheet-title: 500 16px/20px 'Inter Variable', sans-serif;
-  --menu-font: 460 15px/18px 'Inter Variable', sans-serif;
+  --row-title: 475 15px/18px var(--font);
+  --row-subtitle: 400 14px/18px var(--font);
+  --profile-title: 575 25px/32px var(--font);
+  --sheet-title: 580 17px/22px var(--font);
+  --menu-font: 450 15px/18px var(--font);
   --glass-edge: #ffffffe8;
   --shadow: 0 2px 6px #19203506, 0 1px 2px #1920350a;
   --red: #b52233;
@@ -51,7 +48,7 @@
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
   font-size: 15px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -198,7 +195,7 @@ a:hover,
   min-height: 48px;
   padding: 6px 20px;
   font-size: 17px;
-  font-weight: 510;
+  font-weight: 575;
   background: var(--solid);
   box-shadow: 0 2px 5px #00000010;
   color: white;
@@ -231,8 +228,8 @@ button[data-dismiss]:focus-visible {
 }
 .brand {
   font-size: 21px;
-  font-weight: 690;
-  letter-spacing: -0.05em;
+  font-weight: 675;
+  letter-spacing: -0.035em;
   gap: 9px;
 }
 .avatar {

@@ -67,6 +67,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await button(page, 'Закрыть').click()
       await button(page, 'Закрыть без сохранения').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
+      await open.press('Enter')
+      await expect(name).toBeFocused()
+      await expect(name).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
     })
   }
 }

@@ -121,7 +121,7 @@
 .identity b {
   font-size: 14px;
   letter-spacing: -0.015em;
-  font-weight: 595;
+  font-weight: 565;
   line-height: 19px;
 }
 .identity small {
@@ -197,9 +197,7 @@
 }
 .nav-row kbd {
   padding: 2px 5px;
-  font:
-    500 11px/14px 'Inter Variable',
-    sans-serif;
+  font: 475 11px/14px var(--font);
   letter-spacing: 0;
   border-radius: 6px;
   background: var(--side-tint);
@@ -216,7 +214,7 @@
   font-size: 13px;
   letter-spacing: 0;
   color: var(--secondary);
-  font-weight: 560;
+  font-weight: 545;
 }
 button.section-title[aria-expanded='false'] > [data-icon='down'] {
   transform: rotate(-90deg);
@@ -237,7 +235,7 @@ button.section-title {
   box-shadow: inset 0 0 0 1px #17191f08;
 }
 .nav-row[aria-current='page'] {
-  font-weight: 590;
+  font-weight: 560;
   color: var(--action);
   background: var(--tint);
 }

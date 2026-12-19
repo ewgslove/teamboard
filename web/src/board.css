@@ -205,7 +205,7 @@
   font-size: 12px;
   line-height: 14px;
   margin-bottom: 2px;
-  font-weight: 490;
+  font-weight: 465;
   color: var(--ink);
   white-space: pre;
 }
@@ -215,8 +215,8 @@
 h1 {
   font-size: 28px;
   line-height: 34px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
+  font-weight: 665;
+  letter-spacing: -0.028em;
 }
 .team-actions {
   gap: var(--tools-gap);
@@ -246,7 +246,7 @@ h1 {
   min-height: 36px;
   gap: 7px;
   font-size: 14px;
-  font-weight: 560;
+  font-weight: 570;
   padding: 0 16px;
   background: var(--solid);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--solid) 13%, transparent);
@@ -266,7 +266,7 @@ h1 {
   height: 36px;
   padding-inline: 13px;
   box-shadow: 0 1px 3px #16213607;
-  font-weight: 525;
+  font-weight: 510;
 }
 .board-tools .glass:hover {
   background: var(--surface);
@@ -321,7 +321,7 @@ h1 {
   line-height: 18px;
   font-size: 14px;
   letter-spacing: -0.08px;
-  font-weight: 505;
+  font-weight: 515;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -580,7 +580,7 @@ h1 {
   h1 {
     font-size: 21px;
     line-height: 26px;
-    letter-spacing: -0.032em;
+    letter-spacing: -0.023em;
   }
   .board-picker {
     height: 26px;
