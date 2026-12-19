@@ -2,26 +2,32 @@
 
 Teamboard — канбан-доска для командных проектов. Задачи можно группировать по колонкам, назначать нескольким участникам и искать по всей доске.
 
-[План команды](docs/PLAN.md) · [Запуск Web](https://github.com/ewgslove/teamboard/blob/0c9ce7159c0b1a06d5410d770b3172be84ff12e5/web/README.md) · [Разбор кода Web](https://github.com/ewgslove/teamboard/blob/0c9ce7159c0b1a06d5410d770b3172be84ff12e5/web/DEFENSE.md) · [Как внести изменения](CONTRIBUTING.md)
+[План команды](docs/PLAN.md) · [Руководство Web](web/README.md) · [Разбор кода Web](https://github.com/ewgslove/teamboard/blob/3f19ee97b9b247feef29eff41e861af429bc4fc3/web/DEFENSE.md) · [Как внести изменения](CONTRIBUTING.md)
 
 ## Запуск демо
 
 Веб-клиент работает с учебными аккаунтами и локальным PostgreSQL. Для первого запуска нужны Node.js 24 или новее и npm. Ключи внешних сервисов и отдельная установка базы не требуются.
 
 ```sh
-git clone --branch web/board https://github.com/ewgslove/teamboard.git teamboard-demo
-cd teamboard-demo/web
+git clone https://github.com/ewgslove/teamboard.git
+cd teamboard
+```
+
+Если репозиторий уже скачан, начните с его корневого каталога. Для запуска понадобится версия с файлом `web/package.json` из [PR №2](https://github.com/ewgslove/teamboard/pull/2).
+
+```sh
+cd web
 npm ci
 npm run demo
 ```
 
-Если в вашей копии уже есть `web/package.json`, выполните последние две команды из каталога `web`. Откройте адрес из терминала, обычно [127.0.0.1:4173](http://127.0.0.1:4173). Создайте карточку на доске «Первая версия», перенесите её в соседнюю колонку и обновите страницу. Карточка должна остаться в новой колонке.
+Откройте адрес из терминала, обычно [127.0.0.1:4173](http://127.0.0.1:4173). Создайте карточку на доске «Первая версия», перенесите её в соседнюю колонку и обновите страницу. Карточка должна остаться в новой колонке.
 
 ## Модули
 
 | Каталог | Назначение | Технологии и состояние |
 | --- | --- | --- |
-| [web](web/) | Доски, задачи, поиск, роли и сессии | TypeScript, React, Express, PostgreSQL · [демо](https://github.com/ewgslove/teamboard/tree/web/board/web) |
+| [web](web/) | Доски, задачи, поиск, роли и сессии | TypeScript, React, Express, PostgreSQL · демо |
 | [core](core/) | Общее API, хранение задач, права и авторизация | Go · в плане |
 | [telegram](telegram/) | Создание и изменение задач из чата | C++20 · в плане |
 | [mcp](mcp/) | Работа с досками через ИИ-агента | TypeScript · в плане |

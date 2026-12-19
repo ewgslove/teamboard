@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { posix as path } from 'node:path'
 
 // Use paths from the index so case mismatches also fail on Windows.
@@ -18,10 +18,10 @@ for (const file of tracked('--ignored', '--exclude-per-directory=.gitignore')) {
   errors.push(`Tracked file matches .gitignore: ${file}`)
 }
 
-const required = ['README.md', 'docs/PLAN.md', 'core/README.md', 'web/README.md',
-  'telegram/README.md', 'mcp/README.md']
+const required = ['README.md', 'CONTRIBUTING.md', 'docs/PLAN.md']
+for (const module of ['core', 'web', 'telegram', 'mcp']) required.push(`${module}/README.md`)
 const web = [...files].some(file => /^web\/(?:package(?:-lock)?\.json$|.*\.[cm]?[jt]sx?$)/i.test(file))
-if (web) required.push('web/package.json', 'web/package-lock.json')
+if (web) required.push('web/package.json', 'web/package-lock.json', '.github/workflows/web.yml')
 for (const file of required) {
   if (!files.has(file)) errors.push(`Missing file: ${file}`)
 }
@@ -29,7 +29,7 @@ for (const file of required) {
 let links = 0
 for (const file of files) {
   if (!file.endsWith('.md')) continue
-  const markdown = readFileSync(file, 'utf8').replace(/^`{3}[^\n]*\n[^]*?^`{3}/gm, '')
+  const markdown = readFileSync(file, 'utf8').replace(/^ {0,3}`{3}[^\n]*\n[^]*?^ {0,3}`{3}/gm, '')
   for (const match of markdown.matchAll(/\]\((?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\)/g)) {
     const url = match[1] ?? match[2]
     if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(url)) continue
@@ -48,6 +48,4 @@ if (errors.length) {
   process.exitCode = 1
 } else {
   console.log(`Checked ${files.size} tracked files and ${links} local Markdown links.`)
-  console.log(web ? 'Web sources found.' : 'Web contains documentation only. Web tests do not apply.')
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `web=${web}\n`)
 }

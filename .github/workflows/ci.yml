@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Verify Teamboard
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,19 +27,4 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Check tracked files and documentation
-        id: repository
         run: node .github/check-repository.mjs
-      - name: Install Web dependencies
-        if: steps.repository.outputs.web == 'true'
-        working-directory: web
-        run: npm ci
-      - name: Test Web with PostgreSQL
-        if: steps.repository.outputs.web == 'true'
-        working-directory: web
-        run: npm test
-      - name: Check types, build and run browser tests
-        if: steps.repository.outputs.web == 'true'
-        working-directory: web
-        run: |
-          npx --no-install playwright install --with-deps chromium
-          npm run test:browser -- --forbid-only
