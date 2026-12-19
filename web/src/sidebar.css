@@ -1,6 +1,7 @@
 /* На планшете остаётся узкая панель. При раскрытии она лежит над доской. */
 .workspace {
   --side: 280px;
+  --nav-pad: 16px;
   --rail: 72px;
   --frame: 10px;
   display: flex;
@@ -13,7 +14,7 @@
   width: var(--side);
   display: flex;
   flex-direction: column;
-  padding: 0 16px;
+  padding: 0 var(--nav-pad);
   color: var(--ink);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -295,7 +296,8 @@ button.section-title {
   inset: 0;
   background: #121b3348;
   z-index: 10;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(2px);
+  animation: shade-in 265ms ease-out;
 }
 
 @media (min-height: 570px) {
@@ -366,9 +368,7 @@ button.section-title {
 @media (min-width: 1240px) and (max-width: 1383px) {
   .workspace {
     --side: 248px;
-  }
-  .sidebar {
-    padding: 0 12px;
+    --nav-pad: 12px;
   }
   .workspace-button {
     padding: 8px;
@@ -530,7 +530,7 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
     border-radius: 26px;
     padding: 0 16px;
     box-shadow: var(--overlay-shadow);
-    animation: open-panel 0.18s ease-out;
+    animation: open-panel 315ms cubic-bezier(0.22, 0.8, 0.24, 1);
   }
   .drawer-open .nav-row,
   .drawer-open .section-title {
@@ -607,7 +607,82 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
 }
 @keyframes open-panel {
   from {
-    transform: translateX(-22px);
+    transform: translateX(calc(-100% - 24px));
+  }
+}
+@keyframes shade-in {
+  from {
     opacity: 0;
+  }
+}
+
+/* При движении панели оставляем строкам их конечную ширину.
+   Названия не переносятся по буквам, а кнопка едет с правым краем. */
+@media (min-width: 1240px) {
+  .sidebar[data-slide] {
+    overflow-x: clip;
+    --row-width: calc(var(--side) - 2 * var(--nav-pad));
+  }
+  .compact .sidebar[data-slide] {
+    --row-width: 44px;
+  }
+  .sidebar[data-slide] :is(.account-row, .workspace-button) {
+    width: var(--row-width);
+  }
+  .sidebar[data-slide] .nav-scroll {
+    width: calc(var(--row-width) + 8px);
+  }
+  .sidebar[data-slide] .brand-row {
+    justify-content: flex-end;
+    padding-left: 0;
+    position: relative;
+  }
+  .sidebar[data-slide] .brand {
+    position: absolute;
+    left: 12px;
+    animation: appear-nav 185ms 90ms backwards;
+  }
+  .sidebar[data-slide] .panel-toggle {
+    flex: none;
+  }
+  .sidebar[data-slide='in'] :is(.identity, .nav-row > span:not(.glyph), .shortcut) {
+    animation: appear-nav 225ms 25ms backwards;
+  }
+  .sidebar[data-slide='in']
+    :is(.nav-row kbd, .nav-row small, .section-title, .workspace-button > .glyph, .account-row > .tool) {
+    animation: appear-nav 145ms 135ms backwards;
+  }
+  .sidebar[data-slide='in'] :is(.workspace-button, .board-link[aria-current]) {
+    animation: reveal-row 160ms 124ms backwards;
+  }
+  .sidebar[data-slide] .board-options:not(:has(.board-link:nth-child(4))) {
+    overflow: visible;
+    mask-image: none;
+  }
+  .sidebar[data-slide='out'] .section-title {
+    animation: appear-nav 140ms 95ms backwards;
+  }
+  .sidebar[data-slide] .nav-scroll {
+    overflow-x: clip;
+  }
+  .sidebar[data-slide] ~ .board-main .lanes:not(.as-list) {
+    scrollbar-width: none;
+  }
+  .sidebar[data-slide] ~ .board-main .lanes:not(.as-list) .lane {
+    transition: flex-basis 320ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  .sidebar[data-slide='out'] ~ .board-main .lanes:not(.as-list) .lane {
+    transition-duration: 285ms;
+  }
+}
+@keyframes reveal-row {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes appear-nav {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
   }
 }

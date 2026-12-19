@@ -152,12 +152,12 @@
 .board-head {
   gap: 14px;
   min-height: 74px;
-  padding-block: 15px;
+  padding-block: 12px;
 }
 .board-head[data-inline] {
   gap: var(--tools-gap);
   min-height: 82px;
-  padding-block: 19px 23px;
+  padding-block: 14px 18px;
 }
 .board-head .board-tools {
   margin-bottom: 0;
@@ -175,6 +175,8 @@
 }
 .board-heading {
   min-width: 0;
+  width: fit-content;
+  max-width: 100%;
 }
 .board-picker {
   height: 34px;
@@ -186,6 +188,18 @@
   background: transparent;
   color: inherit;
 }
+.board-head .board-picker:focus-visible {
+  outline: none;
+}
+.board-heading:has(.board-picker:focus-visible) {
+  border-radius: 9px;
+  outline: 2px solid var(--action);
+  outline-offset: 0;
+  /* У названия остаётся воздух внутри рамки, а строка команды над ней не двигается. */
+  padding-inline: 3px;
+  margin-inline: -3px;
+  max-width: calc(100% + 6px);
+}
 .board-picker:after {
   content: '';
   position: absolute;
@@ -193,7 +207,8 @@
 }
 .context {
   font-size: 12px;
-  line-height: 16px;
+  line-height: 14px;
+  margin-bottom: 2px;
   font-weight: 490;
   color: var(--ink);
   white-space: pre;
@@ -596,7 +611,7 @@ h1 {
     justify-content: center;
     color: var(--ink);
   }
-  .board-head .tool:focus-visible {
+  .board-head .tool:not(.board-picker):focus-visible {
     outline-offset: -5px;
     outline-width: 2px;
   }

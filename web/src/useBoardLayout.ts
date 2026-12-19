@@ -46,7 +46,7 @@ function laneOffset(track: Element, lane: Element) {
   return lane.getBoundingClientRect().left - track.firstElementChild!.getBoundingClientRect().left
 }
 
-export function useColumnScroll(board: Board | undefined, list: boolean) {
+export function useColumnScroll(board: Board | undefined, list: boolean, rail: boolean) {
   const boardId = board?.id
   const ids = board?.columns.map((column) => column.id) || []
   const count = ids.length
@@ -57,6 +57,7 @@ export function useColumnScroll(board: Board | undefined, list: boolean) {
   const active = Math.max(0, ids.indexOf(selected ?? ''))
   const glideTo = useRef<number | null>(null)
   const [capacity, setCapacity] = useState(4)
+  const [fullCapacity, setFullCapacity] = useState(4)
   const snapTimer = useRef(0)
 
   function jump(index: number, animate = false) {
@@ -126,15 +127,27 @@ export function useColumnScroll(board: Board | undefined, list: boolean) {
       return () => track.removeEventListener('scroll', trackList)
     }
     let touching = false
+    const navigation = document.getElementById('navigation')
     // На компьютере лента уже без внешних полей. Оставляем минимум
     // 200 px на колонку. Между N колонками ровно N − 1 зазоров.
     function fitColumns(node: HTMLElement) {
       if (!node.clientWidth) return
       const gap = parseFloat(getComputedStyle(node).columnGap) || 0
-      const slots = Math.max(1, Math.floor((node.clientWidth + gap) / (200 + gap)))
+      const fit = (width: number) => Math.max(1, Math.floor((width + gap) / (200 + gap)))
+      // Во время анимации вычисляем конечную раскладку сразу. Перемещаются
+      // границы, а панель действий не прыгает между одним и двумя рядами.
+      const desktop = navigation && matchMedia('(min-width:1240px)').matches
+      const sizes = getComputedStyle(node)
+      const space = desktop
+        ? Math.round(node.getBoundingClientRect().width + navigation.getBoundingClientRect().width)
+        : node.clientWidth
+      const full = desktop ? space - parseFloat(sizes.getPropertyValue('--side')) : space
+      const target = desktop && rail ? space - parseFloat(sizes.getPropertyValue('--rail')) : full
+      const slots = fit(target)
+      setFullCapacity(fit(full))
       // Округляем общие границы, а не каждую ширину отдельно. Любые N колонок
       // вместе с зазорами заполняют ленту ровно, включая последний экран.
-      const step = (node.clientWidth + gap) / Math.min(slots, count)
+      const step = (target + gap) / Math.min(slots, count)
       node.querySelectorAll<HTMLElement>(':scope > .lane').forEach((lane, i) => {
         const size = Math.round((i + 1) * step) - Math.round(i * step) - gap
         lane.style.setProperty('--lane-width', size + 'px')
@@ -171,7 +184,8 @@ export function useColumnScroll(board: Board | undefined, list: boolean) {
         !track.firstElementChild ||
         alignAfterResize() ||
         !width ||
-        track.hasAttribute('data-moving')
+        track.hasAttribute('data-moving') ||
+        navigation?.hasAttribute('data-slide')
       )
         return
       // Во время программного скольжения не выбираем промежуточные вкладки.
@@ -225,7 +239,7 @@ export function useColumnScroll(board: Board | undefined, list: boolean) {
       track.removeEventListener('touchend', end)
       track.removeEventListener('touchcancel', end)
     }
-  }, [boardId, order, list])
+  }, [boardId, order, list, rail])
 
-  return { lanes, active, jump, select, capacity, order }
+  return { lanes, active, jump, select, capacity, fullCapacity, order }
 }

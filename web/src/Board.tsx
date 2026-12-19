@@ -8,6 +8,7 @@ import { useGesture } from './gestures.ts'
 import { CardFace, taskHint } from './CardFace.tsx'
 import { ColumnJump, ColumnMenu, ColumnTabs, LayoutSwitch } from './BoardControls.tsx'
 import { Sidebar } from './Sidebar.tsx'
+import { useNavigation } from './useNavigation.ts'
 import { useBoardScenes, useColumnScroll, useMedia } from './useBoardLayout.ts'
 import {
   contains,
@@ -51,13 +52,10 @@ export function BoardScreen({
   focus,
   focusCard,
 }: BoardProps) {
-  const wide = useMedia('(min-width:1240px)')
   const roomy = useMedia('(min-width:1340px)')
   const roomyWithRail = useMedia('(min-width:1170px)')
   const mobile = useMedia('(max-width:740px)')
-  const [drawer, setDrawer] = useState(false)
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('teamboard.collapsed') === 'yes')
-  const rail = !drawer && !mobile && (!wide || collapsed)
+  const { wide, drawer, rail, toggleMenu, dismiss } = useNavigation(mobile)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -71,7 +69,7 @@ export function BoardScreen({
   const writable = !!role && role !== 'viewer'
   const hasColumns = !!board?.columns.length
   const incoming = data.invites.filter((i) => i.person.id === data.me.id)
-  const { lanes, active, jump, select, capacity, order } = useColumnScroll(board, list)
+  const { lanes, active, jump, select, capacity, fullCapacity, order } = useColumnScroll(board, list, rail)
   const startColumn = useGesture(order + list + writable + mobile)
   const move: MoveColumn | undefined =
     writable && board && board.columns.length > 1
@@ -111,33 +109,8 @@ export function BoardScreen({
 
   const noMatches = hasColumns && filtering && found === 0
 
-  function toggleMenu() {
-    if (wide) {
-      localStorage.setItem('teamboard.collapsed', collapsed ? 'no' : 'yes')
-      setCollapsed(!collapsed)
-    } else {
-      setDrawer(!drawer)
-      requestAnimationFrame(() => {
-        document
-          .querySelector<HTMLElement>(drawer && mobile ? '.expand' : '.panel-toggle')
-          ?.focus({ preventScroll: true })
-      })
-    }
-  }
-  useEffect(() => {
-    if (!drawer) return
-    if (wide) {
-      setDrawer(false)
-      return
-    }
-    function close(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !e.defaultPrevented) toggleMenu()
-    }
-    document.addEventListener('keydown', close)
-    return () => document.removeEventListener('keydown', close)
-  }, [drawer, wide, mobile])
   function panel(view: Parameters<Open>[0]) {
-    if (drawer) setDrawer(false)
+    if (drawer) dismiss()
     open(view)
   }
 
@@ -145,7 +118,7 @@ export function BoardScreen({
     if (board && project) open({ kind: 'task', board, column, project, card })
   }
   function search() {
-    if (drawer) setDrawer(false)
+    if (drawer) dismiss()
     setSearching(true)
     requestAnimationFrame(() => searchInput.current?.focus())
   }
@@ -262,7 +235,10 @@ export function BoardScreen({
   // На узком экране статусы выбирают во вкладках. На компьютере нужен
   // дополнительный переход, только когда все колонки не помещаются.
   const overflow = (board?.columns.length || 0) > Math.max(4, capacity)
-  const oneLine = (roomy || (rail && roomyWithRail)) && !overflow && (board?.name.length || 0) <= 25
+  const oneLine =
+    (roomy || (!wide && roomyWithRail)) &&
+    (list || (board?.columns.length || 0) <= Math.max(4, fullCapacity)) &&
+    (board?.name.length || 0) <= 25
   const toolbar = board && activeColumn && !mobile && (
     <div className="board-tools">
       <div className="tool-group">

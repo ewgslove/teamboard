@@ -780,7 +780,8 @@ span.lane-placeholder {
   .task-foot {
     font-size: 13px;
   }
-  .task-title {
+  .task-title,
+  .as-list .task-title {
     font-size: 16px;
     line-height: 21px;
     -webkit-line-clamp: 4;
