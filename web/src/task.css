@@ -307,6 +307,19 @@
   }
 }
 @media (max-width: 370px) {
+  .labels-input {
+    gap: 5px;
+    padding-inline: 12px;
+  }
+  .labels-input > button.label {
+    padding-inline: 10px 5px;
+  }
+  .labels-input input {
+    min-width: 112px;
+  }
+  .labels-input input::placeholder {
+    font-size: 13.5px;
+  }
   .task-sheet .task-inputs textarea.title-input {
     font-size: 18px;
     line-height: 23px;

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
 import type { Person } from '../shared/model.ts'
@@ -48,6 +48,7 @@ export function Menu({
   const [open, setOpen] = useState(false)
   const id = useId()
   const select = value !== undefined
+  const tags = className === 'tag-picker'
   const selected = options.find((o) => o.id === value)
   const multi = options.some((o) => o.checked !== undefined)
   const description = multi
@@ -76,7 +77,7 @@ export function Menu({
   const { refs, floatingStyles, isPositioned } = useFloating({
     open,
     strategy: 'fixed',
-    placement: className === 'tag-picker' ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
+    placement: tags ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(gap),
@@ -87,7 +88,7 @@ export function Menu({
         apply: ({ elements, availableHeight }) => {
           const popup = elements.floating
           let height = Math.max(0, availableHeight)
-          if (className === 'tag-picker' && popup.scrollHeight > height) {
+          if (tags && popup.scrollHeight > height) {
             // При открытии длинного списка не оставляем половину метки у нижнего края.
             const inset = parseFloat(getComputedStyle(popup).paddingBottom)
             const ends = Array.from(
@@ -127,12 +128,31 @@ export function Menu({
   useEffect(() => {
     if (disabled || !enabled.length) setOpen(false)
   }, [disabled, enabled.length])
+  useLayoutEffect(() => {
+    if (!tags || !open) return
+    // Новая строка меток меняет высоту формы и сдвигает меню из-под пальца.
+    // Пока список открыт, прокручиваются только сами метки.
+    const field = trigger.current?.closest('.labels-group')?.querySelector<HTMLElement>('.labels-input')
+    if (!field) return
+    field.style.height = field.getBoundingClientRect().height + 'px'
+    return () => {
+      field.style.height = ''
+    }
+  }, [open, tags])
   useEffect(() => {
     if (!open) return
     if (isPositioned) focus(active.current)
+    let pressing = false
     const outside = (e: Event) => {
       // WebKit при повторном клике сначала переводит фокус с пункта на сам диалог.
       if (e.type === 'focusin' && e.target === trigger.current?.closest('dialog')) return
+      // После выбора меток форма может стать выше. Даём нажатой кнопке
+      // получить click до того, как она сдвинется при закрытии списка.
+      if (tags && (e.type === 'mousedown' || e.type === 'mouseup')) {
+        pressing = e.type === 'mousedown'
+        return
+      }
+      if (pressing && e.type === 'focusin') return
       if (
         e.target instanceof Node &&
         !list.current?.contains(e.target) &&
@@ -147,15 +167,14 @@ export function Menu({
       }
     }
     // После касания Firefox может прислать только событие мыши.
-    document.addEventListener('mousedown', outside, true)
-    document.addEventListener('pointerdown', outside, true)
-    document.addEventListener('focusin', outside, true)
+    const events = tags
+      ? ['mousedown', 'mouseup', 'click', 'focusin']
+      : ['pointerdown', 'mousedown', 'focusin']
+    for (const event of events) document.addEventListener(event, outside, true)
     return () => {
-      document.removeEventListener('mousedown', outside, true)
-      document.removeEventListener('pointerdown', outside, true)
-      document.removeEventListener('focusin', outside, true)
+      for (const event of events) document.removeEventListener(event, outside, true)
     }
-  }, [open, isPositioned])
+  }, [open, isPositioned, tags])
 
   function navigate(e: KeyboardEvent) {
     if (e.key === 'Tab') {
@@ -259,15 +278,16 @@ export function Menu({
                 data-vertical={option.vertical || undefined}
                 onFocus={() => (active.current = i)}
                 disabled={option.disabled}
-                onClick={() => {
-                  close()
+                onClick={(event) => {
+                  if (tags) event.currentTarget.focus({ preventScroll: true })
+                  else close()
                   onPick(option.id)
                 }}
               >
                 {select && (
                   <span className="check-space">
                     {value === option.id ? (
-                      <Icon name="check" size={16} />
+                      <Icon name="check" size={20} />
                     ) : (
                       option.icon && <Icon name={option.icon} size={16} />
                     )}
@@ -287,7 +307,7 @@ export function Menu({
                   {option.tag ? <Label text={option.text} /> : option.text}
                   {option.hint && <small>{option.hint}</small>}
                 </span>
-                {option.checked && <Icon name="check" size={16} />}
+                {option.checked && <Icon name="check" size={20} />}
               </button>
             ))}
           </div>,
