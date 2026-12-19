@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { SearchField } from './SearchField.tsx'
 import { normalizeSearch } from './search.ts'
 import { Avatar, Icon, Tool, ProjectAvatar } from './visual.tsx'
@@ -25,10 +25,14 @@ type Props = {
 }
 
 export function ProjectPanels({ view, data, open, close, save, selected, choose, notify }: Props) {
-  const { busy, submit, error, setError } = useSubmit()
+  const rename = view.kind === 'renameColumn' ? view : undefined
+  const { busy, submit, error, setError } = useSubmit(rename?.error)
   const field = useRef<HTMLInputElement>(null)
-  const [expectedName, setExpectedName] = useState(view.kind === 'renameColumn' ? view.column.name : '')
-  const [name, setName] = useState(expectedName)
+  const [expectedName, setExpectedName] = useState(rename?.column.name ?? '')
+  const [name, setName] = useState(rename?.draft ?? expectedName)
+  useLayoutEffect(() => {
+    if (rename && !rename.draft) field.current?.select()
+  }, [rename])
   const [newUser, setNewUser] = useState('')
   const [role, setRole] = useState<'editor' | 'viewer'>('editor')
   const [search, setSearch] = useState('memberSearch' in view ? view.memberSearch || '' : '')
@@ -352,9 +356,9 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
         ? 'Новая доска'
         : view.kind === 'createColumn'
           ? 'Новая колонка'
-          : 'Переименовать колонку'
+          : 'Название колонки'
   return (
-    <Sheet title={caption} close={close} busy={busy}>
+    <Sheet title={caption} close={close} busy={busy} className={rename ? 'rename-sheet' : ''}>
       <form
         className="form"
         onSubmit={(e) => {

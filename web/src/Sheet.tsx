@@ -110,9 +110,9 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
   )
 }
 
-export function useSubmit() {
+export function useSubmit(initialError = '') {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialError)
   async function submit(action: () => Promise<void>) {
     if (busy) return
     setBusy(true)

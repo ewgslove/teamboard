@@ -26,8 +26,15 @@ interface ColumnNavigation {
   jump: (index: number) => void
 }
 
-export function ColumnTabs({ board, active, jump, move }: ColumnNavigation & { move?: MoveColumn }) {
-  return <Segmented label="Колонки" columns items={board.columns} active={active} choose={jump} move={move} />
+interface ColumnTabsProps extends ColumnNavigation {
+  move?: MoveColumn
+  edit?: (index: number) => void
+}
+
+export function ColumnTabs({ board, active, jump, move, edit }: ColumnTabsProps) {
+  return (
+    <Segmented label="Колонки" columns items={board.columns} active={active} choose={jump} move={move} edit={edit} />
+  )
 }
 
 interface ColumnMenuProps {

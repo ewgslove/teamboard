@@ -5,6 +5,7 @@ import { Menu } from './Menu.tsx'
 import { message } from './api.ts'
 import { dragColumn, type MoveColumn } from './columnDrag.ts'
 import { useGesture } from './gestures.ts'
+import { ColumnHeader } from './ColumnHeader.tsx'
 import { CardFace, taskHint } from './CardFace.tsx'
 import { ColumnJump, ColumnMenu, ColumnTabs, LayoutSwitch } from './BoardControls.tsx'
 import { findTasks } from './search.ts'
@@ -12,7 +13,7 @@ import { BoardSearch } from './BoardSearch.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { useNavigation } from './useNavigation.ts'
 import { useBoardScenes, useColumnScroll, useMedia } from './useBoardLayout.ts'
-import { finished, matches, scenes, shortcuts, statusIcon, taskCount } from './boardModel.ts'
+import { finished, matches, scenes, shortcuts, taskCount } from './boardModel.ts'
 import type { CardFocus, FocusCard, Open } from './views.ts'
 import { Faces, Icon, Tool } from './visual.tsx'
 
@@ -487,7 +488,11 @@ export function BoardScreen({
           </section>
         )}
         {board && !noMatches && !list && board.columns.length > 1 && (
-          <ColumnTabs {...{ board, active, move }} jump={(index) => jump(index, true)} />
+          <ColumnTabs
+            {...{ board, active, move }}
+            jump={(index) => jump(index, true)}
+            edit={writable ? (index) => open({ kind: 'renameColumn', column: board.columns[index] }) : undefined}
+          />
         )}
         {board && activeColumn && project ? (
           <DragBoard
@@ -508,7 +513,6 @@ export function BoardScreen({
               >
                 {board.columns.map((column, i) => {
                   const cards = results[i]
-                  const status = statusIcon(column)
                   // На телефоне Tab после заголовка ведёт в выбранный столбец.
                   // Программный фокус после переноса всё ещё может попасть в соседний.
                   const tabIndex = mobile && !list && i !== active ? -1 : undefined
@@ -522,50 +526,28 @@ export function BoardScreen({
                       receiving={target?.columnId === column.id}
                       current={i === active}
                     >
-                      {(!mobile || list || board.columns.length === 1) && (
-                        <header
-                          className="lane-title"
-                          data-status={status}
-                          data-draggable={move ? '' : undefined}
-                          onContextMenu={(e) => {
-                            if (
-                              move &&
-                              e.currentTarget.contains(e.target as Node) &&
-                              !(e.target as Element).closest('.column-actions')
-                            )
-                              e.preventDefault()
-                          }}
-                          onPointerDown={(e) => {
-                            // Меню отрисовано в портале. Его нажатия тоже всплывают до заголовка.
-                            if (
-                              !move ||
-                              !e.currentTarget.contains(e.target as Node) ||
-                              (e.target as Element).closest('.column-actions')
-                            )
-                              return
-                            // WebKit иначе может начать выделять текст во время повторного переноса.
-                            if (e.pointerType === 'mouse' && e.button === 0) e.preventDefault()
-                            startColumn(e, undefined, (point) => dragColumn(lanes.current!, i, point, move))
-                          }}
-                        >
-                          {list && <Icon name={status} size={20} />}
-                          <h2 title={column.name}>{column.name}</h2>
-                          <span className="count">{cards.length}</span>
-                          {writable && (
-                            <div className="column-actions">
-                              <ColumnMenu {...{ board, column, open, list, move }} />
-                              {(!mobile || list) && (
-                                <Tool
-                                  label={'Добавить задачу в «' + column.name + '»'}
-                                  icon="plus"
-                                  size={18}
-                                  onClick={() => showTask(column)}
-                                />
-                              )}
-                            </div>
-                          )}
-                        </header>
-                      )}
+                      <ColumnHeader
+                        {...{ column, list, writable, save, open, notify }}
+                        inTabs={mobile && !list && board.columns.length > 1}
+                        count={cards.length}
+                        startDrag={move && ((e) => {
+                          startColumn(e, undefined, (point) => dragColumn(lanes.current!, i, point, move))
+                        })}
+                      >
+                        {writable && (
+                          <div className="column-actions">
+                            <ColumnMenu {...{ board, column, open, list, move }} />
+                            {(!mobile || list) && (
+                              <Tool
+                                label={'Добавить задачу в «' + column.name + '»'}
+                                icon="plus"
+                                size={18}
+                                onClick={() => showTask(column)}
+                              />
+                            )}
+                          </div>
+                        )}
+                      </ColumnHeader>
                       <CardList>
                         {!cards.length &&
                           !noMatches &&

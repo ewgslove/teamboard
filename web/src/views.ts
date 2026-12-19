@@ -6,7 +6,7 @@ export type View =
   | { kind: 'members' | 'invite'; project: Project; memberSearch?: string }
   | { kind: 'createBoard'; project: Project }
   | { kind: 'createColumn'; board: Board }
-  | { kind: 'renameColumn'; column: Column }
+  | { kind: 'renameColumn'; column: Column; draft?: string; error?: string }
   | { kind: 'task'; board: Board; column: Column; project: Project; card?: Card }
 
 export type Open = (view: View) => void

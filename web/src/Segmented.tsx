@@ -16,6 +16,7 @@ interface Props {
   choose: (index: number) => void
   columns?: boolean
   move?: MoveColumn
+  edit?: (index: number) => void
 }
 
 function measure(row: HTMLElement, button: HTMLElement) {
@@ -74,7 +75,7 @@ function scrub(row: HTMLElement, start: Point, from: number, choose: (to: number
   })
 }
 
-export function Segmented({ label, items, active, choose, columns, move }: Props) {
+export function Segmented({ label, items, active, choose, columns, move, edit }: Props) {
   const root = useRef<HTMLElement | null>(null)
   const ignoreClick = useRef(false)
   const identity = JSON.stringify(items.map((item) => item.id))
@@ -169,7 +170,16 @@ export function Segmented({ label, items, active, choose, columns, move }: Props
             event.currentTarget.focus({ preventScroll: true })
             choose(index)
           }}
+          onDoubleClick={() => {
+            if (!ignoreClick.current) edit?.(index)
+          }}
+          aria-keyshortcuts={edit ? 'F2' : undefined}
           onKeyDown={(e) => {
+            if (e.key === 'F2' && edit) {
+              e.preventDefault()
+              edit(index)
+              return
+            }
             const last = items.length - 1
             const to: Record<string, number> = {
               ArrowRight: index === last ? 0 : index + 1,

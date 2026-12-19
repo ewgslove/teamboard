@@ -51,6 +51,63 @@
   height: 60px;
   padding: 0 12px 0 20px;
 }
+/* Невидимая копия надписи задаёт ровно ту же ширину и высоту, что у h2.
+   Длинный текст прокручивается внутри двух строк, не сдвигая карточки. */
+.editable-title {
+  position: relative;
+  min-width: 1ch;
+  min-height: 20px;
+  max-height: 40px;
+  overflow: hidden;
+}
+.editable-title::before {
+  content: attr(data-value);
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.editable-title textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  scrollbar-width: none;
+  overflow-wrap: anywhere;
+  caret-color: var(--action);
+}
+.editable-title textarea:focus-visible {
+  outline: none;
+}
+.editable-title textarea::selection,
+.rename-sheet .field::selection {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+.lane-title .rename-actions .tool:first-child {
+  color: var(--action);
+  background: transparent;
+}
+.lane-title .rename-actions .tool[data-dismiss] {
+  color: var(--secondary);
+}
+.lane-title .rename-actions .tool:hover:not(:disabled) {
+  color: var(--ink);
+}
+.lane-title .rename-actions .tool:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rename-actions {
+    animation: rename-in 160ms ease-out;
+  }
+  @keyframes rename-in {
+    from {
+      opacity: 0;
+      transform: translateX(3px);
+    }
+  }
+}
 .lane-title > .glyph {
   color: #858e9f;
 }
@@ -64,11 +121,13 @@
   color: #14ad69;
 }
 .lane-title h2 {
-  color: var(--card-text);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.lane-title :is(h2, .editable-title) {
+  color: var(--card-text);
   overflow-wrap: anywhere;
   font-size: 16.5px;
   line-height: 20px;
@@ -99,7 +158,7 @@
   flex: none;
   align-items: center;
 }
-.lane-title .tool:last-child {
+.lane-title .column-actions:not(.rename-actions) .tool:last-child {
   color: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -529,7 +588,7 @@ span.lane-placeholder {
     gap: 5px;
     padding-inline: 15px 7px;
   }
-  .lane-title h2 {
+  .lane-title :is(h2, .editable-title) {
     font-size: 15px;
   }
   .lane-title .tool {
@@ -556,7 +615,7 @@ span.lane-placeholder {
   }
 }
 @container lane (width < 232px) {
-  .lane-title h2 {
+  .lane-title :is(h2, .editable-title) {
     letter-spacing: -0.02em;
   }
   .lane-title .tool {
@@ -581,7 +640,7 @@ span.lane-placeholder {
     padding-left: 12px;
     gap: 4px;
   }
-  .lane-title h2 {
+  .lane-title :is(h2, .editable-title) {
     font-size: 14px;
     letter-spacing: -0.028em;
   }

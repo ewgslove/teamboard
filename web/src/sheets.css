@@ -311,6 +311,16 @@ textarea.field {
   border-radius: var(--sheet);
   box-shadow: var(--overlay-shadow);
 }
+.rename-sheet .sheet-body > .form > .field:first-child:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--secondary) 75%, transparent);
+  outline-offset: -1.5px;
+  caret-color: var(--action);
+}
+.rename-sheet .primary:disabled {
+  background: var(--separator);
+  color: var(--secondary);
+  opacity: 1;
+}
 .screen .brand {
   flex-direction: column;
   gap: 12px;
