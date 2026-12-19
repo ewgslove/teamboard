@@ -16,6 +16,38 @@ import { finished, matches, scenes, shortcuts, statusIcon, taskCount } from './b
 import type { CardFocus, FocusCard, Open } from './views.ts'
 import { Faces, Icon, Tool } from './visual.tsx'
 
+interface AddTaskProps {
+  column: Column
+  empty: boolean
+  tabIndex?: number
+  open: (column: Column) => void
+}
+
+function AddTaskButton({ column, empty, tabIndex, open }: AddTaskProps) {
+  // При касании :active может сработать только после того, как палец уже отпустили.
+  const [touching, setTouching] = useState(false)
+  return (
+    <button
+      type="button"
+      className={empty ? 'lane-placeholder' : 'lane-add'}
+      tabIndex={tabIndex}
+      aria-description={column.name}
+      data-touching={touching || undefined}
+      onPointerDown={(e) => {
+        if (e.isPrimary && e.pointerType === 'touch') setTouching(true)
+      }}
+      onPointerUp={() => setTouching(false)}
+      onPointerCancel={() => setTouching(false)}
+      onClick={() => open(column)}
+    >
+      <span className="lane-add-label">
+        <Icon name="plus" size={20} />
+        Добавить задачу
+      </span>
+    </button>
+  )
+}
+
 interface BoardProps {
   data: Workspace
   project?: Project
@@ -480,6 +512,9 @@ export function BoardScreen({
                   // На телефоне Tab после заголовка ведёт в выбранный столбец.
                   // Программный фокус после переноса всё ещё может попасть в соседний.
                   const tabIndex = mobile && !list && i !== active ? -1 : undefined
+                  const addTask = (
+                    <AddTaskButton column={column} empty={!cards.length} tabIndex={tabIndex} open={showTask} />
+                  )
                   return (
                     <DropLane
                       key={column.id}
@@ -535,13 +570,7 @@ export function BoardScreen({
                         {!cards.length &&
                           !noMatches &&
                           (writable && !filtering ? (
-                            <button
-                              className="lane-placeholder"
-                              tabIndex={tabIndex}
-                              onClick={() => showTask(column)}
-                            >
-                              <Icon name="plus" size={20} /> Добавить задачу
-                            </button>
+                            addTask
                           ) : (
                             <span className="lane-placeholder">
                               {filtering ? 'Нет совпадений' : 'Нет задач'}
@@ -569,17 +598,7 @@ export function BoardScreen({
                           <div className="insert-line" aria-hidden="true" />
                         )}
                       </CardList>
-                      {!list && writable && cards.length > 0 && (
-                        <button
-                          type="button"
-                          className="lane-add"
-                          tabIndex={tabIndex}
-                          aria-description={column.name}
-                          onClick={() => showTask(column)}
-                        >
-                          <Icon name="plus" size={20} /> Добавить задачу
-                        </button>
-                      )}
+                      {!list && writable && cards.length > 0 && addTask}
                     </DropLane>
                   )
                 })}

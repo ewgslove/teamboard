@@ -117,29 +117,58 @@
 button.lane-placeholder {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   flex: none;
-  gap: 8px;
   width: fit-content;
   max-width: 100%;
   height: 44px;
-  padding: 0 14px;
-  border-radius: 14px;
+  border-radius: 999px;
   color: var(--action);
   font-size: 15px;
   line-height: 20px;
   font-weight: 515;
   letter-spacing: -0.012em;
 }
+.lanes:not(.as-list) :is(.lane-add, button.lane-placeholder) {
+  align-self: center;
+}
 .lane-add {
   margin: 6px 8px;
 }
-:is(.lane-add, button.lane-placeholder) .glyph {
+:is(.lane-add, button.lane-placeholder):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -3px;
+}
+/* Двигается только подпись с подложкой. Область нажатия остаётся высотой 44 px. */
+.lane-add-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: inherit;
+  transition:
+    color 150ms,
+    background-color 150ms,
+    transform 240ms cubic-bezier(0.2, 0.82, 0.25, 1.22);
+}
+.lane-add-label .glyph {
   color: var(--accent);
 }
 @media (hover: hover) {
-  :is(.lane-add, button.lane-placeholder):hover {
-    color: color-mix(in srgb, var(--action) 75%, var(--card-text));
+  button:hover > .lane-add-label {
+    color: color-mix(in srgb, var(--action) 82%, var(--card-text));
+    background-color: color-mix(in srgb, var(--action) 9%, transparent);
+  }
+}
+button:is(:active, [data-touching]) > .lane-add-label {
+  color: color-mix(in srgb, var(--action) 75%, var(--card-text));
+  background-color: color-mix(in srgb, var(--action) 16%, transparent);
+  transition-duration: 85ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:is(:active, [data-touching]) > .lane-add-label {
+    transform: scale(0.955);
   }
 }
 .card-list {
@@ -483,9 +512,11 @@ span.lane-placeholder {
   }
   .lane-add,
   button.lane-placeholder {
-    padding-inline: 8px;
-    gap: 7px;
     font-size: 14px;
+  }
+  .lane-add-label {
+    padding-inline: 10px;
+    gap: 7px;
   }
   .timing,
   .assigned {
@@ -630,6 +661,8 @@ span.lane-placeholder {
 }
 .as-list button.lane-placeholder {
   height: 54px;
+}
+.as-list .lane-add-label {
   padding-inline: var(--list-pad);
 }
 .as-list .lane-panel .card-list {

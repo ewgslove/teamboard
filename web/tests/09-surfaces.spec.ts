@@ -99,7 +99,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const rect = node.getBoundingClientRect()
         const lane = node.closest('.lane')!.getBoundingClientRect()
         return {
-          offset: rect.x - lane.x,
+          // При делении ширины на шесть две колонки могут отличаться на пиксель.
+          center: Math.abs(rect.left + rect.right - lane.left - lane.right) / 2,
           width: rect.width,
           height: rect.height,
           edge: getComputedStyle(node).borderStyle,
@@ -111,9 +112,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(positions[0].width).toBeLessThan(200)
     expect(positions[0].height).toBeGreaterThanOrEqual(44)
     expect(positions[0].edge).toBe('none')
-    for (const pos of positions) expect(pos).toEqual(positions[0])
+    const { center: firstCenter, ...appearance } = positions[0]
+    expect(firstCenter).toBeLessThan(0.02)
+    for (const { center, ...style } of positions.slice(1)) {
+      expect(center).toBeLessThan(0.02)
+      expect(style).toEqual(appearance)
+    }
     await capture(page, 'six-1920-' + colorScheme)
-    await column(page, 'Публикация').locator('.lane-placeholder').click()
+    const create = column(page, 'Публикация').locator('button.lane-placeholder')
+    const label = create.locator('.lane-add-label')
+    const area = await create.boundingBox()
+    await create.hover()
+    await expect(label).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await page.mouse.down()
+    await expect(label).not.toHaveCSS('transform', 'none')
+    expect(await create.boundingBox()).toEqual(area)
+    await page.mouse.up()
     await expect(button(page, 'Колонка')).toHaveAccessibleDescription('Публикация')
     await page.keyboard.press('Escape')
     await expect(column(page, 'Публикация').locator('.lane-placeholder')).toBeFocused()
