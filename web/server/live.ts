@@ -50,7 +50,7 @@ export function liveCore(base: string): Core {
       })
       if (response.status === 401) throw new ApiError(401, 'Войдите снова.')
       if (response.status === 403) throw new ApiError(403, 'Недостаточно прав для этого действия.')
-      if (response.status === 409) throw new ApiError(409, 'Задача изменилась. Проверьте свежую версию.')
+      if (response.status === 409) throw new ApiError(409, 'Данные изменились. Проверьте актуальную версию.')
       if (!response.ok) throw new Error()
       return schema.parse(await response.json())
     } catch (error) {

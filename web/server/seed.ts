@@ -20,9 +20,10 @@ export const seedFiles: Record<string, { name: string; base64: string }> = {
       JSON.stringify(
         {
           id: 'card-1',
-          title: 'Подготовить отчёт',
+          boardId: 'board-1',
           columnId: 'doing',
-          assigneeId: 'member-1',
+          title: 'Подготовить отчёт',
+          assigneeIds: ['member-1'],
         },
         null,
         2

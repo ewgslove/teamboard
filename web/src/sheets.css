@@ -469,6 +469,10 @@ textarea.field {
   .sheet-inner > .sheet-body {
     padding-top: 0;
   }
+  /* Первое поле вплотную к краю прокрутки. Рисуем рамку внутри него. */
+  .sheet-body > .form > .field:first-child:focus-visible {
+    outline-offset: -3px;
+  }
   .sheet::backdrop {
     background: #0b152d50;
     backdrop-filter: blur(4px);

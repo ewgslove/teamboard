@@ -80,8 +80,11 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
   const { options, tracking, user } = await configureIssuer(app, await listen(t, app), origin)
   const { call, pool } = await startWeb(t, options)
   const second = await startWeb(t, options)
-  const expireAccess = () =>
-    pool.query('UPDATE web_sessions SET valid_until = now() WHERE user_id = $1', [user])
+  async function expireAccess() {
+    // Проверка срока идёт по часам Node. На Windows now() из PostgreSQL иногда чуть впереди.
+    const result = await pool.query("UPDATE web_sessions SET valid_until = 'epoch' WHERE user_id = $1", [user])
+    assert.equal(result.rowCount, 1)
+  }
   async function begin(provider = 'github') {
     const start = await call('/login/' + provider)
     const browser = cookieOf(start, 'login')

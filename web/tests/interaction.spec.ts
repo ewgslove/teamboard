@@ -107,7 +107,13 @@ test('Вложения. Настоящее открытие изображени
   await page.getByRole('link', { name: 'Пример карточки.json' }).click()
   const saved = await download
   expect(saved.suggestedFilename()).toBe('Пример карточки.json')
-  expect(JSON.parse(await readFile(await saved.path(), 'utf8')).title).toBe('Подготовить отчёт')
+  expect(JSON.parse(await readFile(await saved.path(), 'utf8'))).toEqual({
+    id: 'card-1',
+    boardId: 'board-1',
+    columnId: 'doing',
+    title: 'Подготовить отчёт',
+    assigneeIds: ['member-1'],
+  })
   await button(page, 'Закрыть').click()
   await button(page, 'Новая задача').click()
   await page.getByPlaceholder('Название задачи').fill('Добавить вложения к инструкции')

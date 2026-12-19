@@ -57,7 +57,7 @@ export type Command =
   | { type: 'createProject'; name: string }
   | { type: 'createBoard'; projectId: string; name: string }
   | { type: 'createColumn'; boardId: string; name: string }
-  | { type: 'renameColumn'; columnId: string; name: string }
+  | { type: 'renameColumn'; columnId: string; expectedName: string; name: string }
   | { type: 'moveColumn'; columnId: string; beforeId?: string }
   | { type: 'invite'; projectId: string; userId: string; role: 'editor' | 'viewer' }
   | { type: 'respond'; inviteId: string; accept: boolean }

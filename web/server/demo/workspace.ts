@@ -184,6 +184,9 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
         return { id: target.id, projectId }
       }
       if (cmd.type === 'renameColumn') {
+        if (target.name !== cmd.expectedName) {
+          throw new ApiError(409, 'Колонку уже переименовали в «' + target.name + '».')
+        }
         target.name = cmd.name
         return { id: target.id, projectId }
       }

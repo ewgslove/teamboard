@@ -17,7 +17,7 @@ import { message } from './api.ts'
 import { laneStep, markScrollEdges } from './useBoardLayout.ts'
 import type { FocusCard } from './views.ts'
 
-type Drop = { columnId: string; beforeId?: string }
+type Drop = { columnId: string; beforeId?: string; unchanged: boolean }
 interface Props {
   board: Board
   children: (target: Drop | undefined, dragging: boolean) => ReactNode
@@ -104,12 +104,20 @@ export function DragBoard({ board, children, render, notify, focusCard, save }: 
       y > Math.min(bottom, area.bottom)
     )
       return
-    const next = Array.from(list.querySelectorAll<HTMLElement>('[data-card]')).find((row) => {
+    const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-card]'))
+    const next = rows.findIndex((row) => {
       if (row.dataset.card === picked.id) return false
       const rect = row.getBoundingClientRect()
       return y < rect.top + rect.height / 2
     })
-    return { columnId: lane.dataset.column, beforeId: next?.dataset.card }
+    // Сравниваем позиции в одном видимом списке. Под фильтром между соседями
+    // могут быть скрытые задачи, которые не должны менять место при возврате.
+    const slot = next < 0 ? rows.length : next
+    return {
+      columnId: lane.dataset.column,
+      beforeId: rows[slot]?.dataset.card,
+      unchanged: rows[slot - 1]?.dataset.card === picked.id,
+    }
   }
   function updateTarget() {
     setTarget(destination())
@@ -177,12 +185,11 @@ export function DragBoard({ board, children, render, notify, focusCard, save }: 
       focusCard({ id: picked.id })
       return
     }
-    const column = board.columns.find((c) => c.id === to.columnId)
-    if (!column) return
-    const original = column.cards.findIndex((c) => c.id === picked.id)
-    if (original !== -1 && column.cards[original + 1]?.id === to.beforeId) return
+    const { columnId, beforeId, unchanged } = to
+    const column = board.columns.find((c) => c.id === columnId)
+    if (!column || unchanged) return
     try {
-      await save({ type: 'moveCard', cardId: picked.id, version: picked.version, ...to })
+      await save({ type: 'moveCard', cardId: picked.id, version: picked.version, columnId, beforeId })
       notify('Задача перемещена в «' + column.name + '»')
       focusCard({ id: picked.id, saved: true })
     } catch (e) {

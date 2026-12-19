@@ -23,7 +23,7 @@ function request(command: Command, files: Change['files'] = []) {
   return parseChange({ requestId: randomUUID(), command, files })
 }
 
-function column(workspace: Workspace, id: string) {
+function column(workspace: Pick<Workspace, 'projects'>, id: string) {
   const match = workspace.projects
     .flatMap((p) => p.boards)
     .flatMap((b) => b.columns)
@@ -53,6 +53,9 @@ test('Валидация формы, дат, идентификаторов и �
   assert.throws(() => request({ type: 'createProject', name: 'а'.repeat(81) }), status(400))
   assert.throws(() => request({ type: 'createProject', name: 'Новый' }, [file]), status(400))
   const move = { type: 'moveColumn' as const, columnId: 'doing' }
+  const rename = { type: 'renameColumn' as const, columnId: 'doing', name: 'В процессе' }
+  assert.throws(() => parseChange({ requestId: randomUUID(), command: rename }), status(400))
+  assert.throws(() => request({ ...rename, expectedName: '  ' }), status(400))
   assert.throws(() => request({ ...move, beforeId: '' }), status(400))
   assert.throws(() => request(move, [file]), status(400))
   assert.throws(
@@ -132,6 +135,20 @@ test(
       assert.deepEqual(await second.read(owner), before)
     })
 
+    await t.test('Из двух одновременных переименований проходит только первое', async () => {
+      const base = { type: 'renameColumn' as const, columnId: 'backlog', expectedName: 'К выполнению' }
+      const a = request({ ...base, name: 'В очереди' })
+      const b = request({ ...base, name: 'В планах' })
+      const results = await Promise.allSettled([web.change(owner, a), second.change(editor, b)])
+      const winner = results.find((result) => result.status === 'fulfilled')
+      const loser = results.find((result) => result.status === 'rejected')
+      assert.ok(winner && loser && status(409)(loser.reason))
+      const saved = column(winner.value.workspace, base.columnId).name
+      assert.equal(saved, results[0].status === 'fulfilled' ? 'В очереди' : 'В планах')
+      assert.equal(column(await second.read(editor), base.columnId).name, saved)
+      await send({ ...base, expectedName: saved, name: base.expectedName })
+    })
+
     await t.test('Начальные вложения открываются только у участников исходного проекта', async () => {
       const snapshot = await second.read(owner)
       const attachment = column(snapshot, 'backlog').cards.flatMap((c) => c.attachments)[0]
@@ -139,6 +156,43 @@ test(
       assert.equal(downloaded.name, attachment.name)
       assert.equal(Buffer.from(downloaded.base64, 'base64').length, attachment.size)
       await assert.rejects(second.attachment(stranger, attachment.id), status(404))
+    })
+
+    await t.test('Обновляем только старый пример JSON, сохраняя доски, правки и другие файлы', async () => {
+      const original = await web.read(owner)
+      const demo = await web.attachment(owner, 'file-api')
+      const contents = Buffer.from(demo.base64, 'base64')
+      const legacy = Buffer.from(
+        JSON.stringify(
+          { id: 'card-1', title: 'Подготовить отчёт', columnId: 'doing', assigneeId: 'member-1' },
+          null,
+          2
+        )
+      )
+      const pool = pools[0]
+      const replaceFile = (bytes: Buffer) =>
+        pool.query("UPDATE web_demo_files SET content = $1 WHERE id = 'file-api'", [bytes])
+      const { rows } = await pool.query<{ document: Pick<Workspace, 'projects'> }>(
+        'SELECT document FROM web_demo_state'
+      )
+      const { document } = rows[0]
+      const sample = column(document, 'backlog').cards.find((c) => c.id === 'card-3')!.attachments[0]
+      assert.equal(sample.size, contents.length)
+      sample.size = legacy.length
+      await pool.query('UPDATE web_demo_state SET document = $1', [document])
+      await replaceFile(legacy)
+      const cover = await web.attachment(owner, 'file-cover')
+      await Promise.all(pools.map(createDemoCore))
+      assert.deepEqual(await web.read(owner), original)
+      assert.deepEqual(await second.attachment(owner, 'file-api'), demo)
+      assert.deepEqual(await second.attachment(owner, 'file-cover'), cover)
+      assert.deepEqual(JSON.parse(contents.toString('utf8')).assigneeIds, ['member-1'])
+
+      const custom = Buffer.alloc(contents.length, 32)
+      await replaceFile(custom)
+      await createDemoCore(pool)
+      assert.equal((await web.attachment(owner, 'file-api')).base64, custom.toString('base64'))
+      await replaceFile(contents)
     })
 
     await t.test('Приглашение видят владелец и адресат, принять может только адресат', async () => {
@@ -270,7 +324,12 @@ test(
         const [card, withFile] = column(await web.read(editor), doing).cards
         const move = request({ type: 'moveCard', cardId: card.id, version: card.version, columnId: done })
         const access = { type: 'access' as const, projectId, userId: editor.userId }
-        const rename = request({ type: 'renameColumn', columnId: doing, name: 'В процессе' })
+        const rename = request({
+          type: 'renameColumn',
+          columnId: doing,
+          expectedName: 'В работе',
+          name: 'В процессе',
+        })
         await second.change(editor, rename)
         assert.equal(column(await web.read(owner), doing).name, 'В процессе')
         await send({ ...access, role: 'viewer' })

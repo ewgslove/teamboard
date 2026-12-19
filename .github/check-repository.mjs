@@ -18,7 +18,13 @@ for (const file of tracked('--ignored', '--exclude-per-directory=.gitignore')) {
   errors.push(`Tracked file matches .gitignore: ${file}`)
 }
 
-const required = ['README.md', 'CONTRIBUTING.md', 'docs/PLAN.md']
+const required = [
+  'README.md', 'CONTRIBUTING.md', 'docs/PLAN.md',
+  'CODE_OF_CONDUCT.md', 'SECURITY.md', 'ACCESSIBILITY.md',
+  '.github/pull_request_template.md',
+  '.github/ISSUE_TEMPLATE/config.yml', '.github/ISSUE_TEMPLATE/01-bug.yml',
+  '.github/ISSUE_TEMPLATE/02-task.yml', '.github/ISSUE_TEMPLATE/03-accessibility.yml',
+]
 for (const module of ['core', 'web', 'telegram', 'mcp']) required.push(`${module}/README.md`)
 const web = [...files].some(file => /^web\/(?:package(?:-lock)?\.json$|.*\.[cm]?[jt]sx?$)/i.test(file))
 if (web) required.push('web/package.json', 'web/package-lock.json', '.github/workflows/web.yml')
@@ -26,12 +32,26 @@ for (const file of required) {
   if (!files.has(file)) errors.push(`Missing file: ${file}`)
 }
 
+function* destinations(markdown) {
+  for (const match of markdown.matchAll(/\]\((?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\)/g)) {
+    yield match[1] ?? match[2]
+  }
+  // GitHub switches between light and dark screenshots using <picture>.
+  for (const [tag] of markdown.matchAll(/<(?:img|source)\b[^>]*>/gi)) {
+    for (const [, set, value] of tag.matchAll(/\ssrc(set)?\s*=\s*["']([^"']+)["']/gi)) {
+      if (!set) yield value
+      else if (!/^data:/i.test(value)) {
+        for (const item of value.split(',')) yield item.trim().split(/\s+/)[0]
+      }
+    }
+  }
+}
+
 let links = 0
 for (const file of files) {
   if (!file.endsWith('.md')) continue
   const markdown = readFileSync(file, 'utf8').replace(/^ {0,3}`{3}[^\n]*\n[^]*?^ {0,3}`{3}/gm, '')
-  for (const match of markdown.matchAll(/\]\((?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\)/g)) {
-    const url = match[1] ?? match[2]
+  for (const url of destinations(markdown)) {
     if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(url)) continue
     const relative = decodeURIComponent(url.split(/[?#]/)[0])
     const dir = relative.startsWith('/') ? '.' : path.dirname(file)

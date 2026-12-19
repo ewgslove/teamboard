@@ -22,7 +22,7 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('createProject'), name }),
   z.strictObject({ type: z.literal('createBoard'), projectId: id, name }),
   z.strictObject({ type: z.literal('createColumn'), boardId: id, name }),
-  z.strictObject({ type: z.literal('renameColumn'), columnId: id, name }),
+  z.strictObject({ type: z.literal('renameColumn'), columnId: id, expectedName: name, name }),
   z.strictObject({ type: z.literal('moveColumn'), columnId: id, beforeId: id.optional() }),
   z.strictObject({ type: z.literal('invite'), projectId: id, userId: id, role }),
   z.strictObject({ type: z.literal('respond'), inviteId: id, accept: z.boolean() }),
@@ -72,6 +72,7 @@ const change = z.strictObject({
 
 const hints: Record<string, string> = {
   name: 'Введите название длиной до 80 символов.',
+  expectedName: 'Обновите страницу и откройте переименование колонки заново.',
   title: 'Введите название задачи длиной до 200 символов.',
   description: 'Сократите описание до 5000 символов.',
   labels: 'Добавьте до 10 разных меток длиной до 32 символов.',
