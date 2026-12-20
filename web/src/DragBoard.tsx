@@ -14,6 +14,9 @@ import {
 import type { Board, Card, Column } from '../shared/model.ts'
 import type { Save } from './useTeamboard.ts'
 import { message } from './api.ts'
+import { ListLabels } from './ListLabels.tsx'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { statusNames } from './ColumnMark.tsx'
 import { laneStep, markScrollEdges } from './useBoardLayout.ts'
 import type { FocusCard } from './views.ts'
 
@@ -256,6 +259,7 @@ export function DropLane({ column, receiving, current, children }: LaneProps) {
       ref={setNodeRef}
       className={'lane' + (receiving ? ' drop-zone' : '')}
       aria-label={column.name}
+      aria-description={'Статус задач — ' + statusNames[columnSettings(column).status]}
       data-column={column.id}
       data-current={current || undefined}
     >
@@ -282,6 +286,7 @@ export function CardList({ children }: { children: ReactNode }) {
 
 interface TileProps {
   card: Card
+  list?: boolean
   readonly: boolean
   hint: string
   children: ReactNode
@@ -289,14 +294,14 @@ interface TileProps {
   tabIndex?: number
   onOpen: () => void
 }
-export function Tile({ card, readonly, hint, children, before, tabIndex, onOpen }: TileProps) {
+export function Tile({ card, list, readonly, hint, children, before, tabIndex, onOpen }: TileProps) {
   const hintId = useId()
   const { setNodeRef, listeners, isDragging, attributes } = useDraggable({
     id: card.id,
     data: { card },
     disabled: readonly,
   })
-  return (
+  const task = (
     <>
       {before && <div className="insert-line" aria-hidden="true" />}
       <button
@@ -317,5 +322,12 @@ export function Tile({ card, readonly, hint, children, before, tabIndex, onOpen 
         {hint}
       </span>
     </>
+  )
+  if (!list) return task
+  return (
+    <div className="list-item">
+      {task}
+      <ListLabels card={card} />
+    </div>
   )
 }

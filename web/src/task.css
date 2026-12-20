@@ -58,6 +58,14 @@
 .task-sheet .choice-value {
   font-weight: 435;
 }
+/* Под галочку оставляем место до выбора, чтобы длинное имя не меняло высоту строки. */
+.task-sheet .popup .option:has(.avatar) {
+  padding-right: 36px;
+}
+.task-sheet .popup .option:has(.avatar) > [data-icon='check'] {
+  position: absolute;
+  right: 8px;
+}
 .task-sheet :is(input, textarea)::placeholder {
   color: light-dark(#73757d, var(--muted));
   opacity: 1;
@@ -241,6 +249,76 @@
 .group.labels-group > .labels-input::before {
   display: none;
 }
+.popup.tag-menu:has(.label) {
+  width: 176px;
+}
+.popup.tag-menu[data-short]:has(.label) {
+  min-width: min(176px, calc(100vw - 20px));
+  width: max-content;
+}
+.tag-menu .label {
+  text-wrap: balance;
+}
+.tag-menu {
+  scrollbar-width: none;
+  max-height: var(--first-page);
+  scroll-snap-type: y mandatory;
+}
+.tag-menu[data-end] {
+  max-height: var(--last-page);
+}
+.tag-menu .option:has(.label) {
+  padding-inline: 29px;
+  scroll-snap-align: start;
+}
+.task-sheet .sheet-body:has(.tag-picker[aria-expanded='true']) {
+  scrollbar-width: none;
+  margin-inline: var(--inset);
+  padding-inline: 0;
+  border-radius: var(--field-radius) var(--field-radius) 0 0;
+  mask-image: none;
+}
+@media (max-height: 510px) {
+  .tag-menu .option:has(.label) {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+}
+@media (min-width: 601px) and (max-height: 554px) {
+  .task-sheet .sheet-inner {
+    max-height: calc(100dvh - 24px);
+  }
+  .task-sheet .sheet-head {
+    padding-block: 4px;
+  }
+  .task-sheet .sheet-footer {
+    padding-block: 8px 12px;
+  }
+}
+/* Когда телефон лежит горизонтально, используем свободную ширину. */
+@media (min-width: 480px) and (max-height: 510px) {
+  .popup.tag-menu[data-short]:has(.label) {
+    --tag-columns: 1;
+    max-width: calc(100vw - 48px);
+    display: grid;
+    grid-template-columns: repeat(var(--tag-columns), minmax(0, 1fr));
+  }
+  .popup.tag-menu[data-short]:has(> :nth-child(5)) {
+    --tag-columns: 2;
+    width: 336px;
+  }
+}
+@media (min-width: 480px) and (max-height: 365px) {
+  .popup.tag-menu[data-short]:has(> :nth-child(3)) {
+    --tag-columns: 3;
+    width: 448px;
+    padding-block: 6px;
+  }
+  .tag-menu[data-short] .option:has(.label) {
+    min-height: 32px;
+    padding: 4px 24px;
+  }
+}
 .labels-input {
   display: flex;
   align-items: center;
@@ -254,7 +332,7 @@
   padding-bottom: 0;
   border-bottom: 10px solid transparent;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   align-content: flex-start;
 }
 .labels-input > button.label {
@@ -398,6 +476,16 @@
   .labels-input input,
   .labels-input > button.label {
     min-height: 36px;
+  }
+}
+@media (max-width: 600px) and (min-height: 651px) {
+  /* Часть отступа до кнопки принадлежит прокручиваемой области.
+     Меню меток может занять её, не сдвигая строку «Метки» вверх. */
+  .task-sheet:not([data-keyboard]) .sheet-inner:has(.sheet-footer) > .sheet-body {
+    padding-bottom: 16px;
+  }
+  .task-sheet .sheet-footer {
+    padding-top: 8px;
   }
 }
 @media (min-width: 375px) and (max-width: 600px) {

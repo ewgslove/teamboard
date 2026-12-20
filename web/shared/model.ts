@@ -1,3 +1,5 @@
+import type { ColumnSettings } from './columnSettings.ts'
+
 // Временный контракт Web. Ядро ещё не опубликовало API досок.
 export type Role = 'owner' | 'editor' | 'viewer'
 export interface Person {
@@ -27,6 +29,7 @@ export interface Card extends CardFields {
 export interface Column {
   id: string
   name: string
+  settings?: ColumnSettings
   cards: Card[]
 }
 export interface Board {
@@ -47,19 +50,43 @@ export interface Invite {
   person: Person
   role: Exclude<Role, 'owner'>
 }
+export interface InviteLink {
+  id: string
+  projectId: string
+  role: Invite['role']
+  expiresAt: string
+}
+export interface InvitePreview {
+  projectId: string
+  projectName: string
+  role: Invite['role']
+  expiresAt: string
+}
 export interface Workspace {
   me: Person
   projects: Project[]
   invites: Invite[] // Входящие и отправленные владельцем
+  inviteLinks?: InviteLink[] // Без секретов. Если поля нет, ядро не поддерживает приглашения по ссылке.
   people: Person[] // Кого можно пригласить
 }
 export type Command =
   | { type: 'createProject'; name: string }
   | { type: 'createBoard'; projectId: string; name: string }
-  | { type: 'createColumn'; boardId: string; name: string }
+  | { type: 'createColumn'; boardId: string; name: string; settings?: ColumnSettings }
   | { type: 'renameColumn'; columnId: string; expectedName: string; name: string }
+  | {
+      type: 'updateColumn'
+      columnId: string
+      expectedName: string
+      expectedSettings: ColumnSettings
+      name: string
+      settings: ColumnSettings
+    }
   | { type: 'moveColumn'; columnId: string; beforeId?: string }
   | { type: 'invite'; projectId: string; userId: string; role: 'editor' | 'viewer' }
+  | { type: 'createInviteLink'; projectId: string; role: Invite['role']; token: string }
+  | { type: 'revokeInviteLink'; linkId: string }
+  | { type: 'joinByLink'; token: string; expectedRole: Invite['role'] }
   | { type: 'respond'; inviteId: string; accept: boolean }
   | { type: 'cancelInvite'; inviteId: string }
   | { type: 'access'; projectId: string; userId: string; role: 'editor' | 'viewer' | 'remove' }
@@ -89,6 +116,7 @@ export interface Actor {
 }
 export interface Core {
   read(actor: Actor): Promise<Workspace>
+  preview(actor: Actor, token: string): Promise<InvitePreview>
   change(actor: Actor, input: Change): Promise<Changed>
   attachment(actor: Actor, id: string): Promise<{ name: string; base64: string }>
 }

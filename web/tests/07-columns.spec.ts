@@ -188,12 +188,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
             await expect(first).toBeFocused()
             await first.press('ArrowDown')
             await expect(page.getByRole('menuitem')).toHaveText([
-              'Переименовать колонку',
+              'Изменить колонку',
               back,
               forward,
               'Добавить колонку',
             ])
-            await expect(action(page, 'Переименовать колонку')).toBeFocused()
+            await expect(action(page, 'Изменить колонку')).toBeFocused()
             await expect(action(page, back)).toBeDisabled()
             await boxCheck(page)
             await capture(page, name + '-keyboard')
@@ -325,8 +325,7 @@ test('Удержание у края на узкой доске открывае
   await expect(preview).toBeVisible()
   expect(
     await preview
-      .locator('span')
-      .first()
+      .locator('.column-preview-name')
       .evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
   ).toBe(true)
   await page.mouse.move(bounds.x + bounds.width - 4, start.y, { steps: 7 })

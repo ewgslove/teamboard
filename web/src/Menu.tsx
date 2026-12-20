@@ -19,6 +19,7 @@ export interface Option {
   hint?: string
   person?: Person
   preview?: string
+  mark?: ReactNode
   tag?: boolean
   icon?: IconName
   vertical?: boolean
@@ -37,15 +38,25 @@ interface MenuProps {
   children?: ReactNode
   disabled?: boolean
   align?: 'start' | 'end'
+  preferTop?: boolean
   expandedWidth?: number
+}
+
+const tagPageSize = 7
+
+// Для семи меток отводим их фактическую высоту, в том числе при переносе
+// текста. Более длинные списки ограничиваем семью обычными строками.
+function tagMenuHeight(popup: HTMLElement) {
+  return popup.childElementCount <= tagPageSize ? popup.scrollHeight : tagPageSize * 40 + 16
 }
 
 // Начало и конец длинного списка могут состоять из строк разной высоты.
 // Считаем, сколько названий целиком помещается от каждого края.
-function fitBoardMenu(popup: HTMLElement, available: number) {
-  const limit = Math.min(available, 400) // до восьми строк по 48 px и два отступа по 8 px
-  const padding = 2 * parseFloat(getComputedStyle(popup).paddingTop)
-  const rows = Array.from(popup.querySelectorAll('button'))
+function fitRows(popup: HTMLElement, limit: number) {
+  const style = getComputedStyle(popup)
+  const padding = 2 * parseFloat(style.paddingTop)
+  const columns = Number(style.getPropertyValue('--tag-columns')) || 1
+  const rows = Array.from(popup.querySelectorAll('button')).filter((_, i) => i % columns === 0)
   function height(order: HTMLButtonElement[]) {
     let used = padding
     for (const row of order) {
@@ -56,7 +67,7 @@ function fitBoardMenu(popup: HTMLElement, available: number) {
   }
   popup.style.setProperty('--first-page', height(rows))
   popup.style.setProperty('--last-page', height(rows.reverse()))
-  markScrollEdges(popup)
+  if (popup.classList.contains('board-menu')) markScrollEdges(popup)
 }
 
 // Выбор одного значения и меню действий имеют разную семантику,
@@ -71,6 +82,7 @@ export function Menu({
   children,
   disabled,
   align = 'end',
+  preferTop,
   expandedWidth,
 }: MenuProps) {
   const [open, setOpen] = useState(false)
@@ -94,7 +106,7 @@ export function Menu({
   // почти нет (горизонтальный телефон), приоритет у самого списка.
   function bounds() {
     const body = trigger.current?.closest('.task-sheet .sheet-body')?.getBoundingClientRect()
-    if (!body || body.height < 270) return { padding: 10 }
+    if (!body || (!tags && body.height < 270)) return { padding: 10 }
     const top = Math.max(10, Math.ceil(body.top))
     const bottom = Math.max(10, Math.ceil(innerHeight - body.bottom))
     return { padding: { top, bottom, left: 10, right: 10 } }
@@ -107,27 +119,19 @@ export function Menu({
   const { refs, floatingStyles, isPositioned } = useFloating({
     open,
     strategy: 'fixed',
-    placement: tags ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
+    placement: preferTop ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(gap),
-      flip(bounds),
+      !tags && flip(bounds),
       shift({ padding: 10 }),
       size(() => ({
         ...bounds(),
         apply: ({ elements, availableHeight }) => {
           const popup = elements.floating
-          let height = Math.max(0, availableHeight)
-          if (boards) return fitBoardMenu(popup, height)
-          if (tags && popup.scrollHeight > height) {
-            // При открытии длинного списка не оставляем половину метки у нижнего края.
-            const inset = parseFloat(getComputedStyle(popup).paddingBottom)
-            const ends = Array.from(
-              popup.querySelectorAll('button'),
-              (row) => row.offsetTop + row.offsetHeight + inset
-            )
-            height = ends.filter((end) => end <= height).at(-1) ?? height
-          }
+          const height = Math.max(0, availableHeight)
+          if (boards) return fitRows(popup, Math.min(height, 400))
+          if (tags) return fitRows(popup, Math.min(height, tagMenuHeight(popup)))
           popup.style.maxHeight = height + 'px'
         },
       })),
@@ -154,20 +158,23 @@ export function Menu({
     const row = list.current?.querySelector<HTMLButtonElement>('[data-index="' + index + '"]')
     if (!row || row.disabled) return
     active.current = index
-    if (boards && (index === 0 || index === options.length - 1))
+    if ((boards || tags) && (index === 0 || index === options.length - 1))
       list.current?.toggleAttribute('data-end', index !== 0)
     row.focus({ preventScroll: true })
     row.scrollIntoView({ block: 'nearest' })
   }
   const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
-  function show(last = false) {
-    if (!enabled.length) return
-    // Быстрый ввод может открыть меню, пока форма ещё выезжает снизу.
-    // Кнопку нужно измерить в конечном положении, не затрагивая другие анимации.
+  // Быстрый ввод и поворот экрана могут запустить анимацию формы.
+  // Измеряем кнопку в конечном положении, не затрагивая другие анимации.
+  function finishSheetEntrance() {
     const panel = trigger.current?.closest('.sheet-inner')
     for (const motion of panel?.getAnimations() ?? []) {
       if (motion instanceof CSSAnimation && motion.animationName === 'present-sheet') motion.finish()
     }
+  }
+  function show(last = false) {
+    if (!enabled.length) return
+    finishSheetEntrance()
     // Переход с клавиатуры может опередить прокрутку длинного списка.
     // Видимые кнопки не двигаем — их координаты привязаны к меню.
     const box = trigger.current?.getBoundingClientRect()
@@ -184,10 +191,52 @@ export function Menu({
     if (!tags || !open) return
     // Новая строка меток меняет высоту формы и сдвигает меню из-под пальца.
     // Пока список открыт, прокручиваются только сами метки.
-    const field = trigger.current?.closest('.labels-group')?.querySelector<HTMLElement>('.labels-input')
-    if (!field) return
+    const button = trigger.current
+    const popup = list.current
+    const body = button?.closest<HTMLElement>('.sheet-body')
+    const field = button?.closest('.labels-group')?.querySelector<HTMLElement>('.labels-input')
+    if (!field || !button || !body || !popup) return
     field.style.height = field.getBoundingClientRect().height + 'px'
+    // У некоторых форм внизу нет запаса прокрутки. Добавляем его только
+    // на время выбора, сохраняя исходную высоту окна и положение кнопки сохранения.
+    const reset = () => {
+      body.style.height = ''
+      body.style.paddingBottom = ''
+    }
+    const reveal = () => {
+      reset()
+      finishSheetEntrance()
+      const bounds = body.getBoundingClientRect()
+      const anchor = button.getBoundingClientRect()
+      const available = Math.floor(bounds.bottom) - anchor.bottom - gap()
+      const needed = Math.min(tagMenuHeight(popup), bounds.height - anchor.height - gap() - 8)
+      let move = Math.ceil(needed - available)
+      // Если сверху остался обрывок строки, доводим следующий ряд до края.
+      if (move > 0) {
+        const rows = body.querySelectorAll('.task-inputs .field, .properties > .choice, .deadline, .labels-group')
+        for (const row of rows) {
+          const start = Math.floor(row.getBoundingClientRect().top - bounds.top) + 1
+          if (start >= move && start - move < 40) {
+            move = start
+            break
+          }
+        }
+      }
+      const extra = move - (body.scrollHeight - body.clientHeight - body.scrollTop)
+      if (extra > 0) {
+        body.style.height = bounds.height + 'px'
+        body.style.paddingBottom = parseFloat(getComputedStyle(body).paddingBottom) + extra + 'px'
+      }
+      if (anchor.top < bounds.top) body.scrollTop += anchor.top - bounds.top
+      else if (move > 0) body.scrollTop += move
+    }
+    reveal()
+    window.addEventListener('resize', reveal)
+    window.visualViewport?.addEventListener('resize', reveal)
     return () => {
+      window.removeEventListener('resize', reveal)
+      window.visualViewport?.removeEventListener('resize', reveal)
+      reset()
       field.style.height = ''
     }
   }, [open, tags])
@@ -239,17 +288,30 @@ export function Menu({
       close()
       return
     }
-    const pos = enabled.indexOf(active.current)
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+    if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
-      const i =
-        e.key === 'Home'
-          ? 0
-          : e.key === 'End'
-            ? enabled.length - 1
-            : (pos + (e.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length
-      focus(enabled[i])
+      focus(e.key === 'Home' ? enabled[0] : enabled[enabled.length - 1])
+      return
+    }
+    const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown'
+    const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+    if (vertical || horizontal) {
+      const columns = tags && list.current
+        ? Number(getComputedStyle(list.current).getPropertyValue('--tag-columns')) || 1
+        : 1
+      if (horizontal && columns < 2) return
+      e.preventDefault()
+      // Влево и вправо идём по порядку, вверх и вниз — по своей колонке.
+      // При лимите выбора в ней может остаться одна доступная метка.
+      let items = enabled
+      if (vertical && columns > 1) {
+        const sameColumn = enabled.filter((i) => i % columns === active.current % columns)
+        if (sameColumn.length > 1) items = sameColumn
+      }
+      const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1
+      focus(items[(items.indexOf(active.current) + step + items.length) % items.length])
     } else if (e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      const pos = enabled.indexOf(active.current)
       const match = [...enabled.slice(pos + 1), ...enabled.slice(0, pos + 1)].find((i) =>
         options[i].text.toLowerCase().startsWith(e.key.toLowerCase())
       )
@@ -320,9 +382,10 @@ export function Menu({
               navigate(e)
             }}
             onScroll={boards ? (event) => markScrollEdges(event.currentTarget) : undefined}
+            data-short={(tags && options.length <= tagPageSize) || undefined}
             data-keyboard={(boards && byKeyboard) || undefined}
             onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
-            className={boards ? 'popup board-menu' : 'popup'}
+            className={boards ? 'popup board-menu' : tags ? 'popup tag-menu' : 'popup'}
             style={{
               ...floatingStyles,
               visibility: isPositioned ? 'visible' : 'hidden',
@@ -343,12 +406,13 @@ export function Menu({
                 onFocus={() => (active.current = i)}
                 disabled={option.disabled}
                 onClick={(event) => {
-                  if (tags) event.currentTarget.focus({ preventScroll: true })
+                  if (multi) event.currentTarget.focus({ preventScroll: true })
                   else close()
                   onPick(option.id)
                 }}
               >
-                {select && (
+                {option.mark}
+                {select && !option.mark && (
                   <span className="check-space">
                     {value === option.id ? (
                       <Icon name="check" size={20} />
@@ -371,6 +435,9 @@ export function Menu({
                   {option.tag ? <Label text={option.text} /> : option.text}
                   {option.hint && <small>{option.hint}</small>}
                 </span>
+                {option.mark && select && (
+                  <span className="check-space">{value === option.id && <Icon name="check" size={20} />}</span>
+                )}
                 {option.checked && <Icon name="check" size={20} />}
               </button>
             ))}

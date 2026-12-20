@@ -7,6 +7,8 @@ import { Tool } from './visual.tsx'
 interface Props {
   title: string
   close: () => void
+  toolbar?: ReactNode
+  back?: () => void
   footer?: ReactNode
   children: ReactNode
   className?: string
@@ -52,8 +54,20 @@ export function followViewport(dialog: HTMLDialogElement, body: HTMLElement) {
 
 // Нативный dialog удерживает фокус и возвращает его кнопке, открывшей окно.
 // Меню размещаем внутри dialog, за пределами прокручиваемого блока.
-export function Sheet({ title, close, children, footer, className = '', busy, locked, confirmClose }: Props) {
+export function Sheet({
+  title,
+  close,
+  children,
+  toolbar,
+  back,
+  footer,
+  className = '',
+  busy,
+  locked,
+  confirmClose,
+}: Props) {
   const box = useRef<HTMLDialogElement>(null)
+  const pressedBackdrop = useRef(false)
   useLayoutEffect(() => {
     const dialog = box.current!
     dialog.showModal()
@@ -82,15 +96,35 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
       onCancel={(e) => {
         e.preventDefault()
         e.stopPropagation()
-        dismiss()
+        if (back && !busy && !locked) back()
+        else dismiss()
+      }}
+      onPointerDownCapture={(e) => {
+        pressedBackdrop.current = e.target === box.current
+      }}
+      onPointerUpCapture={(e) => {
+        if (e.target !== box.current) pressedBackdrop.current = false
       }}
       onClick={(e) => {
-        if (e.target === box.current) dismiss()
+        // При уходе с нажатой кнопки браузер отправляет click общему предку — диалогу.
+        if (e.target === box.current && (pressedBackdrop.current || !e.detail)) dismiss()
+        pressedBackdrop.current = false
       }}
     >
       <div className="sheet-inner" ref={panel}>
         <header className="sheet-head" {...handle}>
-          <span aria-hidden="true" />
+          {back ? (
+            <Tool
+              className="tool sheet-back"
+              label="Назад"
+              icon="left"
+              size={22}
+              onClick={back}
+              disabled={busy}
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
           <h2>{title}</h2>
           {!locked && (
             <Tool
@@ -103,6 +137,7 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
             />
           )}
         </header>
+        {toolbar}
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-footer">{footer}</div>}
       </div>
@@ -110,9 +145,9 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
   )
 }
 
-export function useSubmit() {
+export function useSubmit(initialError = '') {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialError)
   async function submit(action: () => Promise<void>) {
     if (busy) return
     setBusy(true)

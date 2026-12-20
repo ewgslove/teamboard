@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { Pool } from 'pg'
 import { createDemoCore } from '../server/demo/index.ts'
+import { currentUser, view, type State } from '../server/demo/workspace.ts'
+import { seedProjects } from '../server/seed.ts'
 import { parseChange } from '../server/validation.ts'
+import { columnSettings, defaultColumnSettings } from '../shared/columnSettings.ts'
 import { ApiError, type CardFields, type Change, type Command, type Workspace } from '../shared/model.ts'
 
 const owner = { userId: 'member-1' }
@@ -73,6 +76,72 @@ test('Валидация формы, дат, идентификаторов и �
   )
 })
 
+test('Настройки колонки принимают только известные значки, цвета и статусы', () => {
+  const create = { type: 'createColumn', boardId: 'board-1', name: 'План' }
+  const update = {
+    type: 'updateColumn',
+    columnId: 'doing',
+    expectedName: 'В работе',
+    expectedSettings: defaultColumnSettings,
+    name: 'План',
+    settings: defaultColumnSettings,
+  }
+  for (const invalid of [{ icon: 'x' }, { color: '#fff' }, { status: 'new' }, { extra: 1 }]) {
+    const settings = { ...defaultColumnSettings, ...invalid }
+    const commands = [
+      { ...create, settings },
+      { ...update, settings },
+      { ...update, expectedSettings: settings },
+    ]
+    for (const command of commands) {
+      assert.throws(() => parseChange({ requestId: randomUUID(), command }), status(400))
+    }
+  }
+  const missing = [
+    { expectedSettings: undefined },
+    { settings: undefined },
+    { expectedName: '' },
+    { settings: {} },
+  ]
+  for (const invalid of missing) {
+    const command = { ...update, ...invalid }
+    assert.throws(() => parseChange({ requestId: randomUUID(), command }), status(400))
+  }
+})
+
+test('В старом демо меняются имена, но сохраняются роли, назначения и приглашения', () => {
+  const [project] = seedProjects()
+  const member = project.members.find((m) => m.id === editor.userId)!
+  member.name = 'Старое имя'
+  member.role = 'viewer'
+  const state: State = {
+    projects: [project],
+    invites: [
+      {
+        id: 'invite-1',
+        projectId: project.id,
+        projectName: project.name,
+        person: { id: stranger.userId, name: 'Прежнее имя' },
+        role: 'editor',
+      },
+    ],
+  }
+  const original = structuredClone(state)
+  const data = view(state, currentUser(owner.userId))
+  assert.deepEqual(
+    data.projects[0].members.find((m) => m.id === editor.userId),
+    {
+      ...currentUser(editor.userId),
+      role: 'viewer',
+    }
+  )
+  assert.deepEqual(data.projects[0].boards, original.projects[0].boards)
+  assert.deepEqual(data.invites, [{ ...state.invites[0], person: currentUser(stranger.userId) }])
+  assert.deepEqual(view(state, currentUser(stranger.userId)).invites, data.invites)
+  assert.deepEqual(view(state, currentUser(editor.userId)).invites, [])
+  assert.deepEqual(state, original)
+})
+
 const connectionString = process.env.TEST_DATABASE_URL
 test(
   'Два экземпляра Web и общее хранилище PostgreSQL',
@@ -99,6 +168,80 @@ test(
     const boardId = (await send({ type: 'createBoard', projectId, name: 'Первая версия' })).id
     const doing = (await send({ type: 'createColumn', boardId, name: 'В работе' })).id
     const done = (await send({ type: 'createColumn', boardId, name: 'Готово' })).id
+
+    await t.test('Новая колонка не наследует статус по названию', async () => {
+      const settings = { icon: 'heart', color: 'cyan', status: 'review' } as const
+      const created = await send({ type: 'createColumn', boardId, name: 'Готово', settings })
+      const snapshot = await second.read(owner)
+      assert.deepEqual(column(snapshot, doing).settings, defaultColumnSettings)
+      assert.deepEqual(columnSettings(column(snapshot, done)), defaultColumnSettings)
+      assert.deepEqual(column(snapshot, created.id).settings, settings)
+    })
+
+    await t.test('Первое переименование старой колонки фиксирует прежние значок, цвет и статус', async () => {
+      const { rows } = await pools[0].query<{ document: State }>('SELECT document FROM web_demo_state')
+      const { document } = rows[0]
+      const old = column(document, 'review')
+      delete old.settings
+      await pools[0].query('UPDATE web_demo_state SET document = $1', [document])
+      const settings = { icon: 'wait', color: 'orange', status: 'review' }
+      assert.deepEqual(columnSettings(column(await second.read(editor), old.id)), settings)
+      await send({ type: 'renameColumn', columnId: old.id, expectedName: old.name, name: 'Готово' })
+      const saved = column(await second.read(editor), old.id)
+      assert.deepEqual(saved, { ...old, name: 'Готово', settings })
+      assert.deepEqual(columnSettings(saved), settings)
+    })
+
+    await t.test('Настройки колонки защищены правами и проверкой прежних значений', async () => {
+      const original = column(await web.read(owner), 'ideas')
+      const settings = { icon: 'star', color: 'pink', status: 'done' } as const
+      const update = {
+        type: 'updateColumn' as const,
+        columnId: original.id,
+        expectedName: original.name,
+        expectedSettings: columnSettings(original),
+        name: original.name,
+        settings,
+      }
+      const change = request(update)
+      await assert.rejects(second.change({ userId: 'member-4' }, change), status(403))
+      await assert.rejects(second.change(stranger, change), status(403))
+      const result = await second.change(editor, change)
+      assert.equal(result.id, original.id)
+      assert.deepEqual(column(result.workspace, original.id), { ...original, settings })
+      const next = {
+        ...update,
+        name: 'Итоги',
+        expectedSettings: settings,
+        settings: { ...settings, color: 'red' as const },
+      }
+      await assert.rejects(send({ ...next, expectedSettings: { ...settings, color: 'blue' } }), status(409))
+      await assert.rejects(send({ ...next, expectedName: 'План' }), status(409))
+      assert.deepEqual(column(await web.read(owner), original.id), { ...original, settings })
+      await send(next)
+      const replay = await web.change(editor, change)
+      const expected = { ...original, name: next.name, settings: next.settings }
+      assert.deepEqual(column(replay.workspace, original.id), expected)
+      await assert.rejects(web.change(editor, { ...change, command: next }), status(409))
+    })
+
+    await t.test('Одновременная смена значка и статуса без переименования даёт один конфликт', async () => {
+      const base = {
+        type: 'updateColumn' as const,
+        columnId: 'selected',
+        expectedName: 'Выбрано',
+        expectedSettings: defaultColumnSettings,
+        name: 'Выбрано',
+      }
+      const a = request({ ...base, settings: { ...defaultColumnSettings, icon: 'bolt' } })
+      const b = request({ ...base, settings: { ...defaultColumnSettings, status: 'done' } })
+      const results = await Promise.allSettled([web.change(owner, a), second.change(editor, b)])
+      const winner = results.find((result) => result.status === 'fulfilled')
+      const loser = results.find((result) => result.status === 'rejected')
+      assert.ok(winner && loser && status(409)(loser.reason))
+      const saved = column(winner.value.workspace, base.columnId)
+      assert.deepEqual(column(await second.read(editor), base.columnId), saved)
+    })
 
     await t.test(
       'Перенос сохраняет все задачи колонки, повтор запроса учитывает последующие правки',

@@ -11,6 +11,9 @@ import {
   type AuthOptions,
 } from './oauth.ts'
 import { createSessions } from './sessions.ts'
+import { demoProfiles } from '../../shared/demoProfiles.ts'
+import { demoProfile } from '../validation.ts'
+import { ApiError } from '../../shared/model.ts'
 
 export type { AuthOptions }
 
@@ -43,15 +46,31 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
   const oauth = options.mode === 'live' ? createOAuth(options) : undefined
   const sessions = await createSessions(pool, options, oauth)
 
-  router.use(['/login', '/api/demo/login', '/api/logout', '/api/device'], (_req, res, next) => {
+  router.use(['/login', '/api/demo', '/api/logout', '/api/device'], (_req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     next()
+  })
+
+  router.post('/api/demo/profile', async (req, res) => {
+    if (oauth) return fail(res, 'invalid_request')
+    const profile = demoProfile.safeParse(req.body)
+    if (!profile.success) {
+      if (profile.error.issues.some((issue) => issue.path[0] === 'name')) {
+        throw new ApiError(400, 'Введите имя длиной до 64 символов. В нём нужен хотя бы один видимый знак.')
+      }
+      return fail(res, 'invalid_request')
+    }
+    await sessions.addDemoUser(req, res, profile.data.name, profile.data.requestId)
+    res.sendStatus(204)
   })
 
   router.post('/api/demo/login', async (req, res) => {
     if (oauth) return fail(res, 'invalid_request')
     const user = req.body?.userId
-    if (typeof user !== 'string' || !/^member-[1-5]$/.test(user)) return fail(res, 'invalid_request')
+    if (typeof user !== 'string') return fail(res, 'invalid_request')
+    const known =
+      demoProfiles.some((p) => p.id === user) || (await sessions.demoUsers(req)).some((p) => p.id === user)
+    if (!known) return fail(res, 'invalid_request')
     await sessions.start(req, res, user)
     res.sendStatus(204)
   })
@@ -162,5 +181,5 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
 
   router.get('/api/device', device)
   router.post('/api/device', device)
-  return { router, session: sessions.session }
+  return { router, session: sessions.session, demoUsers: sessions.demoUsers }
 }

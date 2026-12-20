@@ -1,3 +1,5 @@
+import { columnSettings } from '../shared/columnSettings.ts'
+import { ColumnMark, columnOption } from './ColumnMark.tsx'
 import { Segmented } from './Segmented.tsx'
 import type { MoveColumn } from './columnDrag.ts'
 import type { Board, Column } from '../shared/model.ts'
@@ -26,19 +28,30 @@ interface ColumnNavigation {
   jump: (index: number) => void
 }
 
-export function ColumnTabs({ board, active, jump, move }: ColumnNavigation & { move?: MoveColumn }) {
-  return <Segmented label="Колонки" columns items={board.columns} active={active} choose={jump} move={move} />
+interface ColumnTabsProps extends ColumnNavigation {
+  move?: MoveColumn
+  edit?: (index: number) => void
+}
+
+export function ColumnTabs({ board, active, jump, move, edit }: ColumnTabsProps) {
+  const items = board.columns.map((column) => ({
+    id: column.id,
+    name: column.name,
+    mark: <ColumnMark settings={columnSettings(column)} size={16} />,
+  }))
+  return <Segmented label="Колонки" columns items={items} active={active} choose={jump} move={move} edit={edit} />
 }
 
 interface ColumnMenuProps {
   board: Board
   column: Column
   open: Open
+  select: (id: string) => void
   list: boolean
   move?: MoveColumn
 }
 
-export function ColumnMenu({ board, column, open, list, move }: ColumnMenuProps) {
+export function ColumnMenu({ board, column, open, list, move, select }: ColumnMenuProps) {
   const index = board.columns.indexOf(column)
   return (
     <Menu
@@ -46,7 +59,7 @@ export function ColumnMenu({ board, column, open, list, move }: ColumnMenuProps)
       className="tool column-menu"
       expandedWidth={258}
       options={[
-        { id: 'edit', text: 'Переименовать колонку', icon: 'edit' },
+        { id: 'edit', text: 'Изменить колонку', icon: 'edit' },
         ...(move
           ? [
               {
@@ -69,7 +82,7 @@ export function ColumnMenu({ board, column, open, list, move }: ColumnMenuProps)
       ]}
       onPick={(id) => {
         if (id === 'prev' || id === 'next') move?.(index, index + (id === 'prev' ? -1 : 1))
-        else open(id === 'add' ? { kind: 'createColumn', board } : { kind: 'renameColumn', column })
+        else open(id === 'add' ? { kind: 'createColumn', board, created: select } : { kind: 'editColumn', column })
       }}
     >
       <Icon name="more" size={18} />
@@ -91,15 +104,20 @@ export function ColumnJump({
       className={count === undefined ? 'column-jump glass' : 'column-jump'}
       align="start"
       value={column.id}
-      options={board.columns.map((c) => ({ id: c.id, text: c.name }))}
+      options={board.columns.map(columnOption)}
       onPick={(id) => jump(board.columns.findIndex((c) => c.id === id))}
     >
+      {count !== undefined && <ColumnMark settings={columnSettings(column)} size={16} />}
       <span className="full-count">
-        {count === undefined
-          ? 'Все колонки · ' + board.columns.length
-          : total
-            ? count + ' из ' + total
-            : taskCount(count)}
+        {count === undefined ? (
+          <>
+            <span>Все </span>колонки<span> · {board.columns.length}</span>
+          </>
+        ) : total ? (
+          count + ' из ' + total
+        ) : (
+          taskCount(count)
+        )}
       </span>
       <Icon name="down" size={14} />
     </Menu>

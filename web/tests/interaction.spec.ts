@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { action, button, capture, column, connect, boxCheck, settleSheet } from './helpers.ts'
+import { action, button, capture, column, connect, boxCheck, fixture, settleSheet } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
   test('Сверка с фреймами Nodes на 375 × 812 · ' + theme, async ({ page }) => {
@@ -46,26 +46,33 @@ for (const theme of ['light', 'dark'] as const) {
     const firstFour = page.locator('.person-row .avatar')
     for (let i = 0; i < 4; i++) {
       expect(await firstFour.nth(i).boundingBox()).toMatchObject({
-        x: 16,
-        y: people + 74 + i * 60,
+        x: 30,
+        y: people + 144 + i * 60,
         width: 40,
         height: 40,
       })
     }
     expect(await page.locator('.member-tools .search-field').boundingBox()).toMatchObject({
       x: 16,
-      y: 739,
+      y: people + 70,
       width: 283,
       height: 48,
     })
-    await button(page, 'Роль — Саша Власова').click()
+    expect(await button(page, 'Пригласить участника').boundingBox()).toMatchObject({
+      x: 311,
+      y: people + 70,
+      width: 48,
+      height: 48,
+    })
+    await button(page, 'Роль — Пэм Бисли').click()
     await boxCheck(page)
     expect(await page.locator('.popup').boundingBox()).toMatchObject({ width: 180 })
     await shot('role')
     await page.keyboard.press('Escape')
     await button(page, 'Пригласить участника').click()
     await shot('invitation')
-    await button(page, 'Закрыть').click()
+    await button(page, 'Назад').click()
+    await expect(button(page, 'Пригласить участника')).toBeFocused()
     await button(page, 'Закрыть').click()
     await button(page, 'Новая задача').click()
     await shot('task')
@@ -80,9 +87,10 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('profile')
     const profile = await top()
     expect(await page.locator('.profile-intro .avatar').boundingBox()).toMatchObject({
-      y: profile + 64,
-      width: 100,
-      height: 100,
+      y: profile + 74,
+      x: (375 - 84) / 2,
+      width: 84,
+      height: 84,
     })
     await button(page, 'Выйти').click()
     await expect(page.getByText('Войти в демо')).toBeVisible()
@@ -90,8 +98,35 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
+test('Длинный список проектов прокручивается отдельно от нижней кнопки', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fixture(page, (data) => {
+    const first = data.projects[0]
+    data.projects = Array.from({ length: 14 }, (_, i) =>
+      i === 0 ? first : { ...first, id: 'project-' + i, name: 'Проект ' + i }
+    )
+  })
+  await connect(page, 'member-1')
+  await button(page, 'Открыть меню').click()
+  await page.locator('.workspace-button').click()
+  await settleSheet(page)
+  const create = button(page, 'Новый проект')
+  const last = page.locator('.projects-sheet .person-button').last()
+  const position = await create.boundingBox()
+  expect(position).toMatchObject({ x: 16, y: 735, width: 343, height: 52 })
+  await expect(last).not.toBeInViewport()
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  expect(await create.boundingBox()).toEqual(position)
+  await last.press('Tab')
+  await expect(create).toBeFocused()
+  await create.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Новый проект' })).toBeVisible()
+})
+
 test('Вложения. Настоящее открытие изображения, скачивание, загрузка, удаление и повторная проверка', async ({
   page,
+  browserName,
 }) => {
   await connect(page, 'member-1')
   await page.locator('[data-card="card-5"]').click()
@@ -124,13 +159,20 @@ test('Вложения. Настоящее открытие изображени
     buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
   })
   await expect(page.getByRole('alert')).toHaveText(/5 МиБ/)
-  await files.setInputFiles('server/fixtures/desk.jpg')
+  const source = 'server/fixtures/desk.jpg'
+  // В WebKit для Windows даже на пустой странице FileReader иногда получает
+  // NotFoundError при передаче пути. Отдаём ему те же байты файла из репозитория.
+  const input =
+    process.platform === 'win32' && browserName === 'webkit'
+      ? { name: 'desk.jpg', mimeType: 'image/jpeg', buffer: await readFile(source) }
+      : source
+  await files.setInputFiles(input)
   await button(page, 'Создать задачу').click()
   const task = button(page, 'Добавить вложения к инструкции')
   await expect(task.locator('img.cover')).toBeVisible()
   await task.click()
   const path = await page.getByRole('link', { name: 'desk.jpg' }).getAttribute('href')
-  expect(await (await page.request.get(path!)).body()).toEqual(await readFile('server/fixtures/desk.jpg'))
+  expect(await (await page.request.get(path!)).body()).toEqual(await readFile(source))
   await button(page, 'Убрать desk.jpg').click()
   await button(page, 'Сохранить').click()
   await expect(task.locator('.cover')).toHaveCount(0)
@@ -143,7 +185,7 @@ test('Поиск и управление колонками, приглашен�
   await connect(page, 'member-1')
   await button(page, 'Идеи').click()
   await button(page, 'Настроить колонку «Обсудить»').click()
-  await action(page, 'Переименовать колонку').click()
+  await action(page, 'Изменить колонку').click()
   await page.getByPlaceholder('Название', { exact: true }).fill('Предложения')
   await button(page, 'Сохранить').click()
   await expect(column(page, 'Предложения')).toHaveCount(1)
@@ -151,19 +193,53 @@ test('Поиск и управление колонками, приглашен�
   await expect(column(page, 'Предложения')).toHaveCount(1)
   await button(page, 'Участники проекта').click()
   const search = page.getByPlaceholder('Поиск', { exact: true })
-  await search.fill('КИМ')
+  await search.fill('ШРУТ')
   await expect(page.locator('.person-row')).toHaveCount(1)
   await search.fill('')
   for (const name of ['Наблюдатель', 'Участник']) {
     await button(page, 'Пригласить участника').click()
-    await button(page, 'Участник').click()
-    await page.getByRole('option', { name: /Илья/ }).click()
+    await button(page, 'Лично').click()
+    await button(page, 'Тоби Флендерсон').click()
+    await expect(button(page, 'Тоби Флендерсон')).toHaveAttribute('aria-pressed', 'true')
     await button(page, 'Роль').click()
     await page.getByRole('option', { name: new RegExp(name) }).click()
     await expect(page.locator('[name=role]')).toHaveValue(name === 'Участник' ? 'editor' : 'viewer')
     await button(page, 'Отправить приглашение').click()
-    await page.locator('.person-row').filter({ hasText: 'Илья' }).getByText(name, { exact: true }).waitFor()
+    await page.locator('.person-row').filter({ hasText: 'Тоби' }).getByText(name, { exact: true }).waitFor()
     await button(page, 'Отменить').click()
     await expect(page.getByText('Ожидают ответа')).toHaveCount(0)
   }
+})
+test('При ошибке чтения вложения сохраняются имя файла и черновик, на сервер уходит одна запись', async ({
+  page,
+}) => {
+  await connect(page, 'member-1')
+  const title = 'Проверить повторное чтение вложения'
+  const changes: string[] = []
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/changes')) changes.push(req.postDataJSON().command.type)
+  })
+  await button(page, 'Новая задача').click()
+  const name = page.getByPlaceholder('Название задачи')
+  await name.fill(title)
+  const file = page.locator('input[type=file]')
+  await file.setInputFiles({ name: 'макет.txt', mimeType: 'text/plain', buffer: Buffer.from('Пример') })
+  await page.evaluate(() => {
+    const read = FileReader.prototype.readAsDataURL
+    FileReader.prototype.readAsDataURL = function () {
+      FileReader.prototype.readAsDataURL = read
+      this.dispatchEvent(new ProgressEvent('error'))
+    }
+  })
+  await button(page, 'Создать задачу').click()
+  await expect(page.getByRole('alert')).toHaveText('Не удалось прочитать файл макет.txt')
+  await expect(name).toHaveValue(title)
+  await expect(button(page, 'Убрать макет.txt')).toBeVisible()
+  expect(changes).toEqual([])
+  await button(page, 'Создать задачу').click()
+  await expect(button(page, title)).toHaveCount(1)
+  expect(changes).toEqual(['createCard'])
+  await page.reload()
+  await button(page, title).click()
+  await expect(page.getByRole('link', { name: 'макет.txt' })).toHaveCount(1)
 })

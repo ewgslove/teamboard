@@ -354,6 +354,7 @@ test('На коротком экране доски и открытые филь
     await expect(page.locator('.sidebar').getByRole('button', { name: 'Поиск по доске' })).toBeInViewport({
       ratio: 1,
     })
-    if (width < 1240) await page.keyboard.press('Escape')
+    if (width < 741) await page.keyboard.press('Escape')
+    else await expect(page.locator('main')).not.toHaveAttribute('inert', '')
   }
 })

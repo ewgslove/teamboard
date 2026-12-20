@@ -1,5 +1,6 @@
 import type { CSSProperties, ButtonHTMLAttributes } from 'react'
 import type { Person } from '../shared/model.ts'
+import { demoProfiles } from '../shared/demoProfiles.ts'
 
 export type IconName =
   | 'tasks'
@@ -23,11 +24,12 @@ export type IconName =
   | 'logout'
   | 'devices'
   | 'panel'
+  | 'copy'
   | 'link'
   | 'add'
   | 'file'
   | 'remove'
-  | 'bars'
+  | 'teamboard'
   | 'empty'
   | 'done'
   | 'clock'
@@ -35,6 +37,12 @@ export type IconName =
   | 'colors'
   | 'stack'
   | 'tag'
+  | 'star'
+  | 'pin'
+  | 'bolt'
+  | 'heart'
+  | 'bookmark'
+  | 'rocket'
 
 // Оригиналы 24×24 из My Icons. Цвет задаёт родитель, контур берётся из файла целиком.
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -74,11 +82,11 @@ export function Tool({
   )
 }
 
-export function Brand({ size = 22 }: { size?: number }) {
+export function Brand({ size = 26 }: { size?: number }) {
   return (
     <span className="brand">
       <span className="brand-mark">
-        <Icon name="bars" size={size} />
+        <Icon name="teamboard" size={size} />
       </span>
       <span>Teamboard</span>
     </span>
@@ -89,7 +97,7 @@ export function ProjectAvatar({ id, name }: { id?: string; name?: string }) {
   const demo = id === 'project-1' && document.documentElement.dataset.mode === 'demo'
   return (
     <span aria-hidden="true" className="project-id">
-      {demo ? <img src="/scenes/team.jpg" alt="" /> : name?.[0]?.toUpperCase() || 'Т'}
+      {demo ? <img src="/scenes/team.jpg" alt="" /> : Array.from(name || '')[0]?.toUpperCase() || 'Т'}
     </span>
   )
 }
@@ -112,8 +120,13 @@ function avatarColor(name: string) {
   return avatarColors[index]
 }
 
+export function demoProfile(person: Person) {
+  if (document.documentElement.dataset.mode !== 'demo') return
+  return demoProfiles.find((p) => p.id === person.id && p.name === person.name)
+}
+
 export function Avatar({ person, size = 28 }: { person: Person; size?: number }) {
-  const local = /^member-[1-5]$/.test(person.id) && document.documentElement.dataset.mode === 'demo'
+  const local = demoProfile(person)
   return (
     <span
       className="avatar"
@@ -125,14 +138,16 @@ export function Avatar({ person, size = 28 }: { person: Person; size?: number })
       }}
     >
       {local ? (
-        <img alt={person.name} src={'/members/' + person.id + '.png'} />
+        <img alt={person.name} src={'/members/' + local.id + '.webp'} />
       ) : (
         <span aria-label={person.name}>
           {person.name
-            .split(' ')
-            .map((w) => w[0])
+            .trim()
+            .split(/\s+/)
             .slice(0, 2)
-            .join('')}
+            .map((word) => Array.from(word)[0])
+            .join('')
+            .toLocaleUpperCase('ru') || '?'}
         </span>
       )}
     </span>
@@ -140,14 +155,19 @@ export function Avatar({ person, size = 28 }: { person: Person; size?: number })
 }
 
 export function Faces({ people, limit = 4, size = 28 }: { people: Person[]; limit?: number; size?: number }) {
+  // Счётчик в шапке заменяет последний портрет, чтобы кнопки не сдвигались.
+  const visible = people.length > limit && limit === 4 ? limit - 1 : limit
   return (
     <span className="faces">
-      {people.slice(0, limit).map((person) => (
+      {people.slice(0, visible).map((person) => (
         <Avatar key={person.id} person={person} size={size} />
       ))}
-      {people.length > limit && (
-        <span className="avatar" style={{ width: size, height: size }}>
-          +{people.length - limit}
+      {people.length > visible && (
+        <span
+          className="avatar more-people"
+          style={{ width: size, height: size, fontSize: Math.floor(size * 0.39) }}
+        >
+          {people.length - visible > 99 ? '99+' : '+' + (people.length - visible)}
         </span>
       )}
     </span>

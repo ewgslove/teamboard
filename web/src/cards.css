@@ -46,29 +46,76 @@
   align-items: center;
 }
 .lane-title {
-  gap: 8px;
+  gap: 6px;
   flex: none;
   height: 60px;
-  padding: 0 12px 0 20px;
+  padding: 0 9px 0 15px;
 }
-.lane-title > .glyph {
-  color: #858e9f;
+/* Невидимая копия надписи задаёт ровно ту же ширину и высоту, что у h2.
+   Длинный текст прокручивается внутри двух строк, не сдвигая карточки. */
+.editable-title {
+  position: relative;
+  min-width: 1ch;
+  min-height: 20px;
+  max-height: 40px;
+  overflow: hidden;
 }
-.lane-title[data-status='clock'] > .glyph {
-  color: var(--accent);
+.editable-title::before {
+  content: attr(data-value);
+  visibility: hidden;
+  white-space: pre-wrap;
 }
-.lane-title[data-status='wait'] > .glyph {
-  color: #e2900a;
+.editable-title textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  scrollbar-width: none;
+  overflow-wrap: anywhere;
+  caret-color: var(--action);
 }
-.lane-title[data-status='done'] > .glyph {
-  color: #14ad69;
+.editable-title textarea:focus-visible {
+  outline: none;
+}
+.editable-title textarea::selection,
+.rename-sheet .field::selection {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+.lane-title .rename-actions .tool:first-child {
+  color: var(--action);
+  background: transparent;
+}
+.lane-title .rename-actions .tool[data-dismiss] {
+  color: var(--secondary);
+}
+.lane-title .rename-actions .tool:hover:not(:disabled) {
+  color: var(--ink);
+}
+.lane-title .rename-actions .tool:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rename-actions {
+    animation: rename-in 160ms ease-out;
+  }
+  @keyframes rename-in {
+    from {
+      opacity: 0;
+      transform: translateX(3px);
+    }
+  }
 }
 .lane-title h2 {
-  color: var(--card-text);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.lane-title :is(h2, .editable-title) {
+  color: var(--card-text);
   overflow-wrap: anywhere;
   font-size: 16.5px;
   line-height: 20px;
@@ -99,7 +146,7 @@
   flex: none;
   align-items: center;
 }
-.lane-title .tool:last-child {
+.lane-title .column-actions:not(.rename-actions) .tool:last-child {
   color: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -117,29 +164,83 @@
 button.lane-placeholder {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   flex: none;
-  gap: 8px;
   width: fit-content;
   max-width: 100%;
   height: 44px;
-  padding: 0 14px;
-  border-radius: 14px;
+  border-radius: 999px;
   color: var(--action);
   font-size: 15px;
   line-height: 20px;
   font-weight: 515;
   letter-spacing: -0.012em;
 }
+.lanes:not(.as-list) :is(.lane-add, button.lane-placeholder) {
+  /* Те же края, что у карточек, в том числе в пустой колонке. */
+  align-self: stretch;
+  width: auto;
+}
 .lane-add {
   margin: 6px 8px;
 }
-:is(.lane-add, button.lane-placeholder) .glyph {
+:is(.lane-add, button.lane-placeholder):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+/* Область нажатия неподвижна. Из центра раскрывается только фон. */
+.lane-add-label {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 14px;
+  border-radius: inherit;
+  transition:
+    color 150ms,
+    transform 230ms cubic-bezier(0.2, 0.82, 0.25, 1.22);
+}
+.lane-add-label::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--action);
+  border-radius: inherit;
+  opacity: 0;
+  transition:
+    opacity 140ms,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lane-add-label .glyph {
   color: var(--accent);
 }
 @media (hover: hover) {
-  :is(.lane-add, button.lane-placeholder):hover {
-    color: color-mix(in srgb, var(--action) 75%, var(--card-text));
+  button:hover > .lane-add-label {
+    color: color-mix(in srgb, var(--action) 82%, var(--card-text));
+  }
+  button:hover > .lane-add-label::before {
+    opacity: 0.1;
+  }
+}
+button:is(:active, [data-touching]) > .lane-add-label {
+  color: color-mix(in srgb, var(--action) 75%, var(--card-text));
+  transition-duration: 85ms;
+}
+button:is(:active, [data-touching]) > .lane-add-label::before {
+  opacity: 0.17;
+  transition-duration: 85ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:hover, :active, [data-touching]) > .lane-add-label::before {
+    transform: scale(0.8, 0.88);
+  }
+  button:is(:active, [data-touching]) > .lane-add-label {
+    transform: scale(0.965);
   }
 }
 .card-list {
@@ -475,7 +576,7 @@ span.lane-placeholder {
     gap: 5px;
     padding-inline: 15px 7px;
   }
-  .lane-title h2 {
+  .lane-title :is(h2, .editable-title) {
     font-size: 15px;
   }
   .lane-title .tool {
@@ -483,9 +584,11 @@ span.lane-placeholder {
   }
   .lane-add,
   button.lane-placeholder {
-    padding-inline: 8px;
-    gap: 7px;
     font-size: 14px;
+  }
+  .lane-add-label {
+    padding-inline: 10px;
+    gap: 7px;
   }
   .timing,
   .assigned {
@@ -499,8 +602,16 @@ span.lane-placeholder {
     height: 36px;
   }
 }
-@container lane (width < 232px) {
-  .lane-title h2 {
+@container lane (width < 238px) {
+  .lane-title {
+    gap: 4px;
+    padding-inline: 11px 6px;
+  }
+  .lane-title .column-mark .glyph {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .lane-title :is(h2, .editable-title) {
     letter-spacing: -0.02em;
   }
   .lane-title .tool {
@@ -510,6 +621,8 @@ span.lane-placeholder {
     padding-inline: 3px;
     min-width: 18px;
   }
+}
+@container lane (width < 232px) {
   .task {
     padding-inline: 12px;
   }
@@ -520,12 +633,15 @@ span.lane-placeholder {
     gap: 3px;
   }
 }
-@container lane (width < 216px) {
+@container lane (width < 220px) {
   .lane-title {
-    padding-left: 12px;
-    gap: 4px;
+    gap: 3px;
+    padding-inline: 8px 4px;
   }
-  .lane-title h2 {
+  .lane-title .tool {
+    width: 24px;
+  }
+  .lane-title :is(h2, .editable-title) {
     font-size: 14px;
     letter-spacing: -0.028em;
   }
@@ -621,7 +737,7 @@ span.lane-placeholder {
   position: relative;
 }
 .as-list .lane-title::after,
-.as-list .task:not(:last-of-type)::after {
+.as-list .list-item:has(~ .list-item)::after {
   content: '';
   position: absolute;
   inset: auto var(--list-pad) 0;
@@ -630,6 +746,9 @@ span.lane-placeholder {
 }
 .as-list button.lane-placeholder {
   height: 54px;
+}
+.as-list .lane-add-label {
+  min-height: 38px;
   padding-inline: var(--list-pad);
 }
 .as-list .lane-panel .card-list {
@@ -641,28 +760,45 @@ span.lane-placeholder {
 .as-list .drop-area {
   --task-gap: 0px;
 }
+.list-item {
+  --timing-width: 262px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 162px calc(var(--timing-width) + var(--list-pad));
+}
+.list-item .insert-line {
+  position: absolute;
+  inset: 0 0 auto;
+}
 .as-list .task {
-  flex-direction: row;
+  display: grid;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   padding: 14px var(--list-pad);
-  gap: 20px;
-  border-radius: 0;
+  gap: 0;
+  border-radius: inherit;
   box-shadow: none;
+  background: none;
 }
-.as-list .task:last-of-type {
+.list-item:not(:has(~ .list-item)) {
   border-radius: 0 0 var(--list-radius) var(--list-radius);
 }
 @media (hover: hover) {
+  .list-item:not(:has(.picked)):hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
   .as-list .task:not(.picked):hover {
-    background: color-mix(in srgb, var(--card-fill) 93%, var(--accent));
     box-shadow: none;
   }
 }
 .as-list .task:focus-visible {
+  outline: 2px solid var(--secondary);
   outline-offset: -3px;
 }
 .as-list .task-copy {
-  flex: 1;
+  grid-column: 1;
+  padding-inline-end: 20px;
   align-items: center;
 }
 .as-list .task-title {
@@ -680,11 +816,104 @@ span.lane-placeholder {
   margin-top: 3px;
 }
 .as-list .task-foot {
-  width: 46%;
-  max-width: 422px;
+  grid-column: 3;
+  min-width: 0;
+}
+.list-summary,
+.list-chips,
+.extra-labels:not([hidden]) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+.list-summary {
+  grid-area: 1 / 2;
+  margin-right: 10px;
+  align-self: center;
+  height: 26px;
+  position: relative;
+  pointer-events: none;
+}
+.list-chips {
+  overflow: hidden;
+  position: relative;
+}
+.list-chips .label {
+  white-space: nowrap;
+  max-width: none;
+  flex: none;
+}
+/* Скрытые метки остаются измеримыми при смене шрифта и размера окна. */
+.list-chips[data-empty],
+.list-chips [data-overflow],
+.more-labels[hidden] {
+  display: block;
+  visibility: hidden;
+  position: absolute;
+  pointer-events: none;
+}
+.more-labels {
+  width: 34px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 565;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  position: relative;
+}
+.more-labels::before {
+  content: '';
+  position: absolute;
+  inset: -9px -3px;
+}
+@media (hover: hover) {
+  .more-labels:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}
+.more-labels[aria-expanded=true],
+.more-labels:active {
+  background: color-mix(in srgb, var(--action) 12%, transparent);
+  color: var(--action);
+}
+.more-labels .glyph {
+  transform: rotate(180deg);
+}
+.more-labels:focus-visible {
+  outline: 2px solid var(--action);
+}
+.extra-labels {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  margin: -4px var(--list-pad) 14px 0;
+}
+.extra-labels .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: center;
+}
+.picked ~ .list-summary,
+.picked ~ .extra-labels {
+  opacity: 0.33;
+}
+@media (min-width: 741px) and (max-width: 999px) {
+  .list-item {
+    --timing-width: 178px;
+  }
 }
 @media (min-width: 741px) {
   .as-list .timing {
+    width: 100%;
     gap: 14px;
   }
   .as-list .assigned {
@@ -692,6 +921,7 @@ span.lane-placeholder {
     justify-content: flex-end;
   }
   .as-list .task-foot time {
+    flex: none;
     min-width: 80px;
   }
 }
@@ -699,15 +929,18 @@ span.lane-placeholder {
   bottom: 12px;
   z-index: 2;
 }
-@media (min-width: 980px) {
+@media (min-width: 741px) {
+  .lanes {
+    --lane-min: 200px;
+  }
   .lanes:not(.as-list) {
     margin-inline: var(--pad);
     padding-inline: 0;
     scroll-padding-inline: 0;
   }
   .lanes:not(.as-list) .lane {
-    min-width: 200px;
-    flex: 0 0 var(--lane-width, 200px);
+    min-width: var(--lane-min);
+    flex: 0 0 var(--lane-width, var(--lane-min));
   }
   .lanes:not(.as-list)[data-overflow] .lane[data-current] .count {
     color: var(--action);
@@ -715,31 +948,31 @@ span.lane-placeholder {
   }
 }
 @media (min-width: 741px) and (max-width: 979px) {
-  .lane {
-    min-width: 0;
-    flex: 0 0 calc(50% - var(--gutter) / 2);
-    max-width: none;
-  }
-  .lane-title .tool {
-    width: 40px;
-    height: 40px;
+  .lanes {
+    --lane-min: 216px;
   }
 }
-@media (max-width: 979px) {
-  .lanes {
-    scroll-snap-type: x mandatory;
+@container board (width < 640px) {
+  .as-list .lane {
+    --list-pad: 14px;
   }
-  .lane {
-    scroll-snap-align: start;
+  .list-item {
+    --timing-width: 150px;
+    grid-template-columns: minmax(0, 1fr) 108px calc(var(--timing-width) + var(--list-pad));
+  }
+  .as-list .task-copy {
+    padding-inline-end: 12px;
   }
 }
 @media (max-width: 740px) {
   .lanes {
+    scroll-snap-type: x mandatory;
     padding: 0 0 var(--dock);
     scroll-padding: 0;
     scrollbar-width: none;
   }
   .lane {
+    scroll-snap-align: start;
     min-width: 0;
     flex: 0 0 100%;
     max-width: none;
@@ -770,15 +1003,30 @@ span.lane-placeholder {
   .as-list button.lane-placeholder {
     height: 52px;
   }
+  .list-item {
+    /* Оставляем место для +10 и числа вложений даже при длинном имени. */
+    grid-template-columns: minmax(0, 1fr) fit-content(calc(100% - var(--list-pad) - 86px));
+  }
   .as-list .task {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px 14px;
+    row-gap: 10px;
+    padding: 12px var(--list-pad);
+  }
+  .as-list .task-copy {
+    grid-column: 1 / -1;
+    padding: 0;
   }
   .as-list .task-foot {
-    width: 100%;
-    max-width: none;
+    grid-column: 2;
+    height: 26px;
+  }
+  .list-summary {
+    grid-column: 1;
+    align-self: end;
+    margin: 0 8px 12px var(--list-pad);
+  }
+  .extra-labels {
+    grid-column: 1 / -1;
+    margin: -4px var(--list-pad) 12px;
   }
   .as-list .task-desc {
     display: none;

@@ -36,12 +36,18 @@ export function useTeamboard() {
     try {
       info = await api.session()
       if (current !== revision.current) return
+      // По ссылке человек сначала выбирает личность. Нельзя входить владельцем автоматически.
       const firstDemo = info.mode === 'demo' && !info.signedIn && !localStorage.getItem('teamboard.visited')
+      if (firstDemo && location.hash.startsWith('#invite=')) {
+        localStorage.setItem('teamboard.visited', '1')
+        setUser(info)
+        return
+      }
       if (loginId || firstDemo) {
         await api.login(loginId || 'member-1')
         info.signedIn = true
       }
-      if (info.mode === 'demo') localStorage.setItem('teamboard.visited', '1')
+      if (info.mode === 'demo' && info.signedIn) localStorage.setItem('teamboard.visited', '1')
       const next = info.signedIn ? await api.read() : undefined
       if (current === revision.current) setUser(info, next)
     } catch (e) {

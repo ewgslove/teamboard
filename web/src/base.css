@@ -13,10 +13,10 @@
   --ink: #2c2d2e;
   --muted: #87898f;
   --secondary: #676a72;
-  /* Яркий акцент для знаков, более тёмный синий для текста и белых подписей кнопок. */
-  --accent: #0088ff;
-  --action: #1265ce;
-  --tint: #e5f1ff;
+  /* Telegram iOS Kit, 6023:1587. У текста и заливок с белой надписью — контраст от 4,5:1. */
+  --accent: #008bff;
+  --action: #006fb8;
+  --tint: #e3f3ff;
   --separator: #e6e7ec;
   --hover: #090e2810;
   --glass: rgba(255, 255, 255, 0.77);
@@ -34,7 +34,7 @@
   --glass-edge: #ffffffe8;
   --shadow: 0 2px 6px #19203506, 0 1px 2px #1920350a;
   --red: #b52233;
-  --solid: #1671e9;
+  --solid: #0079c9;
   --radius: 18px;
   --field-radius: 18px;
   --projects-radius: 20px;
@@ -64,9 +64,9 @@
   --ink: #e7e8ea;
   --muted: #989aa3;
   --secondary: #b1b2b9;
-  --accent: #0091ff;
-  --action: #68b6ff;
-  --tint: #193554;
+  --accent: #35aaff;
+  --action: #5bc0ff;
+  --tint: #16384f;
   --separator: #303034;
   --hover: #fff1;
   --glass: rgba(40, 40, 43, 0.77);
@@ -141,9 +141,27 @@ a,
   font-weight: 500;
   cursor: pointer;
 }
-a:hover,
-.text-button:hover {
+a:hover {
   text-decoration: underline;
+}
+.text-button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.primary + .text-button.danger {
+  min-height: 44px;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 525;
+}
+@media (hover: hover) {
+  :is(.text-button, .search-action):hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+}
+:is(.text-button, .search-action):active:not(:disabled) {
+  background: color-mix(in srgb, currentColor 15%, transparent);
 }
 .glyph {
   display: inline-block;
@@ -216,6 +234,38 @@ a:hover,
   background: var(--tint);
   color: var(--action);
 }
+/* Оставляем кнопки меню на месте. Сжимаются только их заливка и содержимое. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.primary, .new-column, .invite-tool, .head-members, .text-button, .search-action, .reset-filters) {
+    transition:
+      scale 240ms cubic-bezier(0.2, 0.85, 0.24, 1.18),
+      background-color 140ms,
+      color 140ms;
+  }
+  :is(.primary, .new-column, .invite-tool, .head-members, .text-button, .search-action, .reset-filters):active:not(:disabled) {
+    scale: 0.955;
+    transition-duration: 80ms;
+  }
+  .sheet .primary:active:not(:disabled),
+  .primary + .text-button.danger:active:not(:disabled) {
+    scale: 0.975;
+  }
+  :is(.filters, .background-tool) {
+    clip-path: inset(-6px round 999px);
+    transition: clip-path 190ms ease-out, background-color 140ms;
+  }
+  :is(.filters, .background-tool) > span {
+    transition: scale 210ms cubic-bezier(0.2, 0.85, 0.24, 1.18);
+  }
+  :is(.filters, .background-tool):active:not(:disabled) {
+    clip-path: inset(1px 3% round 999px);
+    transition-duration: 75ms;
+  }
+  :is(.filters, .background-tool):active:not(:disabled) > span {
+    scale: 0.94;
+    transition-duration: 75ms;
+  }
+}
 /* У крестика меняется только сам знак. Область нажатия остаётся прозрачной. */
 button[data-dismiss] {
   transition: color 140ms;
@@ -234,8 +284,8 @@ button[data-dismiss]:focus-visible {
 .brand {
   font-size: 21px;
   font-weight: 675;
-  letter-spacing: -0.035em;
-  gap: 9px;
+  letter-spacing: -0.04em;
+  gap: 8px;
 }
 .avatar {
   background: linear-gradient(150deg, #55b7ff, var(--accent));

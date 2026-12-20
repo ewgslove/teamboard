@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { columnSettings, defaultColumnSettings, sameSettings } from '../../shared/columnSettings.ts'
 import {
   ApiError,
   type Attachment,
@@ -12,16 +13,25 @@ import {
   type Workspace,
 } from '../../shared/model.ts'
 import { people } from '../seed.ts'
+import { activeLinks, createLink, joinByLink, type StoredLink } from './links.ts'
 
 export interface State {
   projects: Project[]
   invites: Invite[]
+  links?: StoredLink[]
 }
 
-export function currentUser(userId: string): Person {
-  const person = people.find((p) => p.id === userId)
+export function currentUser(userId: string, profiles = people): Person {
+  const person = profiles.find((p) => p.id === userId)
   if (!person) throw new ApiError(401, 'Войдите в систему ещё раз.')
   return person
+}
+
+// В старых снимках PostgreSQL имена продублированы у участников и в приглашениях.
+// При чтении обновляем только имя по постоянному ID, сохраняя роль и назначения.
+function withCurrentName<T extends Person>(person: T): T {
+  const profile = people.find((p) => p.id === person.id)
+  return profile ? { ...person, name: profile.name } : person
 }
 
 // Участник не видит чужие проекты и список ещё не принятых приглашений владельца.
@@ -31,16 +41,27 @@ export function view(state: State, me: Person): Workspace {
   const invites = state.invites.filter(
     (i) => i.person.id === me.id || owned.some((p) => p.id === i.projectId)
   )
-  return { me, projects, invites, people }
+  return {
+    me,
+    projects: projects.map((p) => ({ ...p, members: p.members.map(withCurrentName) })),
+    invites: invites.map((i) => ({ ...i, person: withCurrentName(i.person) })),
+    inviteLinks: activeLinks(state)
+      .filter((link) => owned.some((p) => p.id === link.projectId))
+      .map(({ id, projectId, role, expiresAt }) => ({ id, projectId, role, expiresAt })),
+    people,
+  }
 }
 
 export function editable(state: State, me: Person, projectId: string, command: Command): Project {
   const project = state.projects.find((p) => p.id === projectId)
   const role = project?.members.find((m) => m.id === me.id)?.role
+  // При повторной доставке joinByLink проверяем сохранённое членство, в том числе наблюдателя.
+  if (project && role && command.type === 'joinByLink') return project
   if (!project || !role || role === 'viewer') {
     throw new ApiError(403, 'У вас нет прав на изменение проекта.')
   }
-  if (['access', 'invite', 'cancelInvite'].includes(command.type) && role !== 'owner') {
+  const managesPeople = ['access', 'invite', 'cancelInvite', 'createInviteLink', 'revokeInviteLink']
+  if (managesPeople.includes(command.type) && role !== 'owner') {
     throw new ApiError(403, 'Управлять участниками может только владелец проекта.')
   }
   return project
@@ -113,11 +134,22 @@ function saveCard(project: Project, board: Board, target: Column, cmd: CardComma
 }
 
 // Изменяем снимок внутри транзакции. При исключении его никто не увидит.
-export function apply(state: State, me: Person, cmd: Command, files: Attachment[]) {
+export function apply(state: State, me: Person, cmd: Command, files: Attachment[], profiles = people) {
   if (cmd.type === 'createProject') {
     const id = randomUUID()
     state.projects.push({ id, name: cmd.name, boards: [], members: [{ ...me, role: 'owner' }] })
     return { id, projectId: id }
+  }
+  if (cmd.type === 'joinByLink') {
+    const projectId = joinByLink(state, me, cmd.token, cmd.expectedRole)
+    return { id: projectId, projectId }
+  }
+  if (cmd.type === 'revokeInviteLink') {
+    const link = activeLinks(state).find((l) => l.id === cmd.linkId)
+    if (!link) throw new ApiError(404, 'Ссылка больше не действует.')
+    editable(state, me, link.projectId, cmd)
+    link.closed = true
+    return { id: link.id, projectId: link.projectId }
   }
   if (cmd.type === 'respond' || cmd.type === 'cancelInvite') {
     const invite = state.invites.find((i) => i.id === cmd.inviteId)
@@ -148,7 +180,10 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
       changeAccess(project, cmd.userId, cmd.role)
       return { id: cmd.userId, projectId }
     }
-    const person = people.find((p) => p.id === cmd.userId)
+    if (cmd.type === 'createInviteLink') {
+      return { id: createLink(state, projectId, cmd.role, cmd.token), projectId }
+    }
+    const person = profiles.find((p) => p.id === cmd.userId)
     if (!person) throw new ApiError(404, 'Пользователь не найден.')
     if (project.members.some((m) => m.id === person.id))
       throw new ApiError(409, 'Пользователь уже в проекте.')
@@ -167,7 +202,8 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
         if (board.id !== cmd.boardId) continue
         editable(state, me, projectId, cmd)
         const id = randomUUID()
-        board.columns.push({ id, name: cmd.name, cards: [] })
+        const settings = cmd.settings ?? { ...defaultColumnSettings }
+        board.columns.push({ id, name: cmd.name, settings, cards: [] })
         return { id, projectId }
       }
       const target = board.columns.find((c) => c.id === cmd.columnId)
@@ -183,10 +219,16 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
         board.columns = rest
         return { id: target.id, projectId }
       }
-      if (cmd.type === 'renameColumn') {
+      if (cmd.type === 'renameColumn' || cmd.type === 'updateColumn') {
         if (target.name !== cmd.expectedName) {
           throw new ApiError(409, 'Колонку уже переименовали в «' + target.name + '».')
         }
+        // У старой колонки фиксируем настройки по прежнему имени, пока оно не изменилось.
+        const current = columnSettings(target)
+        if (cmd.type === 'updateColumn' && !sameSettings(current, cmd.expectedSettings)) {
+          throw new ApiError(409, 'Настройки колонки уже изменились. Проверьте их и повторите попытку.')
+        }
+        target.settings = cmd.type === 'updateColumn' ? cmd.settings : current
         target.name = cmd.name
         return { id: target.id, projectId }
       }

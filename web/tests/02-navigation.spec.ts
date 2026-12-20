@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await button(page, 'Список').tap()
       if (width >= 1000) {
         const labels = page.locator('.assigned span:is(.assignee-names,.assignee-short):visible')
-        await expect(labels.first()).toHaveText('Саша Власова')
+        await expect(labels.first()).toHaveText('Пэм Бисли')
         expect(
           await labels.evaluateAll((els) => els.every((el) => el.clientWidth + 1 >= el.scrollWidth))
         ).toBe(true)
@@ -43,10 +43,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await button(page, 'Закрыть').tap()
       await button(page, 'Доска').tap()
       await expect(column(page, 'Готово')).toBeInViewport({ ratio: 0.95 })
-      if (width < 980) {
+      if (width < 741) {
         const nav = page.getByRole('navigation', { name: 'Колонки' })
         await expect(nav.getByRole('button', { name: 'Готово' })).toHaveAttribute('aria-pressed', 'true')
         await nav.getByRole('button', { name: 'К выполнению' }).tap()
+      } else if (width === 768) {
+        const jump = button(page, 'Перейти к колонке')
+        await expect(jump).toHaveAccessibleDescription('Готово')
+        await jump.tap()
+        await page.getByRole('option', { name: 'К выполнению' }).tap()
+        await expect(column(page, 'К выполнению')).toBeInViewport({ ratio: 1 })
       }
     }
   })
@@ -118,7 +124,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 320, height: 710 })
     await connect(page, 'member-1')
     const tabs = page.getByRole('navigation', { name: 'Колонки' }).getByRole('button')
-    for (const width of [320, 390, 768]) {
+    for (const width of [320, 390, 740]) {
       await page.setViewportSize({ width, height: 820 })
       await tabs.first().press('End')
       await expect(tabs.last()).toBeFocused()
@@ -133,8 +139,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(tabs.first()).toBeInViewport({ ratio: 1 })
       await expect(column(page, 'К выполнению')).toBeInViewport({ ratio: 0.95 })
     }
-    await page.setViewportSize({ width: 1440, height: 900 })
     const jump = button(page, 'Перейти к колонке')
+    await page.setViewportSize({ width: 768, height: 820 })
+    await expect(tabs).toHaveCount(0)
+    await jump.tap()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(column(page, 'Архив')).toBeInViewport({ ratio: 1 })
+    await jump.tap()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    await expect(column(page, 'К выполнению')).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize({ width: 1440, height: 900 })
     await expect(jump).toHaveAccessibleDescription('К выполнению')
     await jump.click()
     const last = page.getByRole('option', { name: 'Архив' })
@@ -208,7 +224,7 @@ test('Имя одиночного исполнителя видно даже н�
   ]) {
     await page.setViewportSize({ width, height })
     await expect(one).toBeInViewport({ ratio: 1 })
-    await expect(one).toHaveText('Саша')
+    await expect(one).toHaveText('Пэм')
     const footer = page.locator('[data-card="card-1"] .task-foot')
     expect(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight <= 28)).toBe(
       true
@@ -316,7 +332,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.setViewportSize({ width, height: width === 844 ? 390 : 810 })
         await expect(current).toBeInViewport({ ratio: 0.97 })
         await expect(current).toHaveAttribute('data-current')
-        if (width < 980) await expect(tabs.nth(index)).toHaveAttribute('aria-pressed', 'true')
+        if (width < 741) await expect(tabs.nth(index)).toHaveAttribute('aria-pressed', 'true')
+        else await expect(tabs).toHaveCount(0)
       }
     }
     await button(page, 'Новая задача').tap()

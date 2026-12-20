@@ -10,6 +10,8 @@ import './controls.css'
 import './sheets.css'
 import './task.css'
 import './search.css'
+import './columnSettings.css'
+import './people.css'
 
 const root = document.getElementById('root')!
 

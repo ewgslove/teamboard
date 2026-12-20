@@ -1,0 +1,203 @@
+/* Цвет принадлежит самой колонке. Статус влияет только на поведение задач. */
+[data-column-color='gray'] { --mark: light-dark(#7d8899, #abb6c6); }
+[data-column-color='blue'] { --mark: var(--accent); }
+[data-column-color='cyan'] { --mark: light-dark(#05acba, #32d1d6); }
+[data-column-color='green'] { --mark: light-dark(#13ad6a, #3acc82); }
+[data-column-color='orange'] { --mark: light-dark(#f19214, #ffae44); }
+[data-column-color='red'] { --mark: light-dark(#f14c51, #ff6566); }
+[data-column-color='pink'] { --mark: light-dark(#e84893, #fc70b0); }
+[data-column-color='purple'] { --mark: light-dark(#8a60eb, #af8aff); }
+
+.column-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--mark);
+  align-items: center;
+  pointer-events: none;
+}
+.column-mark .glyph {
+  color: inherit;
+}
+.column-sheet .sheet-head {
+  padding-bottom: 6px;
+}
+.column-sheet .sheet-body {
+  padding-top: 6px;
+}
+.column-form {
+  /* Внутри flex WebKit дважды учитывает высоту legend при первом фокусе. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.column-name {
+  position: relative;
+  color: var(--ink);
+}
+.column-name .column-mark {
+  position: absolute;
+  left: 15px;
+  inset-block: 0;
+}
+.column-name .field {
+  padding-left: 52px;
+  font-weight: 560;
+  font-size: 17px;
+  caret-color: var(--action);
+}
+.column-name .field:focus-visible {
+  outline: 1.5px solid var(--secondary);
+  outline-offset: -2px;
+}
+#root:not([data-tabbing]) .column-name .field:focus-visible {
+  outline-color: transparent;
+}
+.column-options legend {
+  margin: 0 0 6px 14px;
+  font-size: 14px;
+  font-weight: 525;
+  color: var(--secondary);
+  padding: 0;
+}
+.icon-grid,
+.color-grid {
+  display: grid;
+  padding: 8px;
+  gap: 2px 0;
+  background: var(--list-surface);
+  border-radius: var(--field-radius);
+}
+.icon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.color-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.column-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  margin: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.column-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.column-options:disabled {
+  opacity: 0.6;
+}
+.column-options:disabled input { cursor: default; }
+.icon-choice,
+.color-choice {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: background-color 150ms, color 150ms;
+}
+.icon-choice {
+  width: 40px;
+  height: 40px;
+  color: var(--secondary);
+}
+.color-choice {
+  width: 28px;
+  height: 28px;
+  background: var(--mark);
+  color: white;
+}
+[data-theme='dark'] .color-choice {
+  color: #141414;
+}
+@media (hover: hover) {
+  .column-options input:hover:enabled + .icon-choice {
+    color: var(--ink);
+    background: var(--hover);
+  }
+  .column-options input:hover:enabled + .color-choice {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 15%, transparent);
+  }
+}
+.column-options input:checked + .icon-choice {
+  color: var(--mark);
+  background: color-mix(in srgb, var(--mark) 13%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+}
+.column-options input:checked + .color-choice {
+  box-shadow: 0 0 0 2px var(--list-surface), 0 0 0 4px var(--mark);
+}
+.column-options input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.column-options input:focus-visible + .color-choice {
+  outline-offset: 5px;
+}
+.column-status p {
+  margin: 7px 14px 0;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--secondary);
+  text-wrap: pretty;
+}
+.column-conflict {
+  text-align: center;
+}
+.column-conflict .text-button {
+  margin-top: 4px;
+}
+.column-sheet .primary:disabled {
+  background: var(--separator);
+  color: var(--secondary);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .column-options input:active:enabled + span {
+    scale: 0.92;
+  }
+  .column-options label > span {
+    transition: scale 145ms, background-color 145ms, color 145ms, box-shadow 145ms;
+  }
+}
+/* Если четыре подписи со значками не помещаются, оставляем знак у счётчика.
+   Смена вкладки не меняет ширину соседних кнопок. */
+.dock .column-jump > .column-mark {
+  display: none;
+}
+@media (max-width: 479px) {
+  .column-tabs:has(button:nth-child(4)) .column-mark {
+    display: none;
+  }
+  .column-tabs:has(button:nth-child(4)) ~ .dock .column-jump > .column-mark {
+    display: inline-flex;
+  }
+}
+@media (max-width: 370px) {
+  .dock .column-jump > .column-mark {
+    margin-inline-end: 2px;
+  }
+}
+@media (min-width: 371px) and (max-width: 409px) {
+  .dock .column-jump {
+    gap: 2px;
+    font-size: 13px;
+  }
+  .dock {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .color-grid { padding-inline: 5px; }
+  .color-choice { width: 25px; height: 25px; }
+  .column-form { gap: 14px; }
+}
+@media (max-width: 360px) {
+  .icon-choice { width: 36px; height: 36px; }
+  .color-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .column-options label { min-height: 44px; }
+  .column-status .choice { font-size: 15px; padding-inline: 12px; }
+}

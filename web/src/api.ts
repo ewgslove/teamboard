@@ -1,4 +1,11 @@
-import { ApiError, type Change, type Changed, type Person, type Workspace } from '../shared/model.ts'
+import {
+  ApiError,
+  type Change,
+  type Changed,
+  type Person,
+  type Workspace,
+  type InvitePreview,
+} from '../shared/model.ts'
 
 export interface Session {
   mode: 'demo' | 'live'
@@ -21,7 +28,8 @@ export async function request<T>(url: string, value?: unknown, expectedUser?: st
   } catch {
     throw new ApiError(0, 'Не удалось связаться с сервером. Проверьте подключение и повторите.')
   }
-  if (response.status === 204 && (url === '/api/logout' || url === '/api/demo/login')) return undefined as T
+  if (response.status === 204 && ['/api/logout', '/api/demo/login', '/api/demo/profile'].includes(url))
+    return undefined as T
   const data = await response.json().catch(() => null)
   if (!response.ok)
     throw new ApiError(response.status, data?.error || 'Сервер не ответил. Попробуйте ещё раз.')
@@ -37,6 +45,9 @@ export const api = {
   read: () => request<Workspace>('/api/workspace'),
   change: (input: Change, userId: string) => request<Changed>('/api/changes', input, userId),
   login: (userId: string) => request<void>('/api/demo/login', { userId }),
+  createProfile: (name: string, requestId: string) => request<void>('/api/demo/profile', { name, requestId }),
+  previewInvite: (token: string, userId: string) =>
+    request<InvitePreview>('/api/invitations/preview', { token }, userId),
   logout: () => request<void>('/api/logout', {}),
 }
 

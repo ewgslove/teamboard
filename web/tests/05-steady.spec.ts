@@ -165,8 +165,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await option(page, 'В работе').click()
       await expect(column).toHaveAccessibleDescription('В работе')
       await people.click()
-      await page.getByRole('menuitemcheckbox', { name: /Саша/ }).click()
-      await expect(people).toHaveAccessibleDescription('Саша Власова')
+      await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
+      await expect(people).toHaveAccessibleDescription('Пэм Бисли')
+      await page.keyboard.press('Escape')
 
       const design = page.getByRole('menuitemcheckbox', { name: 'Дизайн' })
       const multiline = page.getByRole('menuitemcheckbox', { name: long })
@@ -181,7 +182,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const popup = (await page.locator('.popup').boundingBox())!
       const close = (await button(page, 'Закрыть').boundingBox())!
       expect(popup.y).toBeGreaterThanOrEqual(close.y + close.height)
-      expect(popup.y + popup.height).toBeLessThan((await tags.boundingBox())!.y)
+      const trigger = (await tags.boundingBox())!
+      expect(popup.width).toBe(176)
+      expect(Math.abs(popup.y - trigger.y - trigger.height - 6)).toBeLessThan(1)
+      expect(Math.abs(popup.x + popup.width - trigger.x - trigger.width)).toBeLessThan(1)
+      expect(popup.y + popup.height).toBeLessThan((await button(page, 'Создать задачу').boundingBox())!.y)
       await capture(page, 'tag-center-' + size)
       await page.keyboard.press('End')
       const last = page.getByRole('menuitemcheckbox').last()

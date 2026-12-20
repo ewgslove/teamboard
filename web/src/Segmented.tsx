@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Icon, type IconName } from './visual.tsx'
 import { dragColumn, type MoveColumn } from './columnDrag.ts'
 import { useGesture, withEdgeScroll, type Gesture, type Point } from './gestures.ts'
@@ -7,6 +7,7 @@ interface Segment {
   id: string
   name: string
   icon?: IconName
+  mark?: ReactNode
 }
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   choose: (index: number) => void
   columns?: boolean
   move?: MoveColumn
+  edit?: (index: number) => void
 }
 
 function measure(row: HTMLElement, button: HTMLElement) {
@@ -74,9 +76,11 @@ function scrub(row: HTMLElement, start: Point, from: number, choose: (to: number
   })
 }
 
-export function Segmented({ label, items, active, choose, columns, move }: Props) {
+export function Segmented({ label, items, active, choose, columns, move, edit }: Props) {
   const root = useRef<HTMLElement | null>(null)
   const ignoreClick = useRef(false)
+  const touch = useRef(false)
+  const lastTap = useRef<{ id: string; at: number } | null>(null)
   const identity = JSON.stringify(items.map((item) => item.id))
   const start = useGesture(identity + Boolean(move))
   const Root = columns ? 'nav' : 'div'
@@ -151,25 +155,50 @@ export function Segmented({ label, items, active, choose, columns, move }: Props
             const row = root.current!
             row.removeAttribute('data-keyboard')
             ignoreClick.current = false
+            // В WebKit click после касания может иметь pointerType «mouse».
+            touch.current = e.isPrimary && e.pointerType === 'touch'
+            if (!touch.current) lastTap.current = null
             start(
               e,
               (origin) => {
                 ignoreClick.current = true
+                lastTap.current = null
                 return scrub(row, origin, index, choose)
               },
               move &&
                 ((origin) => {
                   ignoreClick.current = true
+                  lastTap.current = null
                   return dragColumn(row, index, origin, move)
                 })
             )
           }}
+          onPointerCancel={() => {
+            lastTap.current = null
+          }}
           onClick={(event) => {
             if (event.detail && ignoreClick.current) return
             event.currentTarget.focus({ preventScroll: true })
+            // WebKit может выдать два одиночных click без dblclick. Мышь сохраняет системный интервал.
+            const previous = lastTap.current
+            lastTap.current = null
+            if (edit && event.detail) {
+              const twice = touch.current
+                ? previous?.id === item.id && event.timeStamp - previous.at <= 380
+                : event.detail === 2
+              if (twice) return edit(index)
+              if (touch.current) lastTap.current = { id: item.id, at: event.timeStamp }
+            }
             choose(index)
           }}
+          aria-keyshortcuts={edit ? 'F2' : undefined}
           onKeyDown={(e) => {
+            lastTap.current = null
+            if (e.key === 'F2' && edit) {
+              e.preventDefault()
+              edit(index)
+              return
+            }
             const last = items.length - 1
             const to: Record<string, number> = {
               ArrowRight: index === last ? 0 : index + 1,
@@ -192,7 +221,10 @@ export function Segmented({ label, items, active, choose, columns, move }: Props
               <span>{item.name}</span>
             </>
           ) : (
-            <span className="segment-name">{item.name}</span>
+            <>
+              {item.mark}
+              <span className="segment-name">{item.name}</span>
+            </>
           )}
         </button>
       ))}

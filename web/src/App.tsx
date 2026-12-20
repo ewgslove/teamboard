@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BoardScreen } from './Board.tsx'
 import { Device, Login, Profile, Reauth } from './Account.tsx'
+import { inviteToken, JoinProject } from './JoinProject.tsx'
 import { TaskEditor } from './TaskEditor.tsx'
 import { ProjectPanels } from './ProjectPanels.tsx'
 import { Brand } from './visual.tsx'
@@ -8,6 +9,7 @@ import { useTeamboard } from './useTeamboard.ts'
 import type { CardFocus, View } from './views.ts'
 
 function initialView(): View | undefined {
+  if (inviteToken() !== undefined) return
   const pending = sessionStorage.getItem('deviceReturn')
   if (new URLSearchParams(location.search).has('loginError')) return
   if (pending && pending.split('?')[0] === '/oauth2/device/confirm' && location.pathname === '/') {
@@ -18,7 +20,17 @@ function initialView(): View | undefined {
 }
 
 export function App() {
+  const [invitation, setInvitation] = useState(inviteToken)
   const { data, session, expired, problem, connect, save, read, logout, loading } = useTeamboard()
+  useEffect(() => {
+    const changed = () => setInvitation(inviteToken())
+    window.addEventListener('hashchange', changed)
+    return () => window.removeEventListener('hashchange', changed)
+  }, [])
+  function dismissInvitation() {
+    setInvitation(undefined)
+    history.replaceState(null, '', '/')
+  }
   const [view, open] = useState<View | undefined>(initialView)
   const [selection, setSelection] = useState({ p: '', b: '' })
   const [toast, setToast] = useState('')
@@ -98,6 +110,7 @@ export function App() {
   }
   async function signOut() {
     await logout()
+    setInvitation(undefined)
     close()
     setToast('')
     setSelection({ p: '', b: '' })
@@ -108,7 +121,7 @@ export function App() {
     return (
       <main className="screen">
         <section>
-          <Brand size={48} />
+          <Brand size={54} />
           {problem ? (
             <>
               <p role="alert">{problem}</p>
@@ -123,7 +136,20 @@ export function App() {
       </main>
     )
   const login = { session, loading, error: problem, connect }
-  if (!data) return <Login {...login} />
+  if (invitation === '')
+    return (
+      <main className="screen">
+        <section>
+          <Brand size={40} />
+          <h1>Неполная ссылка</h1>
+          <p className="subtle">Скопируйте ссылку целиком или попросите новую у владельца проекта.</p>
+          <button className="primary" onClick={dismissInvitation}>
+            Закрыть приглашение
+          </button>
+        </section>
+      </main>
+    )
+  if (!data) return <Login key={invitation} {...login} invited={!!invitation} dismiss={dismissInvitation} />
   const demo = session.mode === 'demo'
   return (
     <>
@@ -181,6 +207,22 @@ export function App() {
           notify={notify}
         />
       ) : null}
+      {invitation && !view && !expired && (
+        <JoinProject
+          key={data.me.id + invitation}
+          token={invitation}
+          data={data}
+          session={session}
+          connect={connect}
+          save={save}
+          close={dismissInvitation}
+          joined={(id) => {
+            choose(id)
+            dismissInvitation()
+            notify('Проект открыт')
+          }}
+        />
+      )}
       {expired && (
         <Reauth
           {...login}
@@ -189,7 +231,7 @@ export function App() {
           signOut={() => signOut().catch(() => notify('Не удалось выйти'))}
         />
       )}
-      {!view && !expired && (problem || toast) && (
+      {!view && !invitation && !expired && (problem || toast) && (
         <div className="toast" role="status">
           {problem ? (
             <>

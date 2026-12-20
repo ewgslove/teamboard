@@ -5,6 +5,7 @@ import { Menu } from './Menu.tsx'
 import { message } from './api.ts'
 import { dragColumn, type MoveColumn } from './columnDrag.ts'
 import { useGesture } from './gestures.ts'
+import { ColumnHeader } from './ColumnHeader.tsx'
 import { CardFace, taskHint } from './CardFace.tsx'
 import { ColumnJump, ColumnMenu, ColumnTabs, LayoutSwitch } from './BoardControls.tsx'
 import { findTasks } from './search.ts'
@@ -12,9 +13,41 @@ import { BoardSearch } from './BoardSearch.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { useNavigation } from './useNavigation.ts'
 import { useBoardScenes, useColumnScroll, useMedia } from './useBoardLayout.ts'
-import { finished, matches, scenes, shortcuts, statusIcon, taskCount } from './boardModel.ts'
+import { finished, matches, scenes, shortcuts, taskCount } from './boardModel.ts'
 import type { CardFocus, FocusCard, Open } from './views.ts'
 import { Faces, Icon, Tool } from './visual.tsx'
+
+interface AddTaskProps {
+  column: Column
+  empty: boolean
+  tabIndex?: number
+  open: (column: Column) => void
+}
+
+function AddTaskButton({ column, empty, tabIndex, open }: AddTaskProps) {
+  // При касании :active может сработать только после того, как палец уже отпустили.
+  const [touching, setTouching] = useState(false)
+  return (
+    <button
+      type="button"
+      className={empty ? 'lane-placeholder' : 'lane-add'}
+      tabIndex={tabIndex}
+      aria-description={column.name}
+      data-touching={touching || undefined}
+      onPointerDown={(e) => {
+        if (e.isPrimary && e.pointerType === 'touch') setTouching(true)
+      }}
+      onPointerUp={() => setTouching(false)}
+      onPointerCancel={() => setTouching(false)}
+      onClick={() => open(column)}
+    >
+      <span className="lane-add-label">
+        <Icon name="plus" size={20} />
+        Добавить задачу
+      </span>
+    </button>
+  )
+}
 
 interface BoardProps {
   data: Workspace
@@ -46,9 +79,8 @@ export function BoardScreen({
   focusCard,
 }: BoardProps) {
   const roomy = useMedia('(min-width:1340px)')
-  const roomyWithRail = useMedia('(min-width:1170px)')
   const mobile = useMedia('(max-width:740px)')
-  const { wide, drawer, rail, toggleMenu, dismiss } = useNavigation(mobile)
+  const { drawer, rail, toggleMenu, dismiss } = useNavigation(mobile)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -213,7 +245,9 @@ export function BoardScreen({
       onClick={() => showTask(activeColumn)}
     >
       <Icon name="plus" size={19} />
-      <span>Новая задача</span>
+      <span className="create-caption">
+        <span>Новая </span>задача
+      </span>
     </button>
   )
   const filterControl = (
@@ -239,15 +273,14 @@ export function BoardScreen({
       <Icon name="colors" />
     </Menu>
   )
-  // На узком экране статусы выбирают во вкладках. На компьютере нужен
-  // дополнительный переход, только когда все колонки не помещаются.
-  const overflow = (board?.columns.length || 0) > Math.max(4, capacity)
-  const oneLine =
-    (roomy || (!wide && roomyWithRail)) &&
-    (list || (board?.columns.length || 0) <= Math.max(4, fullCapacity)) &&
-    (board?.name.length || 0) <= 25
+  // Вид панели и переключение между доской и списком не меняют ряд кнопок.
+  // Оставляем место под переход к колонкам, если он нужен при полной панели.
+  const columnCount = board?.columns.length || 0
+  const overflow = columnCount > capacity
+  const needsJump = columnCount > fullCapacity
+  const oneLine = roomy && !needsJump && (board?.name.length || 0) <= 25
   const toolbar = board && activeColumn && !mobile && (
-    <div className="board-tools">
+    <div className="board-tools" data-needs-jump={needsJump || undefined}>
       <div className="tool-group">
         {layout}
         {!noMatches && !list && overflow && <ColumnJump {...{ board, active, jump }} />}
@@ -260,10 +293,10 @@ export function BoardScreen({
             className="glass new-column"
             aria-label="Добавить колонку"
             title="Добавить колонку"
-            onClick={() => open({ kind: 'createColumn', board })}
+            onClick={() => open({ kind: 'createColumn', board, created: select })}
           >
             <Icon name="plus" size={18} />
-            Колонка
+            <span>Колонка</span>
           </button>
         )}
       </div>
@@ -454,8 +487,12 @@ export function BoardScreen({
             </p>
           </section>
         )}
-        {board && !noMatches && !list && board.columns.length > 1 && (
-          <ColumnTabs {...{ board, active, move }} jump={(index) => jump(index, true)} />
+        {mobile && board && !noMatches && !list && board.columns.length > 1 && (
+          <ColumnTabs
+            {...{ board, active, move }}
+            jump={(index) => jump(index, true)}
+            edit={writable ? (index) => open({ kind: 'editColumn', column: board.columns[index] }) : undefined}
+          />
         )}
         {board && activeColumn && project ? (
           <DragBoard
@@ -464,7 +501,10 @@ export function BoardScreen({
             save={save}
             notify={notify}
             focusCard={focusCard}
-            render={(card) => <CardFace card={card} members={project.members} done={false} />}
+            render={(card) => {
+              const origin = board.columns.find((c) => c.cards.some((item) => item.id === card.id))
+              return <CardFace card={card} members={project.members} done={!!origin && finished(origin)} />
+            }}
           >
             {(target, dragging) => (
               <div
@@ -476,10 +516,12 @@ export function BoardScreen({
               >
                 {board.columns.map((column, i) => {
                   const cards = results[i]
-                  const status = statusIcon(column)
                   // На телефоне Tab после заголовка ведёт в выбранный столбец.
                   // Программный фокус после переноса всё ещё может попасть в соседний.
                   const tabIndex = mobile && !list && i !== active ? -1 : undefined
+                  const addTask = (
+                    <AddTaskButton column={column} empty={!cards.length} tabIndex={tabIndex} open={showTask} />
+                  )
                   return (
                     <DropLane
                       key={column.id}
@@ -487,61 +529,33 @@ export function BoardScreen({
                       receiving={target?.columnId === column.id}
                       current={i === active}
                     >
-                      {(!mobile || list || board.columns.length === 1) && (
-                        <header
-                          className="lane-title"
-                          data-status={status}
-                          data-draggable={move ? '' : undefined}
-                          onContextMenu={(e) => {
-                            if (
-                              move &&
-                              e.currentTarget.contains(e.target as Node) &&
-                              !(e.target as Element).closest('.column-actions')
-                            )
-                              e.preventDefault()
-                          }}
-                          onPointerDown={(e) => {
-                            // Меню отрисовано в портале. Его нажатия тоже всплывают до заголовка.
-                            if (
-                              !move ||
-                              !e.currentTarget.contains(e.target as Node) ||
-                              (e.target as Element).closest('.column-actions')
-                            )
-                              return
-                            // WebKit иначе может начать выделять текст во время повторного переноса.
-                            if (e.pointerType === 'mouse' && e.button === 0) e.preventDefault()
-                            startColumn(e, undefined, (point) => dragColumn(lanes.current!, i, point, move))
-                          }}
-                        >
-                          {list && <Icon name={status} size={20} />}
-                          <h2 title={column.name}>{column.name}</h2>
-                          <span className="count">{cards.length}</span>
-                          {writable && (
-                            <div className="column-actions">
-                              <ColumnMenu {...{ board, column, open, list, move }} />
-                              {(!mobile || list) && (
-                                <Tool
-                                  label={'Добавить задачу в «' + column.name + '»'}
-                                  icon="plus"
-                                  size={18}
-                                  onClick={() => showTask(column)}
-                                />
-                              )}
-                            </div>
-                          )}
-                        </header>
-                      )}
+                      <ColumnHeader
+                        {...{ column, list, writable, save, open, notify }}
+                        inTabs={mobile && !list && board.columns.length > 1}
+                        count={cards.length}
+                        startDrag={move && ((e) => {
+                          startColumn(e, undefined, (point) => dragColumn(lanes.current!, i, point, move))
+                        })}
+                      >
+                        {writable && (
+                          <div className="column-actions">
+                            <ColumnMenu {...{ board, column, open, list, move, select }} />
+                            {(!mobile || list) && (
+                              <Tool
+                                label={'Добавить задачу в «' + column.name + '»'}
+                                icon="plus"
+                                size={18}
+                                onClick={() => showTask(column)}
+                              />
+                            )}
+                          </div>
+                        )}
+                      </ColumnHeader>
                       <CardList>
                         {!cards.length &&
                           !noMatches &&
                           (writable && !filtering ? (
-                            <button
-                              className="lane-placeholder"
-                              tabIndex={tabIndex}
-                              onClick={() => showTask(column)}
-                            >
-                              <Icon name="plus" size={20} /> Добавить задачу
-                            </button>
+                            addTask
                           ) : (
                             <span className="lane-placeholder">
                               {filtering ? 'Нет совпадений' : 'Нет задач'}
@@ -551,6 +565,7 @@ export function BoardScreen({
                           <Tile
                             key={card.id}
                             card={card}
+                            list={list}
                             readonly={!writable}
                             tabIndex={tabIndex}
                             before={target?.beforeId === card.id}
@@ -569,17 +584,7 @@ export function BoardScreen({
                           <div className="insert-line" aria-hidden="true" />
                         )}
                       </CardList>
-                      {!list && writable && cards.length > 0 && (
-                        <button
-                          type="button"
-                          className="lane-add"
-                          tabIndex={tabIndex}
-                          aria-description={column.name}
-                          onClick={() => showTask(column)}
-                        >
-                          <Icon name="plus" size={20} /> Добавить задачу
-                        </button>
-                      )}
+                      {!list && writable && cards.length > 0 && addTask}
                     </DropLane>
                   )
                 })}
@@ -619,7 +624,7 @@ export function BoardScreen({
                       ? { kind: 'createProject' }
                       : !board
                         ? { kind: 'createBoard', project }
-                        : { kind: 'createColumn', board }
+                        : { kind: 'createColumn', board, created: select }
                   )
                 }
               >
@@ -639,7 +644,7 @@ export function BoardScreen({
                     count={results[active]?.length || 0}
                     total={query ? found : undefined}
                   />
-                  {writable && <ColumnMenu column={activeColumn} {...{ board, open, list, move }} />}
+                  {writable && <ColumnMenu column={activeColumn} {...{ board, open, list, move, select }} />}
                 </>
               ) : (
                 <span className="all-count">{taskCount(found)}</span>

@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import type { Request, Response } from 'express'
-import type { Pool } from 'pg'
+import type { Pool, PoolClient } from 'pg'
+import { ApiError, type Person } from '../../shared/model.ts'
 import { digest, InvalidGrant, randomKey, type AuthOptions, type Tokens, type createOAuth } from './oauth.ts'
 
 type Session = { userId: string; accessToken?: string }
@@ -13,6 +15,7 @@ interface Row {
 
 const lifetime = 7 * 24 * 60 * 60 * 1000
 const loginWindow = 5 * 60 * 1000
+const browserLifetime = 90 * 24 * 60 * 60 * 1000
 
 // Сам идентификатор сессии есть только у браузера. В БД используются хэши.
 function cookie(req: Request, name: string) {
@@ -56,6 +59,7 @@ export async function createSessions(
   const prefix = flags.secure ? '__Host-tb_' : 'tb_'
   const sessionName = prefix + 'session'
   const attemptName = prefix + 'login'
+  const profilesName = prefix + 'demo_profiles'
   const environment = [options.mode, options.issuer, options.clientId, options.resource].join('|')
   const key = (id: string) => digest(environment + ':' + id)
   const sessionKey = (req: Request) => {
@@ -106,11 +110,10 @@ export async function createSessions(
     if (refresh && oauth) await oauth.revoke(refresh).catch(() => undefined)
   }
 
-  async function start(req: Request, res: Response, userId: string, tokens?: Tokens) {
-    if (sessionKey(req)) await end(req, res)
+  async function issueSession(db: Pool | PoolClient, userId: string, tokens?: Tokens) {
     const id = randomKey()
-    await pool.query('DELETE FROM web_sessions WHERE expires_at <= now()')
-    await pool.query(
+    await db.query('DELETE FROM web_sessions WHERE expires_at <= now()')
+    await db.query(
       `
       INSERT INTO web_sessions (session_hash, user_id, expires_at, access_token, refresh_token, valid_until)
       VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -123,6 +126,69 @@ export async function createSessions(
         tokens?.validUntil,
       ]
     )
+    return id
+  }
+
+  async function start(req: Request, res: Response, userId: string, tokens?: Tokens) {
+    if (sessionKey(req)) await end(req, res)
+    const id = await issueSession(pool, userId, tokens)
+    res.cookie(sessionName, id, { ...flags, maxAge: lifetime })
+  }
+
+  // Принимаем только ключи, которые Web выдал до отправки формы.
+  async function verifiedBrowser(req: Request) {
+    const browser = cookie(req, profilesName)
+    if (!browser || options.mode !== 'demo') return null
+    const hash = key(browser)
+    const result = await pool.query(
+      'SELECT 1 FROM web_demo_browsers WHERE browser_hash = $1 AND expires_at > now()',
+      [hash]
+    )
+    return result.rowCount ? hash : null
+  }
+
+  // Смена учебного аккаунта не сбрасывает список профилей этого браузера.
+  async function demoUsers(req: Request, res?: Response) {
+    if (options.mode !== 'demo') return []
+    const hash = await verifiedBrowser(req)
+    if (!hash) {
+      if (res) {
+        const browser = randomKey()
+        await pool.query('INSERT INTO web_demo_browsers (browser_hash, expires_at) VALUES ($1, $2)', [
+          key(browser),
+          new Date(Date.now() + browserLifetime),
+        ])
+        res.cookie(profilesName, browser, { ...flags, maxAge: browserLifetime })
+      }
+      return []
+    }
+    const { rows } = await pool.query<Person>(
+      'SELECT id, name FROM web_demo_profiles WHERE browser_hash = $1 ORDER BY created_at, id',
+      [hash]
+    )
+    return rows
+  }
+
+  async function addDemoUser(req: Request, res: Response, name: string, requestId: string) {
+    const hash = await verifiedBrowser(req)
+    if (!hash) throw new ApiError(400, 'Обновите страницу и повторите попытку.')
+    const { transaction } = await import('../demo/index.ts')
+    // Профиль и смена сессии сохраняются вместе. При повторном запросе
+    // выдаём новую сессию только тому же браузеру и для того же имени.
+    const id = await transaction(pool, async (db) => {
+      await db.query(
+        `INSERT INTO web_demo_profiles (id, name, browser_hash, request_id)
+         VALUES ($1, $2, $3, $4) ON CONFLICT (request_id) DO NOTHING`,
+        [randomUUID(), name, hash, requestId]
+      )
+      const { rows } = await db.query<{ id: string }>(
+        'SELECT id FROM web_demo_profiles WHERE request_id = $1 AND browser_hash = $2 AND name = $3',
+        [requestId, hash, name]
+      )
+      if (!rows.length) throw new ApiError(409, 'Этот запрос уже использован для другого профиля.')
+      await db.query('DELETE FROM web_sessions WHERE session_hash = $1', [sessionKey(req)])
+      return issueSession(db, rows[0].id)
+    })
     res.cookie(sessionName, id, { ...flags, maxAge: lifetime })
   }
 
@@ -172,5 +238,5 @@ export async function createSessions(
     }
   }
 
-  return { beginLogin, takeVerifier, end, start, sessionKey, session }
+  return { beginLogin, takeVerifier, end, start, sessionKey, session, demoUsers, addDemoUser }
 }

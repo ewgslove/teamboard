@@ -8,7 +8,7 @@ for (const theme of ['light', 'dark'] as const) {
     const strip = page.getByRole('navigation', { name: 'Колонки' })
     await expect(strip).toBeHidden()
     const ids = ['backlog', 'doing', 'review', 'done']
-    for (const width of [320, 390, 720, 768, 960]) {
+    for (const width of [320, 390, 720, 740]) {
       await page.setViewportSize({ width, height: width === 320 ? 710 : 844 })
       await expect(strip).toBeVisible()
       const pills = strip.getByRole('button')
@@ -21,7 +21,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(pill).toBeFocused()
         await expect(pill).toHaveAttribute('aria-pressed', 'true')
         await expect(page.locator('[data-column=' + ids[i] + ']')).toBeInViewport({ ratio: 0.83 })
-        if (width === 320 || width === 768) await capture(page, 'tab-' + width + '-' + theme + '-' + i)
+        if (width === 320 || width === 740) await capture(page, 'tab-' + width + '-' + theme + '-' + i)
         if (i === 2) {
           await button(page, 'Новая задача').click()
           await expect(page.locator('input[name=columnId]')).toHaveValue(ids[i])
@@ -41,6 +41,65 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('main')).toHaveAttribute('inert', '')
       await page.keyboard.press('Escape')
       await expect(button(page, 'Открыть меню')).toBeFocused()
+    }
+  })
+
+  test('На планшете меню открывается рядом с доской, вкладки колонок не дублируются · ' + theme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.setViewportSize({ width: 830, height: 1074 })
+    await connect(page, 'member-1')
+    await page.evaluate(() => document.fonts.ready)
+    const jump = button(page, 'Перейти к колонке')
+    const panel = page.locator('.sidebar')
+    const views = page.getByRole('group', { name: 'Вид задач' })
+    const main = page.getByRole('main')
+    const lanes = page.locator('.lanes')
+    const settle = () => expect(panel).not.toHaveAttribute('data-slide', /.+/)
+    for (const width of [830, 741, 768, 960, 979, 980, 1024, 1170, 1239, 1240]) {
+      await page.setViewportSize({ width, height: width === 830 ? 1074 : 844 })
+      await button(page, 'Идеи').click()
+      await expect(page.locator('.column-tabs,.scrim')).toHaveCount(0)
+      await expect(jump).toHaveCount(0)
+      await expect(lanes.getByRole('region')).toHaveCount(2)
+      const before = (await views.boundingBox())!
+      const top = (await lanes.boundingBox())!.y
+      await button(page, 'Открыть меню').click()
+      await settle()
+      await expect(button(page, 'Скрыть меню')).toBeFocused()
+      await expect(main).not.toHaveAttribute('inert', '')
+      await expect(page.locator('.column-tabs,.scrim')).toHaveCount(0)
+      await expect(jump).toHaveCount(0)
+      const box = (await main.boundingBox())!
+      expect(box.x).toBe(248)
+      expect((await panel.boundingBox())!.width).toBe(box.x)
+      expect(await views.boundingBox()).toEqual({ ...before, x: before.x + box.x - 72 })
+      expect((await lanes.boundingBox())!.y).toBe(top)
+      for (const lane of await lanes.getByRole('region').all()) await expect(lane).toBeInViewport({ ratio: 1 })
+      if (width === 830) await capture(page, 'open-ideas-' + theme)
+      await button(page, 'Первая версия').click()
+      const viewBox = await views.boundingBox()
+      const overflow = await lanes.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      await expect(jump).toHaveCount(overflow ? 1 : 0)
+      if (overflow) {
+        await jump.press('Enter')
+        await page.keyboard.press('End')
+        await page.keyboard.press('Enter')
+        await expect(jump).toHaveAccessibleDescription('Готово')
+        await expect(lanes.getByRole('region').last()).toBeInViewport({ ratio: 1 })
+      }
+      await button(page, 'Список').click()
+      await expect(jump).toHaveCount(0)
+      expect(await views.boundingBox()).toEqual(viewBox)
+      await button(page, 'Доска').click()
+      expect(await views.boundingBox()).toEqual(viewBox)
+      const createColumn = button(page, 'Добавить колонку')
+      await expect(createColumn).toHaveAttribute('title', 'Добавить колонку')
+      const add = (await createColumn.boundingBox())!
+      expect(add.x + add.width).toBeCloseTo(box.x + box.width - 16, 1)
+      await button(page, 'Скрыть меню').click()
+      await settle()
+      await expect(button(page, 'Открыть меню')).toBeFocused()
+      expect(await views.boundingBox()).toEqual(before)
     }
   })
 }
@@ -100,8 +159,8 @@ test('У длинной карточки доступны заголовок, с
   expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
   await capture(page, 'long-title')
   await button(page, 'Исполнители').click()
-  await page.getByRole('menuitemcheckbox', { name: /Тимур/ }).click()
-  await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Тимур Сафин, Саша Власова')
+  await page.getByRole('menuitemcheckbox', { name: /Майкл/ }).click()
+  await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Майкл Скотт, Пэм Бисли')
   await button(page, 'Закрыть').click()
   await button(page, 'Закрыть без сохранения').click()
   await expect(target).toBeFocused()

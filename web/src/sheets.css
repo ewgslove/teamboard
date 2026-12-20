@@ -61,6 +61,14 @@
   flex-direction: column;
   gap: 16px;
 }
+.invitation-sheet .primary + .text-button {
+  min-height: var(--row);
+  margin-top: -6px;
+}
+.invitation-sheet .form + .form {
+  border-top: 1px solid var(--separator);
+  padding-top: 16px;
+}
 .sheet-footer {
   flex: none;
   margin-top: auto;
@@ -199,6 +207,7 @@ textarea.field {
   padding: 10px 16px;
   min-height: 64px;
 }
+.group.demo-users > .person-button + .person-button::before,
 .projects-sheet .group > .person-button + .person-button::before {
   content: none;
 }
@@ -216,9 +225,6 @@ textarea.field {
 .person-list {
   display: flex;
   flex-direction: column;
-}
-.team-sheet .sheet-body {
-  padding-top: 6px;
 }
 .person-list .person-row {
   position: relative;
@@ -311,6 +317,16 @@ textarea.field {
   border-radius: var(--sheet);
   box-shadow: var(--overlay-shadow);
 }
+.rename-sheet .sheet-body > .form > .field:first-child:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--secondary) 75%, transparent);
+  outline-offset: -1.5px;
+  caret-color: var(--action);
+}
+.rename-sheet .primary:disabled {
+  background: var(--separator);
+  color: var(--secondary);
+  opacity: 1;
+}
 .screen .brand {
   flex-direction: column;
   gap: 12px;
@@ -320,7 +336,6 @@ textarea.field {
 .screen .brand-mark {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
 }
 .screen .primary,
 .screen .glass {
@@ -351,15 +366,18 @@ textarea.field {
 .demo-login .brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+}
+.group.demo-users {
+  border-radius: var(--projects-radius);
 }
 .demo-login .group {
-  border-radius: var(--projects-radius);
   margin-top: 5px;
 }
-.screen .group > .person-button::before,
-.profile-sheet .group > .person-button::before {
-  left: 68px;
+@media (max-width: 359px) {
+  .demo-users > .person-button {
+    padding-inline: 8px;
+    gap: 8px;
+  }
 }
 @media (max-width: 460px) {
   .screen > section {
@@ -494,18 +512,13 @@ textarea.field {
   gap: 12px;
 }
 .member-tools .invite-member {
-  color: var(--action);
-  background: var(--list-surface);
   height: 48px;
   width: 48px;
 }
 .team-sheet .sheet-inner {
   background: var(--list-bg);
 }
-.team-sheet .sheet-footer {
-  padding: 4px var(--inset) max(25px, env(safe-area-inset-bottom));
-}
-.projects-sheet .sheet-body {
+.projects-sheet .sheet-footer {
   padding-bottom: max(25px, env(safe-area-inset-bottom));
 }
 .projects-sheet .group {
@@ -539,30 +552,13 @@ textarea.field {
   font-size: 16px;
   font-weight: 550;
 }
-.projects-sheet .bottom:is(:hover, :active),
-.member-tools .invite-member:is(:hover, :active) {
+.projects-sheet .bottom:is(:hover, :active) {
   background: var(--tint);
   color: var(--action);
-}
-.profile-sheet .profile-intro {
-  gap: 4px;
-  padding-inline: 0;
-}
-.profile-sheet .profile-intro > .avatar {
-  margin-bottom: 12px;
-}
-.profile-sheet .profile-intro b {
-  font: var(--profile-title);
-  letter-spacing: -0.006em;
 }
 .profile-sheet .profile-intro .subtle {
   font: var(--row-subtitle);
   letter-spacing: -0.006em;
-}
-.profile-sheet .person-button {
-  min-height: var(--row);
-  padding-block: 6px;
-  border-radius: var(--field-radius);
 }
 .profile-sheet .row > .glyph:last-child:not(:first-child) {
   margin-left: auto;
@@ -572,7 +568,6 @@ textarea.field {
   position: absolute;
   content: '';
   inset: 0;
-  border-radius: 16px;
 }
 .person-list .person-row:has(.choice:focus-visible) {
   outline: 2px solid var(--action);

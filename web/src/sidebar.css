@@ -1,4 +1,4 @@
-/* На планшете остаётся узкая панель. При раскрытии она лежит над доской. */
+/* На телефоне навигация открывается поверх доски, на остальных экранах рядом с ней. */
 .workspace {
   --side: 280px;
   --nav-pad: 16px;
@@ -36,18 +36,18 @@
   padding: 10px 0 0 12px;
 }
 .brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   width: 30px;
   height: 30px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #5dbdff, var(--solid) 94%);
-  box-shadow:
-    inset 0 1px 2px #ffffff57,
-    0 2px 6px color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 29%;
+  background: linear-gradient(150deg, #2cc5fb, #008bfa 60%, #0074df);
+  box-shadow: inset 0 1px #ffffff38, 0 1px 3px #1457bf21;
 }
 .brand-mark .glyph {
-  color: white;
+  background: #fff;
 }
 .panel-toggle {
   color: var(--secondary);
@@ -110,7 +110,7 @@
 .lane-title h2,
 .label,
 .context > span,
-.column-jump > span:first-child,
+.column-jump > .full-count,
 .all-count {
   min-width: 0;
   white-space: nowrap;
@@ -356,13 +356,7 @@ button.section-title {
     outline-offset: -2px;
   }
 }
-@media (min-width: 741px) and (max-width: 1239px) {
-  .workspace.drawer-open {
-    padding-left: var(--rail);
-  }
-}
-
-@media (min-width: 1240px) and (max-width: 1383px) {
+@media (min-width: 741px) and (max-width: 1383px) {
   .workspace {
     --side: 248px;
     --nav-pad: 12px;
@@ -514,19 +508,17 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
   .sidebar {
     display: none;
   }
-}
-@media (max-width: 1239px) {
   .drawer-open .sidebar {
     display: flex;
     background: var(--surface);
     position: fixed;
     z-index: 11;
     inset: 0 auto 0 0;
-    margin: var(--frame);
-    width: min(332px, 90vw);
-    border-radius: 26px;
-    padding: 0 16px;
-    box-shadow: var(--overlay-shadow);
+    width: min(336px, calc(100vw - 44px));
+    border-radius: 0 28px 28px 0;
+    padding: env(safe-area-inset-top) 16px 0 max(16px, env(safe-area-inset-left));
+    box-shadow: 8px 0 48px #0b152d1a;
+    overscroll-behavior: contain;
     animation: open-panel 315ms cubic-bezier(0.22, 0.8, 0.24, 1);
   }
   .drawer-open .nav-row,
@@ -547,19 +539,6 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
   .drawer-open .panel-toggle {
     width: 44px;
     height: 44px;
-  }
-}
-/* На телефоне панель продолжает левую кромку экрана.
-   Оставляем рядом полосу в одно касание для закрытия. */
-@media (max-width: 740px) {
-  .drawer-open .sidebar {
-    margin: 0;
-    width: min(336px, calc(100vw - 44px));
-    border-radius: 0 28px 28px 0;
-    padding-top: env(safe-area-inset-top);
-    padding-left: max(16px, env(safe-area-inset-left));
-    box-shadow: 8px 0 48px #0b152d1a;
-    overscroll-behavior: contain;
   }
   .drawer-open .account-row {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -656,7 +635,7 @@ body:has(.compact .sidebar :focus-visible) .rail-hint {
 
 /* При движении панели оставляем строкам их конечную ширину.
    Названия не переносятся по буквам, а кнопка едет с правым краем. */
-@media (min-width: 1240px) {
+@media (min-width: 741px) {
   .sidebar[data-slide] {
     overflow-x: clip;
     --row-width: calc(var(--side) - 2 * var(--nav-pad));

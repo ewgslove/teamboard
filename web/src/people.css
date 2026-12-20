@@ -1,0 +1,310 @@
+/* Профиль, команда и приглашения используют общую сетку строк Telegram Nodes. */
+.people-sheet .sheet-head {
+  padding-block: 10px 6px;
+}
+.people-sheet .sheet-head h2 {
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 625;
+  letter-spacing: -0.025em;
+}
+.people-sheet .sheet-body {
+  padding-top: 6px;
+  scrollbar-width: none;
+}
+.people-sheet .sheet-back {
+  margin-left: -6px;
+  color: var(--action);
+}
+.people-sheet .sheet-close {
+  margin-left: 6px;
+}
+.member-tools {
+  flex: none;
+  padding: 6px 16px 10px;
+}
+.member-tools .tool.invite-member {
+  color: white;
+  background: var(--solid);
+}
+.member-tools .tool.invite-member:hover {
+  color: white;
+  background: color-mix(in srgb, var(--solid), black 8%);
+}
+.team-sheet .team-results {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
+  gap: 18px;
+}
+.team-results > * {
+  flex: none;
+}
+.person-list {
+  border-radius: var(--projects-radius);
+  background: var(--list-surface);
+}
+.person-list > .person-row,
+.people-sheet .group > .person-row {
+  padding-inline: 14px;
+  gap: 12px;
+}
+.person-list > .person-row {
+  border-radius: 0;
+}
+.person-list > .person-row:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.person-list > .person-row:last-child {
+  border-bottom-right-radius: inherit;
+  border-bottom-left-radius: inherit;
+}
+.person-list > .person-row:not(:last-child)::after {
+  inset-inline: 66px 0;
+}
+.people-sheet .person-row b,
+.people-sheet .person-button b {
+  font-weight: 555;
+  line-height: 20px;
+}
+.people-sheet .identity {
+  gap: 2px;
+}
+.people-sheet .identity small {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.person-row .text-button {
+  margin-right: -6px;
+  font-size: 14px;
+}
+.person-row .choice {
+  margin-right: -6px;
+}
+.people-sheet .person-row:has(.choice):hover,
+.people-sheet .candidates .person-row:hover {
+  background: var(--hover);
+}
+.no-people {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  padding-block: 8px;
+  gap: 5px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.no-people b {
+  font-size: 16px;
+  font-weight: 590;
+  color: var(--ink);
+  margin-top: 6px;
+}
+.people-sheet .sheet-body > .form > .field:first-child:focus-visible {
+  outline: 1.5px solid var(--secondary);
+  outline-offset: -2px;
+}
+.profile-sheet .profile-intro {
+  padding: 4px 8px 0;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-sheet .profile-intro > .avatar {
+  margin-bottom: 10px;
+}
+.profile-sheet .profile-intro b {
+  font-size: 23px;
+  line-height: 29px;
+  font-weight: 630;
+  letter-spacing: -0.025em;
+  max-width: 100%;
+}
+.copy-id {
+  max-width: 100%;
+}
+.copy-id button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  min-height: 36px;
+  max-width: 100%;
+}
+.copy-id button span:last-child {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.copy-manually {
+  color: var(--secondary);
+  font-size: 13px;
+  display: block;
+  margin-top: 8px;
+}
+.copy-manually input,
+.link-details input {
+  display: block;
+  margin-top: 6px;
+  background: var(--list-surface);
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: 100%;
+  font-size: 16px;
+}
+.account-actions .row > .glyph:first-child {
+  color: var(--action);
+}
+.account-actions .row > .glyph:last-child {
+  color: var(--muted);
+}
+.account-actions .row > span:nth-child(2) {
+  flex: 1;
+}
+.profile-sheet .account-actions > .row + .row::before {
+  left: 50px;
+  right: 0;
+}
+.sign-out,
+.switch-profile .add-profile {
+  background: var(--list-surface);
+}
+.sign-out:hover {
+  background-color: color-mix(in srgb, var(--list-surface), var(--red) 6%);
+}
+.demo-login .add-profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.invite-sheet .sheet-inner {
+  height: 480px;
+}
+.invite-sheet .sheet-body {
+  flex: 1;
+}
+.invite-sheet .created-link {
+  min-height: 100%;
+}
+.invite-sheet .created-link .copy-link {
+  margin-top: auto;
+}
+.invite-sheet .segmented {
+  flex: none;
+  margin: 6px 16px 10px;
+  background: var(--segment);
+}
+.invite-sheet .segmented button {
+  flex: 1 1 50%;
+  font-size: 15px;
+}
+.invite-sheet .group .person-row {
+  min-height: 64px;
+}
+.invite-sheet .group .choice {
+  padding-inline: 14px;
+}
+.invite-sheet .person-row .project-id {
+  width: 36px;
+  height: 36px;
+}
+.link-symbol {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--action);
+}
+.invite-lifetime {
+  display: flex;
+  padding: 10px 12px;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.invite-lifetime > .glyph {
+  color: var(--action);
+}
+.invite-lifetime b {
+  font-weight: 575;
+}
+.invite-lifetime p {
+  margin-top: 4px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.invite-sheet .search-field {
+  flex: none;
+  background: var(--list-surface);
+}
+.invite-sheet .candidates {
+  flex: none;
+}
+.candidates [aria-pressed='true'] {
+  color: var(--action);
+}
+.candidates .person-row:focus-visible {
+  outline-offset: -2px;
+}
+.link-details {
+  padding: 0 14px 14px;
+}
+.invite-sheet .link-details > .person-row {
+  padding-inline: 0;
+}
+.link-details input {
+  background: var(--side-tint);
+  text-overflow: ellipsis;
+}
+.people-sheet .form-tip {
+  padding-inline: 12px;
+}
+.join-sheet .form-tip {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.people-sheet .primary:disabled,
+.new-profile .primary:disabled {
+  color: var(--secondary);
+  background: var(--separator);
+  opacity: 1;
+  box-shadow: none;
+}
+#root:not([data-tabbing]) .new-profile > .field:first-child:focus {
+  outline: none;
+  caret-color: var(--action);
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+@media (max-width: 600px) {
+  .people-sheet .sheet-head {
+    padding-block: 14px 6px;
+  }
+}
+@media (max-width: 359px) {
+  .account-actions .faces {
+    display: none;
+  }
+  .people-sheet .person-row {
+    gap: 9px;
+  }
+  .people-sheet .person-row:not(:last-child)::after {
+    left: 63px;
+  }
+}
+@media (max-height: 460px) {
+  .invite-sheet .sheet-inner {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  .invite-sheet .sheet-body {
+    flex: none;
+    overflow: visible;
+  }
+}
