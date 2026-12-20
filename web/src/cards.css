@@ -46,10 +46,10 @@
   align-items: center;
 }
 .lane-title {
-  gap: 8px;
+  gap: 6px;
   flex: none;
   height: 60px;
-  padding: 0 12px 0 20px;
+  padding: 0 9px 0 15px;
 }
 /* Невидимая копия надписи задаёт ровно ту же ширину и высоту, что у h2.
    Длинный текст прокручивается внутри двух строк, не сдвигая карточки. */
@@ -107,18 +107,6 @@
       transform: translateX(3px);
     }
   }
-}
-.lane-title > .glyph {
-  color: #858e9f;
-}
-.lane-title[data-status='clock'] > .glyph {
-  color: var(--accent);
-}
-.lane-title[data-status='wait'] > .glyph {
-  color: #e2900a;
-}
-.lane-title[data-status='done'] > .glyph {
-  color: #14ad69;
 }
 .lane-title h2 {
   white-space: normal;
@@ -615,6 +603,14 @@ span.lane-placeholder {
   }
 }
 @container lane (width < 232px) {
+  .lane-title {
+    gap: 4px;
+    padding-inline: 11px 6px;
+  }
+  .lane-title .column-mark .glyph {
+    width: 16px !important;
+    height: 16px !important;
+  }
   .lane-title :is(h2, .editable-title) {
     letter-spacing: -0.02em;
   }
@@ -636,9 +632,8 @@ span.lane-placeholder {
   }
 }
 @container lane (width < 216px) {
-  .lane-title {
-    padding-left: 12px;
-    gap: 4px;
+  .lane-title .tool {
+    width: 24px;
   }
   .lane-title :is(h2, .editable-title) {
     font-size: 14px;

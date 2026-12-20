@@ -15,6 +15,8 @@ import type { Board, Card, Column } from '../shared/model.ts'
 import type { Save } from './useTeamboard.ts'
 import { message } from './api.ts'
 import { ListLabels } from './ListLabels.tsx'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { statusNames } from './ColumnMark.tsx'
 import { laneStep, markScrollEdges } from './useBoardLayout.ts'
 import type { FocusCard } from './views.ts'
 
@@ -257,6 +259,7 @@ export function DropLane({ column, receiving, current, children }: LaneProps) {
       ref={setNodeRef}
       className={'lane' + (receiving ? ' drop-zone' : '')}
       aria-label={column.name}
+      aria-description={'Статус задач — ' + statusNames[columnSettings(column).status]}
       data-column={column.id}
       data-current={current || undefined}
     >

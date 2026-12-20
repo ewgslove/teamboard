@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { ColumnEditor } from './ColumnEditor.tsx'
 import { SearchField } from './SearchField.tsx'
 import { normalizeSearch } from './search.ts'
 import { Avatar, Icon, Tool, ProjectAvatar } from './visual.tsx'
@@ -25,14 +26,8 @@ type Props = {
 }
 
 export function ProjectPanels({ view, data, open, close, save, selected, choose, notify }: Props) {
-  const rename = view.kind === 'renameColumn' ? view : undefined
-  const { busy, submit, error, setError } = useSubmit(rename?.error)
-  const field = useRef<HTMLInputElement>(null)
-  const [expectedName, setExpectedName] = useState(rename?.column.name ?? '')
-  const [name, setName] = useState(rename?.draft ?? expectedName)
-  useLayoutEffect(() => {
-    if (rename && !rename.draft) field.current?.select()
-  }, [rename])
+  const { busy, submit, error } = useSubmit()
+  const [name, setName] = useState('')
   const [newUser, setNewUser] = useState('')
   const [role, setRole] = useState<'editor' | 'viewer'>('editor')
   const [search, setSearch] = useState('memberSearch' in view ? view.memberSearch || '' : '')
@@ -339,26 +334,13 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
     )
   }
 
-  const latest =
-    view.kind === 'renameColumn'
-      ? project?.boards.flatMap((b) => b.columns).find((c) => c.id === view.column.id)
-      : undefined
-  const lost =
-    view.kind === 'renameColumn' &&
-    (!latest || !project?.members.some((m) => m.id === data.me.id && m.role !== 'viewer'))
-  const conflict = !lost && latest && latest.name !== expectedName
-  const edited = name.trim() !== expectedName && name.trim() !== latest?.name
-  const disabled = busy || lost || conflict || !name.trim() || !edited
-  const caption =
-    view.kind === 'createProject'
-      ? 'Новый проект'
-      : view.kind === 'createBoard'
-        ? 'Новая доска'
-        : view.kind === 'createColumn'
-          ? 'Новая колонка'
-          : 'Название колонки'
+  if (view.kind === 'createColumn' || view.kind === 'editColumn') {
+    return <ColumnEditor view={view} project={project} userId={data.me.id} close={close} save={save} />
+  }
+
+  const disabled = busy || !name.trim()
   return (
-    <Sheet title={caption} close={close} busy={busy} className={rename ? 'rename-sheet' : ''}>
+    <Sheet title={view.kind === 'createProject' ? 'Новый проект' : 'Новая доска'} close={close} busy={busy}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -368,22 +350,11 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
             if (view.kind === 'createProject') choose(await save({ type: 'createProject', name }))
             if (view.kind === 'createBoard')
               choose(view.project.id, await save({ type: 'createBoard', projectId: view.project.id, name }))
-            if (view.kind === 'createColumn') {
-              const id = await save({ type: 'createColumn', boardId: view.board.id, name })
-              requestAnimationFrame(() =>
-                document
-                  .querySelector('[data-column="' + CSS.escape(id) + '"]')
-                  ?.scrollIntoView({ inline: 'end', block: 'nearest' })
-              )
-            }
-            if (view.kind === 'renameColumn')
-              await save({ type: 'renameColumn', columnId: view.column.id, expectedName, name })
             close()
           })
         }}
       >
         <input
-          ref={field}
           className="field"
           placeholder="Название"
           aria-label="Название"
@@ -391,36 +362,12 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
           name="name"
           required
           maxLength={80}
-          readOnly={busy || lost}
+          readOnly={busy}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        {lost ? (
-          <Notice error="Доступ к редактированию отозван. Введённый текст можно скопировать." />
-        ) : conflict ? (
-          <>
-            <Notice error={'Колонку уже переименовали в «' + latest.name + '».'} />
-            <button
-              type="button"
-              className="text-button"
-              disabled={busy}
-              onClick={() => {
-                // Сверка с новым названием не отправляет черновик. Для записи нужно ещё одно действие.
-                setExpectedName(latest.name)
-                if (!edited) setName(latest.name)
-                setError('')
-                field.current?.focus()
-              }}
-            >
-              {edited ? 'Продолжить со своим вариантом' : 'Взять текущее название'}
-            </button>
-          </>
-        ) : (
-          <Notice error={error} />
-        )}
-        <button className="primary" disabled={disabled}>
-          {view.kind === 'renameColumn' ? 'Сохранить' : 'Создать'}
-        </button>
+        <Notice error={error} />
+        <button className="primary" disabled={disabled}>Создать</button>
       </form>
     </Sheet>
   )

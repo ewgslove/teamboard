@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { ApiError, type Column } from '../shared/model.ts'
 import { message } from './api.ts'
-import { statusIcon } from './boardModel.ts'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { ColumnMark } from './ColumnMark.tsx'
 import type { Save } from './useTeamboard.ts'
 import type { Open } from './views.ts'
-import { Icon, Tool } from './visual.tsx'
+import { Tool } from './visual.tsx'
 
 interface Props {
   column: Column
@@ -27,7 +28,7 @@ export function ColumnHeader({
   const [original, setOriginal] = useState<Column>()
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
-  const status = statusIcon(column)
+  const settings = columnSettings(column)
   const fromKeyboard = useRef(false)
   const failed = useRef(false)
 
@@ -52,7 +53,7 @@ export function ColumnHeader({
   // При повороте планшета шапка исчезает. Переносим незавершённый ввод в мобильное окно.
   useLayoutEffect(() => {
     if (!inTabs || !original || busy || document.querySelector('dialog[open]')) return
-    open({ kind: 'renameColumn', column: original, draft })
+    open({ kind: 'editColumn', column: original, draft })
     setOriginal(undefined)
   }, [inTabs, original, busy, draft, open])
 
@@ -78,7 +79,7 @@ export function ColumnHeader({
         return
       }
       finish()
-      open({ kind: 'renameColumn', column: original, draft: name, error })
+      open({ kind: 'editColumn', column: original, draft: name, error })
     }
 
     if (!writable || column.name !== original.name) return resolveConflict()
@@ -115,7 +116,7 @@ export function ColumnHeader({
     <header
       ref={header}
       className="lane-title"
-      data-status={status}
+      data-status={settings.status}
       data-draggable={!original && startDrag ? '' : undefined}
       aria-keyshortcuts={writable ? 'F2' : undefined}
       onContextMenu={(e) => {
@@ -146,7 +147,7 @@ export function ColumnHeader({
         if (original && document.hasFocus() && !e.currentTarget.contains(e.relatedTarget)) void commit(true)
       }}
     >
-      {list && <Icon name={status} size={20} />}
+      <ColumnMark settings={settings} size={list ? 20 : 18} />
       {original ? (
         <span className="editable-title" data-value={draft || 'Название'}>
           <textarea

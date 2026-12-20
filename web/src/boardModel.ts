@@ -1,5 +1,6 @@
 import type { Card, Column } from '../shared/model.ts'
-import { dateLabel, type IconName } from './visual.tsx'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { dateLabel } from './visual.tsx'
 
 export const scenes = [
   { id: 'alps', text: 'Альпы', preview: '/scenes/alps.png' },
@@ -10,19 +11,7 @@ export const scenes = [
 ]
 
 export function finished(column: Column) {
-  return column.name.trim().toLowerCase() === 'готово'
-}
-
-export function statusIcon(column: Column): IconName {
-  if (finished(column)) return 'done'
-  switch (column.name.trim().toLowerCase()) {
-    case 'в работе':
-      return 'clock'
-    case 'на проверке':
-      return 'wait'
-    default:
-      return 'empty'
-  }
+  return columnSettings(column).status === 'done'
 }
 
 export const shortcuts = [

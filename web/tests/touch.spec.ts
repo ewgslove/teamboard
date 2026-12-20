@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark'] as const)
       await expect(button(page, 'Фильтры')).toHaveAccessibleDescription('Мои задачи')
       await tap('Сбросить')
       await tap('Настроить колонку «К выполнению»')
-      await page.getByRole('menuitem', { name: 'Переименовать колонку' }).tap()
+      await page.getByRole('menuitem', { name: 'Изменить колонку' }).tap()
       await expect(page.getByPlaceholder('Название', { exact: true })).toHaveValue('К выполнению')
       await tap('Закрыть')
       if (mobile) {

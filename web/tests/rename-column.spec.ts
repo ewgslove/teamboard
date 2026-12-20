@@ -26,7 +26,7 @@ const test = base.extend<{ peer: Page }>({
 
 async function openRename(page: Page) {
   await button(page, 'Настроить колонку «' + original + '»').click()
-  await action(page, 'Переименовать колонку').click()
+  await action(page, 'Изменить колонку').click()
   await expect(nameField(page)).toHaveValue(original)
 }
 

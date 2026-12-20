@@ -5,8 +5,8 @@ export type View =
   | { kind: 'projects' | 'profile' | 'device' | 'invitations' | 'createProject' }
   | { kind: 'members' | 'invite'; project: Project; memberSearch?: string }
   | { kind: 'createBoard'; project: Project }
-  | { kind: 'createColumn'; board: Board }
-  | { kind: 'renameColumn'; column: Column; draft?: string; error?: string }
+  | { kind: 'createColumn'; board: Board; created: (id: string) => void }
+  | { kind: 'editColumn'; column: Column; draft?: string; error?: string }
   | { kind: 'task'; board: Board; column: Column; project: Project; card?: Card }
 
 export type Open = (view: View) => void

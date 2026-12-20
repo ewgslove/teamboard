@@ -38,7 +38,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.column-preview > span:first-child {
+.column-preview-name {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;

@@ -15,7 +15,10 @@ export function dragColumn(track: HTMLElement, from: number, start: Point, move:
   const preview = document.createElement('div')
   preview.className = 'column-preview'
   preview.setAttribute('aria-hidden', 'true')
+  const mark = source.querySelector('.column-mark')
+  if (mark) preview.append(mark.cloneNode(true))
   const name = document.createElement('span')
+  name.className = 'column-preview-name'
   name.textContent = title.textContent
   preview.append(name)
   preview.dataset.mode = tabs ? 'tab' : vertical ? 'list' : 'board'

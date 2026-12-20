@@ -4,6 +4,8 @@ import type { View } from './views.ts'
 import type { Save } from './useTeamboard.ts'
 import { Sheet, Notice, useSubmit } from './Sheet.tsx'
 import { asDate, asText, Deadline } from './Deadline.tsx'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { ColumnMark, columnOption } from './ColumnMark.tsx'
 import { Menu } from './Menu.tsx'
 import { Faces, Icon, Label, Tool, isImageName, labelStyle } from './visual.tsx'
 
@@ -112,6 +114,8 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
   const picker = useRef<HTMLInputElement>(null)
   const current = data.projects.find((p) => p.id === project.id)
   const currentBoard: Board | undefined = current?.boards.find((b) => b.id === board.id)
+  const columns = (currentBoard || board).columns
+  const destination = columns.find((c) => c.id === to)
   const latest = currentBoard?.columns.flatMap((c) => c.cards).find((c) => c.id === card?.id)
   const conflict = latest && latest.version !== card?.version
   const canWrite = (members: Member[]) => members.some((m) => m.id === data.me.id && m.role !== 'viewer')
@@ -259,17 +263,15 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
               label={card && !readOnly ? 'Переместить' : 'Колонка'}
               name="columnId"
               value={to}
-              options={(currentBoard || board).columns.map((c) => ({ id: c.id, text: c.name }))}
+              options={columns.map(columnOption)}
               disabled={locked}
               onPick={setTo}
             >
               <span className="property">
-                <Icon name="boards" />
+                {destination ? <ColumnMark settings={columnSettings(destination)} /> : <Icon name="boards" />}
                 {card && !readOnly ? 'Переместить' : 'Колонка'}
               </span>
-              <span className="choice-value">
-                {(currentBoard || board).columns.find((c) => c.id === to)?.name}
-              </span>
+              <span className="choice-value">{destination?.name}</span>
               <Icon name="down" size={16} />
             </Menu>
             <Assignees

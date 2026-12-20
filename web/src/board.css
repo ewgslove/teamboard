@@ -380,7 +380,8 @@ h1 {
 }
 .column-tabs button {
   padding-inline: 8px;
-  display: block;
+  display: flex;
+  gap: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 76%;

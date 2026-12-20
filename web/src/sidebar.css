@@ -110,7 +110,7 @@
 .lane-title h2,
 .label,
 .context > span,
-.column-jump > span:first-child,
+.column-jump > .full-count,
 .all-count {
   min-width: 0;
   white-space: nowrap;

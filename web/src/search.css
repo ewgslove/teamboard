@@ -213,18 +213,6 @@ body:has(.task-sheet[open]) .board-search::backdrop {
 .search-hit:active {
   background: var(--tint);
 }
-.search-hit > [data-icon='clock'] {
-  color: var(--accent);
-}
-.search-hit > [data-icon='wait'] {
-  color: #e2900a;
-}
-.search-hit > [data-icon='done'] {
-  color: #14ad69;
-}
-.search-hit > [data-icon='empty'] {
-  color: #858e9f;
-}
 .hit-label {
   display: flex;
   min-width: 0;

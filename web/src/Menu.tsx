@@ -19,6 +19,7 @@ export interface Option {
   hint?: string
   person?: Person
   preview?: string
+  mark?: ReactNode
   tag?: boolean
   icon?: IconName
   vertical?: boolean
@@ -386,7 +387,8 @@ export function Menu({
                   onPick(option.id)
                 }}
               >
-                {select && (
+                {option.mark}
+                {select && !option.mark && (
                   <span className="check-space">
                     {value === option.id ? (
                       <Icon name="check" size={20} />
@@ -409,6 +411,9 @@ export function Menu({
                   {option.tag ? <Label text={option.text} /> : option.text}
                   {option.hint && <small>{option.hint}</small>}
                 </span>
+                {option.mark && select && (
+                  <span className="check-space">{value === option.id && <Icon name="check" size={20} />}</span>
+                )}
                 {option.checked && <Icon name="check" size={20} />}
               </button>
             ))}

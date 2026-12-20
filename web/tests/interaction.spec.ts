@@ -143,7 +143,7 @@ test('Поиск и управление колонками, приглашен�
   await connect(page, 'member-1')
   await button(page, 'Идеи').click()
   await button(page, 'Настроить колонку «Обсудить»').click()
-  await action(page, 'Переименовать колонку').click()
+  await action(page, 'Изменить колонку').click()
   await page.getByPlaceholder('Название', { exact: true }).fill('Предложения')
   await button(page, 'Сохранить').click()
   await expect(column(page, 'Предложения')).toHaveCount(1)

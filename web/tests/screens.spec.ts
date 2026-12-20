@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(column(page, 'План')).toBeVisible()
     await expect(button(page, 'Перейти к колонке')).toHaveCount(0)
     await button(page, 'Настроить колонку «План»').click()
-    await action(page, 'Переименовать колонку').click()
+    await action(page, 'Изменить колонку').click()
     await name.fill('Первый этап')
     await shot('column-rename')
     await button(page, 'Сохранить').click()

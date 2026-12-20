@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Icon, type IconName } from './visual.tsx'
 import { dragColumn, type MoveColumn } from './columnDrag.ts'
 import { useGesture, withEdgeScroll, type Gesture, type Point } from './gestures.ts'
@@ -7,6 +7,7 @@ interface Segment {
   id: string
   name: string
   icon?: IconName
+  mark?: ReactNode
 }
 
 interface Props {
@@ -220,7 +221,10 @@ export function Segmented({ label, items, active, choose, columns, move, edit }:
               <span>{item.name}</span>
             </>
           ) : (
-            <span className="segment-name">{item.name}</span>
+            <>
+              {item.mark}
+              <span className="segment-name">{item.name}</span>
+            </>
           )}
         </button>
       ))}

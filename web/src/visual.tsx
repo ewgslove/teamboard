@@ -36,6 +36,12 @@ export type IconName =
   | 'colors'
   | 'stack'
   | 'tag'
+  | 'star'
+  | 'pin'
+  | 'bolt'
+  | 'heart'
+  | 'bookmark'
+  | 'rocket'
 
 // Оригиналы 24×24 из My Icons. Цвет задаёт родитель, контур берётся из файла целиком.
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

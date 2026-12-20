@@ -1,6 +1,8 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Board, Card, Column, Member } from '../shared/model.ts'
-import { matches, statusIcon, taskCount } from './boardModel.ts'
+import { columnSettings } from '../shared/columnSettings.ts'
+import { ColumnMark } from './ColumnMark.tsx'
+import { matches, taskCount } from './boardModel.ts'
 import { findTasks, highlightParts, type SearchHit } from './search.ts'
 import { SearchField } from './SearchField.tsx'
 import { followViewport } from './Sheet.tsx'
@@ -32,7 +34,7 @@ const Result = memo(function Result({ hit }: { hit: SearchHit }) {
   const info = extraLine ? names : detail || names
   return (
     <>
-      <Icon name={statusIcon(column)} size={20} />
+      <ColumnMark settings={columnSettings(column)} />
       <span className="hit-label">
         <b>{highlight(card.title, terms)}</b>
         <small>

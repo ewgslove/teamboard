@@ -23,7 +23,7 @@ for (const width of [1440, 390, 320])
       await page.keyboard.press('Escape')
       await expect(button(page, 'Фильтры')).toBeFocused()
       await open(page, 'Настроить колонку «К выполнению»', shot('actions'))
-      await action(page, 'Переименовать колонку').hover()
+      await action(page, 'Изменить колонку').hover()
       await page.keyboard.press('Escape')
       if (mobile) {
         await open(page, 'Перейти к колонке', shot('jump'))

@@ -293,7 +293,7 @@ export function BoardScreen({
             className="glass new-column"
             aria-label="Добавить колонку"
             title="Добавить колонку"
-            onClick={() => open({ kind: 'createColumn', board })}
+            onClick={() => open({ kind: 'createColumn', board, created: select })}
           >
             <Icon name="plus" size={18} />
             Колонка
@@ -491,7 +491,7 @@ export function BoardScreen({
           <ColumnTabs
             {...{ board, active, move }}
             jump={(index) => jump(index, true)}
-            edit={writable ? (index) => open({ kind: 'renameColumn', column: board.columns[index] }) : undefined}
+            edit={writable ? (index) => open({ kind: 'editColumn', column: board.columns[index] }) : undefined}
           />
         )}
         {board && activeColumn && project ? (
@@ -501,7 +501,10 @@ export function BoardScreen({
             save={save}
             notify={notify}
             focusCard={focusCard}
-            render={(card) => <CardFace card={card} members={project.members} done={false} />}
+            render={(card) => {
+              const origin = board.columns.find((c) => c.cards.some((item) => item.id === card.id))
+              return <CardFace card={card} members={project.members} done={!!origin && finished(origin)} />
+            }}
           >
             {(target, dragging) => (
               <div
@@ -536,7 +539,7 @@ export function BoardScreen({
                       >
                         {writable && (
                           <div className="column-actions">
-                            <ColumnMenu {...{ board, column, open, list, move }} />
+                            <ColumnMenu {...{ board, column, open, list, move, select }} />
                             {(!mobile || list) && (
                               <Tool
                                 label={'Добавить задачу в «' + column.name + '»'}
@@ -621,7 +624,7 @@ export function BoardScreen({
                       ? { kind: 'createProject' }
                       : !board
                         ? { kind: 'createBoard', project }
-                        : { kind: 'createColumn', board }
+                        : { kind: 'createColumn', board, created: select }
                   )
                 }
               >
@@ -641,7 +644,7 @@ export function BoardScreen({
                     count={results[active]?.length || 0}
                     total={query ? found : undefined}
                   />
-                  {writable && <ColumnMenu column={activeColumn} {...{ board, open, list, move }} />}
+                  {writable && <ColumnMenu column={activeColumn} {...{ board, open, list, move, select }} />}
                 </>
               ) : (
                 <span className="all-count">{taskCount(found)}</span>
