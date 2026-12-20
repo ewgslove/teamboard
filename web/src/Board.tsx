@@ -562,6 +562,7 @@ export function BoardScreen({
                           <Tile
                             key={card.id}
                             card={card}
+                            list={list}
                             readonly={!writable}
                             tabIndex={tabIndex}
                             before={target?.beforeId === card.id}

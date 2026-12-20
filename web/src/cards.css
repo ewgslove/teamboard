@@ -736,7 +736,7 @@ span.lane-placeholder {
   position: relative;
 }
 .as-list .lane-title::after,
-.as-list .task:not(:last-of-type)::after {
+.as-list .list-item:has(~ .list-item)::after {
   content: '';
   position: absolute;
   inset: auto var(--list-pad) 0;
@@ -759,28 +759,45 @@ span.lane-placeholder {
 .as-list .drop-area {
   --task-gap: 0px;
 }
+.list-item {
+  --timing-width: 262px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 162px calc(var(--timing-width) + var(--list-pad));
+}
+.list-item .insert-line {
+  position: absolute;
+  inset: 0 0 auto;
+}
 .as-list .task {
-  flex-direction: row;
+  display: grid;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   padding: 14px var(--list-pad);
-  gap: 20px;
-  border-radius: 0;
+  gap: 0;
+  border-radius: inherit;
   box-shadow: none;
+  background: none;
 }
-.as-list .task:last-of-type {
+.list-item:not(:has(~ .list-item)) {
   border-radius: 0 0 var(--list-radius) var(--list-radius);
 }
 @media (hover: hover) {
+  .list-item:not(:has(.picked)):hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
   .as-list .task:not(.picked):hover {
-    background: color-mix(in srgb, var(--card-fill) 93%, var(--accent));
     box-shadow: none;
   }
 }
 .as-list .task:focus-visible {
+  outline: 2px solid var(--secondary);
   outline-offset: -3px;
 }
 .as-list .task-copy {
-  flex: 1;
+  grid-column: 1;
+  padding-inline-end: 20px;
   align-items: center;
 }
 .as-list .task-title {
@@ -798,11 +815,104 @@ span.lane-placeholder {
   margin-top: 3px;
 }
 .as-list .task-foot {
-  width: 46%;
-  max-width: 422px;
+  grid-column: 3;
+  min-width: 0;
+}
+.list-summary,
+.list-chips,
+.extra-labels:not([hidden]) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+.list-summary {
+  grid-area: 1 / 2;
+  margin-right: 10px;
+  align-self: center;
+  height: 26px;
+  position: relative;
+  pointer-events: none;
+}
+.list-chips {
+  overflow: hidden;
+  position: relative;
+}
+.list-chips .label {
+  white-space: nowrap;
+  max-width: none;
+  flex: none;
+}
+/* Скрытые метки остаются измеримыми при смене шрифта и размера окна. */
+.list-chips[data-empty],
+.list-chips [data-overflow],
+.more-labels[hidden] {
+  display: block;
+  visibility: hidden;
+  position: absolute;
+  pointer-events: none;
+}
+.more-labels {
+  width: 34px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 565;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  position: relative;
+}
+.more-labels::before {
+  content: '';
+  position: absolute;
+  inset: -9px -3px;
+}
+@media (hover: hover) {
+  .more-labels:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}
+.more-labels[aria-expanded=true],
+.more-labels:active {
+  background: color-mix(in srgb, var(--action) 12%, transparent);
+  color: var(--action);
+}
+.more-labels .glyph {
+  transform: rotate(180deg);
+}
+.more-labels:focus-visible {
+  outline: 2px solid var(--action);
+}
+.extra-labels {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  margin: -4px var(--list-pad) 14px 0;
+}
+.extra-labels .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: center;
+}
+.picked ~ .list-summary,
+.picked ~ .extra-labels {
+  opacity: 0.33;
+}
+@media (min-width: 741px) and (max-width: 999px) {
+  .list-item {
+    --timing-width: 178px;
+  }
 }
 @media (min-width: 741px) {
   .as-list .timing {
+    width: 100%;
     gap: 14px;
   }
   .as-list .assigned {
@@ -810,6 +920,7 @@ span.lane-placeholder {
     justify-content: flex-end;
   }
   .as-list .task-foot time {
+    flex: none;
     min-width: 80px;
   }
 }
@@ -888,15 +999,30 @@ span.lane-placeholder {
   .as-list button.lane-placeholder {
     height: 52px;
   }
+  .list-item {
+    /* Оставляем место для +10 и числа вложений даже при длинном имени. */
+    grid-template-columns: minmax(0, 1fr) fit-content(calc(100% - var(--list-pad) - 86px));
+  }
   .as-list .task {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px 14px;
+    row-gap: 10px;
+    padding: 12px var(--list-pad);
+  }
+  .as-list .task-copy {
+    grid-column: 1 / -1;
+    padding: 0;
   }
   .as-list .task-foot {
-    width: 100%;
-    max-width: none;
+    grid-column: 2;
+    height: 26px;
+  }
+  .list-summary {
+    grid-column: 1;
+    align-self: end;
+    margin: 0 8px 12px var(--list-pad);
+  }
+  .extra-labels {
+    grid-column: 1 / -1;
+    margin: -4px var(--list-pad) 12px;
   }
   .as-list .task-desc {
     display: none;

@@ -17,13 +17,17 @@ interface CardProps {
   list?: boolean
 }
 
+export function taskFiles(card: Card) {
+  const cover = card.attachments.find((f) => isImageName(f.name))
+  return { cover, extraFiles: card.attachments.length - (cover ? 1 : 0) }
+}
+
 export function CardFace({ card, members, done, list = false }: CardProps) {
   const people = members.filter((m) => card.assigneeIds.includes(m.id))
   const showName = people.length === 1
   const due = card.dueDate && dateLabel(card.dueDate)
-  const cover = card.attachments.find((f) => isImageName(f.name))
-  const extraFiles = card.attachments.length - (cover ? 1 : 0)
-  const tags = !!(card.labels.length || extraFiles) && (
+  const { cover, extraFiles } = taskFiles(card)
+  const tags = !list && !!(card.labels.length || extraFiles) && (
     <span className="label-row">
       {card.labels.map((t) => (
         <Label text={t} key={t} />
@@ -39,7 +43,7 @@ export function CardFace({ card, members, done, list = false }: CardProps) {
 
   return (
     <>
-      {!list && tags}
+      {tags}
       <span className="task-copy">
         <span className="task-text">
           <span className="task-title">{card.title}</span>
@@ -49,7 +53,6 @@ export function CardFace({ card, members, done, list = false }: CardProps) {
       </span>
       {(list || due || people.length > 0) && (
         <span className="task-foot">
-          {list && tags}
           <span className="timing">
             {due && (
               <time
