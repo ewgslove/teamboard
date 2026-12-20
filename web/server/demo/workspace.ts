@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { columnSettings, defaultColumnSettings, sameSettings } from '../../shared/columnSettings.ts'
 import {
   ApiError,
   type Attachment,
@@ -179,7 +180,8 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
         if (board.id !== cmd.boardId) continue
         editable(state, me, projectId, cmd)
         const id = randomUUID()
-        board.columns.push({ id, name: cmd.name, cards: [] })
+        const settings = cmd.settings ?? { ...defaultColumnSettings }
+        board.columns.push({ id, name: cmd.name, settings, cards: [] })
         return { id, projectId }
       }
       const target = board.columns.find((c) => c.id === cmd.columnId)
@@ -195,10 +197,16 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
         board.columns = rest
         return { id: target.id, projectId }
       }
-      if (cmd.type === 'renameColumn') {
+      if (cmd.type === 'renameColumn' || cmd.type === 'updateColumn') {
         if (target.name !== cmd.expectedName) {
           throw new ApiError(409, 'Колонку уже переименовали в «' + target.name + '».')
         }
+        // У старой колонки фиксируем настройки по прежнему имени, пока оно не изменилось.
+        const current = columnSettings(target)
+        if (cmd.type === 'updateColumn' && !sameSettings(current, cmd.expectedSettings)) {
+          throw new ApiError(409, 'Настройки колонки уже изменились. Проверьте их и повторите попытку.')
+        }
+        target.settings = cmd.type === 'updateColumn' ? cmd.settings : current
         target.name = cmd.name
         return { id: target.id, projectId }
       }

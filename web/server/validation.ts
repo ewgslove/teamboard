@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { columnColors, columnIcons, columnStatuses } from '../shared/columnSettings.ts'
 import { ApiError, type Change } from '../shared/model.ts'
 
 const maxBytes = 5 * 1024 * 1024
@@ -18,11 +19,30 @@ const fields = z.strictObject({
   labels: z.array(text.trim().min(1).max(32)).max(10).refine(different),
 })
 
+export const columnSettingsSchema = z.strictObject({
+  icon: z.enum(columnIcons),
+  color: z.enum(columnColors),
+  status: z.enum(columnStatuses),
+})
+
 const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('createProject'), name }),
   z.strictObject({ type: z.literal('createBoard'), projectId: id, name }),
-  z.strictObject({ type: z.literal('createColumn'), boardId: id, name }),
+  z.strictObject({
+    type: z.literal('createColumn'),
+    boardId: id,
+    name,
+    settings: columnSettingsSchema.optional(),
+  }),
   z.strictObject({ type: z.literal('renameColumn'), columnId: id, expectedName: name, name }),
+  z.strictObject({
+    type: z.literal('updateColumn'),
+    columnId: id,
+    expectedName: name,
+    expectedSettings: columnSettingsSchema,
+    name,
+    settings: columnSettingsSchema,
+  }),
   z.strictObject({ type: z.literal('moveColumn'), columnId: id, beforeId: id.optional() }),
   z.strictObject({ type: z.literal('invite'), projectId: id, userId: id, role }),
   z.strictObject({ type: z.literal('respond'), inviteId: id, accept: z.boolean() }),
@@ -72,7 +92,9 @@ const change = z.strictObject({
 
 const hints: Record<string, string> = {
   name: 'Введите название длиной до 80 символов.',
-  expectedName: 'Обновите страницу и откройте переименование колонки заново.',
+  expectedName: 'Обновите страницу и откройте колонку заново.',
+  expectedSettings: 'Обновите страницу и откройте настройки колонки заново.',
+  settings: 'Проверьте значок, цвет и статус колонки.',
   title: 'Введите название задачи длиной до 200 символов.',
   description: 'Сократите описание до 5000 символов.',
   labels: 'Добавьте до 10 разных меток длиной до 32 символов.',

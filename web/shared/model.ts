@@ -1,3 +1,5 @@
+import type { ColumnSettings } from './columnSettings.ts'
+
 // Временный контракт Web. Ядро ещё не опубликовало API досок.
 export type Role = 'owner' | 'editor' | 'viewer'
 export interface Person {
@@ -27,6 +29,7 @@ export interface Card extends CardFields {
 export interface Column {
   id: string
   name: string
+  settings?: ColumnSettings
   cards: Card[]
 }
 export interface Board {
@@ -56,8 +59,16 @@ export interface Workspace {
 export type Command =
   | { type: 'createProject'; name: string }
   | { type: 'createBoard'; projectId: string; name: string }
-  | { type: 'createColumn'; boardId: string; name: string }
+  | { type: 'createColumn'; boardId: string; name: string; settings?: ColumnSettings }
   | { type: 'renameColumn'; columnId: string; expectedName: string; name: string }
+  | {
+      type: 'updateColumn'
+      columnId: string
+      expectedName: string
+      expectedSettings: ColumnSettings
+      name: string
+      settings: ColumnSettings
+    }
   | { type: 'moveColumn'; columnId: string; beforeId?: string }
   | { type: 'invite'; projectId: string; userId: string; role: 'editor' | 'viewer' }
   | { type: 'respond'; inviteId: string; accept: boolean }

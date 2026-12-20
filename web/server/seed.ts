@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { defaultColumnSettings } from '../shared/columnSettings.ts'
 import type { Card, Person, Project } from '../shared/model.ts'
 import { demoProfiles } from '../shared/demoProfiles.ts'
 
@@ -69,6 +70,7 @@ export function seedProjects(): Project[] {
             {
               id: 'backlog',
               name: 'К выполнению',
+              settings: { ...defaultColumnSettings },
               cards: [
                 card(
                   1,
@@ -94,6 +96,7 @@ export function seedProjects(): Project[] {
             {
               id: 'doing',
               name: 'В работе',
+              settings: { icon: 'clock', color: 'blue', status: 'doing' },
               cards: [
                 card(5, 'Оформить экран входа', ['Дизайн'], [2], 0, '', 'file-cover'),
                 card(6, 'Настроить вход через GitHub и Яндекс ID', ['Ядро', 'Web'], [3, 1], 1),
@@ -110,6 +113,7 @@ export function seedProjects(): Project[] {
             {
               id: 'review',
               name: 'На проверке',
+              settings: { icon: 'wait', color: 'orange', status: 'review' },
               cards: [
                 card(
                   8,
@@ -126,6 +130,7 @@ export function seedProjects(): Project[] {
             {
               id: 'done',
               name: 'Готово',
+              settings: { icon: 'done', color: 'green', status: 'done' },
               cards: [
                 card(11, 'Создать репозиторий команды', ['Ядро'], [1], -3),
                 card(12, 'Подготовить стенд для демо', ['Команда'], [2, 3], -2, '', 'file-desk'),
@@ -141,6 +146,7 @@ export function seedProjects(): Project[] {
             {
               id: 'ideas',
               name: 'Обсудить',
+              settings: { ...defaultColumnSettings },
               cards: [
                 card(
                   14,
@@ -151,7 +157,7 @@ export function seedProjects(): Project[] {
                 ),
               ],
             },
-            { id: 'selected', name: 'Выбрано', cards: [] },
+            { id: 'selected', name: 'Выбрано', settings: { ...defaultColumnSettings }, cards: [] },
           ],
         },
         {
@@ -161,9 +167,15 @@ export function seedProjects(): Project[] {
             {
               id: 'todo-talk',
               name: 'План',
+              settings: { ...defaultColumnSettings },
               cards: [card(15, 'Провести одну карточку через все четыре модуля', ['Команда'], [1, 2, 3], 10)],
             },
-            { id: 'done-talk', name: 'Готово', cards: [] },
+            {
+              id: 'done-talk',
+              name: 'Готово',
+              settings: { icon: 'done', color: 'green', status: 'done' },
+              cards: [],
+            },
           ],
         },
       ],

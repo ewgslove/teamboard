@@ -5,6 +5,7 @@ import { test, type TestContext } from 'node:test'
 import express from 'express'
 import { createOAuth } from '../server/auth/oauth.ts'
 import { liveCore } from '../server/live.ts'
+import { defaultColumnSettings } from '../shared/columnSettings.ts'
 import { ApiError, type Change } from '../shared/model.ts'
 
 // Каждый тест получает свободный порт на этом компьютере. База и реальные ключи не нужны.
@@ -46,6 +47,57 @@ test('Live. Чтение, запись и файл используют адре
   assert.deepEqual(await core.change(actor, change), result)
   assert.deepEqual(received, change)
   assert.deepEqual(await core.attachment(actor, 'report-1'), file)
+})
+
+test('Live. Старую колонку можно читать, при записи ядро должно вернуть сохранённые настройки', async (t) => {
+  const column = { id: 'todo', name: 'План', cards: [], settings: undefined as unknown }
+  const board = { id: 'board', name: 'Доска', columns: [column] }
+  const project = { id: 'course', name: 'Практика', members: [{ ...me, role: 'owner' }], boards: [board] }
+  const workspace = { ...empty, projects: [project] }
+  const settings = { icon: 'pin', color: 'purple', status: 'doing' } as const
+  const update: Change = {
+    requestId: randomUUID(),
+    command: {
+      type: 'updateColumn',
+      columnId: column.id,
+      expectedName: column.name,
+      expectedSettings: defaultColumnSettings,
+      name: column.name,
+      settings,
+    },
+  }
+  const create: Change = {
+    requestId: randomUUID(),
+    command: { type: 'createColumn', boardId: board.id, name: column.name, settings },
+  }
+  const rename: Change = {
+    requestId: randomUUID(),
+    command: { type: 'renameColumn', columnId: column.id, expectedName: 'Было', name: column.name },
+  }
+  const app = express()
+  let received: unknown
+  app.get('/workspace', (_req, res) => res.json(workspace))
+  app.post('/changes', express.json(), (req, res) => {
+    received = req.body
+    res.json({ id: column.id, workspace })
+  })
+  const core = liveCore(await listen(t, app))
+  const legacy = await core.read(actor)
+  assert.equal(legacy.projects[0].boards[0].columns[0].settings, undefined)
+  await assert.rejects(core.change(actor, create), status(502))
+  await assert.rejects(core.change(actor, update), status(502))
+  await assert.rejects(core.change(actor, rename), status(502))
+  column.settings = { ...settings, color: 'blue' }
+  await assert.rejects(core.change(actor, update), status(502))
+  column.settings = settings
+  assert.deepEqual(await core.change(actor, create), { id: column.id, workspace })
+  assert.deepEqual(await core.change(actor, rename), { id: column.id, workspace })
+  assert.deepEqual(await core.change(actor, update), { id: column.id, workspace })
+  assert.deepEqual(received, update)
+  column.id = 'other'
+  await assert.rejects(core.change(actor, update), status(502))
+  column.settings = { ...settings, icon: 'unknown' }
+  await assert.rejects(core.read(actor), status(502))
 })
 
 test('Live. Без токена нет запроса, при отказе сохраняется код ошибки', async (t) => {

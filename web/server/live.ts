@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { defaultColumnSettings, sameSettings } from '../shared/columnSettings.ts'
 import { ApiError, type Core, type Actor, type Workspace } from '../shared/model.ts'
+import { columnSettingsSchema } from './validation.ts'
 
 // Единственное место, где Web зависит от будущего HTTP-контракта досок ядра.
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
@@ -15,7 +17,12 @@ const card = z.object({
   version: z.int().positive(),
   attachments: z.array(z.object({ id, name: z.string(), size: z.int().nonnegative() })),
 })
-const column = z.object({ id, name: z.string(), cards: z.array(card) })
+const column = z.object({
+  id,
+  name: z.string(),
+  settings: columnSettingsSchema.optional(),
+  cards: z.array(card),
+})
 const workspace = z.object({
   me: person,
   people: z.array(person),
@@ -60,7 +67,28 @@ export function liveCore(base: string): Core {
   }
   return {
     read: (actor) => send(actor, 'workspace', workspace),
-    change: (actor, input) => send(actor, 'changes', z.object({ workspace, id }), input),
+    async change(actor, input) {
+      const result = await send(actor, 'changes', z.object({ workspace, id }), input)
+      const cmd = input.command
+      if (cmd.type === 'createColumn' || cmd.type === 'updateColumn' || cmd.type === 'renameColumn') {
+        // Старые снимки можно читать, но ядро должно подтвердить сохранение настроек.
+        const saved = result.workspace.projects
+          .flatMap((p) => p.boards)
+          .filter((b) => cmd.type !== 'createColumn' || b.id === cmd.boardId)
+          .flatMap((b) => b.columns)
+          .find((c) => c.id === result.id)
+        const settings = cmd.type === 'renameColumn' ? undefined : cmd.settings ?? defaultColumnSettings
+        if (
+          !saved?.settings ||
+          saved.name !== cmd.name ||
+          (cmd.type !== 'createColumn' && saved.id !== cmd.columnId) ||
+          (settings && !sameSettings(saved.settings, settings))
+        ) {
+          throw new ApiError(502, 'Ядро не подтвердило сохранение колонки. Обновите доску.')
+        }
+      }
+      return result
+    },
     attachment: (actor, key) =>
       send(actor, 'files/' + encodeURIComponent(key), z.object({ name: z.string(), base64: z.base64() })),
   }
