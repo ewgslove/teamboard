@@ -54,6 +54,7 @@ export function followViewport(dialog: HTMLDialogElement, body: HTMLElement) {
 // Меню размещаем внутри dialog, за пределами прокручиваемого блока.
 export function Sheet({ title, close, children, footer, className = '', busy, locked, confirmClose }: Props) {
   const box = useRef<HTMLDialogElement>(null)
+  const pressedBackdrop = useRef(false)
   useLayoutEffect(() => {
     const dialog = box.current!
     dialog.showModal()
@@ -84,8 +85,16 @@ export function Sheet({ title, close, children, footer, className = '', busy, lo
         e.stopPropagation()
         dismiss()
       }}
+      onPointerDownCapture={(e) => {
+        pressedBackdrop.current = e.target === box.current
+      }}
+      onPointerUpCapture={(e) => {
+        if (e.target !== box.current) pressedBackdrop.current = false
+      }}
       onClick={(e) => {
-        if (e.target === box.current) dismiss()
+        // При уходе с нажатой кнопки браузер отправляет click общему предку — диалогу.
+        if (e.target === box.current && (pressedBackdrop.current || !e.detail)) dismiss()
+        pressedBackdrop.current = false
       }}
     >
       <div className="sheet-inner" ref={panel}>

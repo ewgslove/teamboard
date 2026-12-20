@@ -61,6 +61,14 @@
   flex-direction: column;
   gap: 16px;
 }
+.invitation-sheet .primary + .text-button {
+  min-height: var(--row);
+  margin-top: -6px;
+}
+.invitation-sheet .form + .form {
+  border-top: 1px solid var(--separator);
+  padding-top: 16px;
+}
 .sheet-footer {
   flex: none;
   margin-top: auto;

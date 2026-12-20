@@ -123,10 +123,18 @@ body:has(.task-sheet[open]) .board-search::backdrop {
   flex: none;
   white-space: nowrap;
 }
-.search-action:hover,
-.reset-filters:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.search-top .search-action {
+  min-height: 48px;
+}
+.search-action {
+  border-radius: 999px;
+  padding-inline: 10px;
+  margin-inline: -6px;
+}
+@media (hover: hover) {
+  .reset-filters:hover {
+    background: var(--tint);
+  }
 }
 .search-action:focus-visible,
 .reset-filters:focus-visible,
