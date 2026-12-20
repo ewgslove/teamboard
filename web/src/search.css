@@ -428,8 +428,8 @@ body:has(.task-sheet[open]) .board-search::backdrop {
 @media (max-width: 359px) {
   /* Оставляем место под текст даже при появлении кнопки очистки. */
   .search-top {
-    padding: 10px 12px 0 10px;
-    gap: 8px;
+    padding: 10px 6px 0 10px;
+    gap: 4px;
   }
   .search-top .search-field {
     padding-left: 9px;
@@ -446,6 +446,8 @@ body:has(.task-sheet[open]) .board-search::backdrop {
     font-size: 13px;
   }
   .search-top .search-action {
+    margin-inline: 0;
+    padding-inline: 6px;
     font-size: 14px;
   }
 }
