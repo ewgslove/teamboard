@@ -431,6 +431,16 @@
     min-height: 36px;
   }
 }
+@media (max-width: 600px) and (min-height: 651px) {
+  /* Часть отступа до кнопки принадлежит прокручиваемой области.
+     Меню меток может занять её, не сдвигая строку «Метки» вверх. */
+  .task-sheet:not([data-keyboard]) .sheet-inner:has(.sheet-footer) > .sheet-body {
+    padding-bottom: 16px;
+  }
+  .task-sheet .sheet-footer {
+    padding-top: 8px;
+  }
+}
 @media (min-width: 375px) and (max-width: 600px) {
   .labels-input {
     padding-left: 44px;

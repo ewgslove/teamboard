@@ -6,6 +6,29 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'wait' })
 })
 
+test('В задаче с обложкой меню меток помещается под кнопкой без прокрутки формы', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await connect(page, 'member-1')
+  await button(page, 'В работе').tap()
+  await button(page, 'Оформить экран входа').tap()
+  await settleSheet(page)
+  const field = button(page, 'Выбрать метки')
+  const before = await field.boundingBox()
+  await field.tap()
+  const menu = page.getByRole('menu', { name: 'Выбрать метки' })
+  await expect(menu.getByRole('menuitemcheckbox', { name: 'Дизайн' })).toBeChecked()
+  const popup = (await menu.boundingBox())!
+  expect(popup.height).toBeGreaterThanOrEqual(176)
+  expect(popup.y + popup.height).toBeLessThan((await button(page, 'Сохранить').boundingBox())!.y)
+  expect(await field.boundingBox()).toEqual(before)
+  await menu.getByRole('menuitemcheckbox', { name: 'Web', exact: true }).tap()
+  await expect(menu.getByRole('menuitemcheckbox', { checked: true })).toHaveCount(2)
+  expect(await field.boundingBox()).toEqual(before)
+  await page.keyboard.press('Escape')
+  await expect(field).toBeFocused()
+  expect(await field.boundingBox()).toEqual(before)
+})
+
 test('Открытые метки остаются под кнопкой при повороте экрана', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await connect(page, 'member-1')
