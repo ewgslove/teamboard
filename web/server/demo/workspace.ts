@@ -13,14 +13,16 @@ import {
   type Workspace,
 } from '../../shared/model.ts'
 import { people } from '../seed.ts'
+import { activeLinks, createLink, joinByLink, type StoredLink } from './links.ts'
 
 export interface State {
   projects: Project[]
   invites: Invite[]
+  links?: StoredLink[]
 }
 
-export function currentUser(userId: string): Person {
-  const person = people.find((p) => p.id === userId)
+export function currentUser(userId: string, profiles = people): Person {
+  const person = profiles.find((p) => p.id === userId)
   if (!person) throw new ApiError(401, 'Войдите в систему ещё раз.')
   return person
 }
@@ -43,6 +45,9 @@ export function view(state: State, me: Person): Workspace {
     me,
     projects: projects.map((p) => ({ ...p, members: p.members.map(withCurrentName) })),
     invites: invites.map((i) => ({ ...i, person: withCurrentName(i.person) })),
+    inviteLinks: activeLinks(state)
+      .filter((link) => owned.some((p) => p.id === link.projectId))
+      .map(({ id, projectId, role, expiresAt }) => ({ id, projectId, role, expiresAt })),
     people,
   }
 }
@@ -50,10 +55,13 @@ export function view(state: State, me: Person): Workspace {
 export function editable(state: State, me: Person, projectId: string, command: Command): Project {
   const project = state.projects.find((p) => p.id === projectId)
   const role = project?.members.find((m) => m.id === me.id)?.role
+  // При повторной доставке joinByLink проверяем сохранённое членство, в том числе наблюдателя.
+  if (project && role && command.type === 'joinByLink') return project
   if (!project || !role || role === 'viewer') {
     throw new ApiError(403, 'У вас нет прав на изменение проекта.')
   }
-  if (['access', 'invite', 'cancelInvite'].includes(command.type) && role !== 'owner') {
+  const managesPeople = ['access', 'invite', 'cancelInvite', 'createInviteLink', 'revokeInviteLink']
+  if (managesPeople.includes(command.type) && role !== 'owner') {
     throw new ApiError(403, 'Управлять участниками может только владелец проекта.')
   }
   return project
@@ -126,11 +134,22 @@ function saveCard(project: Project, board: Board, target: Column, cmd: CardComma
 }
 
 // Изменяем снимок внутри транзакции. При исключении его никто не увидит.
-export function apply(state: State, me: Person, cmd: Command, files: Attachment[]) {
+export function apply(state: State, me: Person, cmd: Command, files: Attachment[], profiles = people) {
   if (cmd.type === 'createProject') {
     const id = randomUUID()
     state.projects.push({ id, name: cmd.name, boards: [], members: [{ ...me, role: 'owner' }] })
     return { id, projectId: id }
+  }
+  if (cmd.type === 'joinByLink') {
+    const projectId = joinByLink(state, me, cmd.token, cmd.expectedRole)
+    return { id: projectId, projectId }
+  }
+  if (cmd.type === 'revokeInviteLink') {
+    const link = activeLinks(state).find((l) => l.id === cmd.linkId)
+    if (!link) throw new ApiError(404, 'Ссылка больше не действует.')
+    editable(state, me, link.projectId, cmd)
+    link.closed = true
+    return { id: link.id, projectId: link.projectId }
   }
   if (cmd.type === 'respond' || cmd.type === 'cancelInvite') {
     const invite = state.invites.find((i) => i.id === cmd.inviteId)
@@ -161,7 +180,10 @@ export function apply(state: State, me: Person, cmd: Command, files: Attachment[
       changeAccess(project, cmd.userId, cmd.role)
       return { id: cmd.userId, projectId }
     }
-    const person = people.find((p) => p.id === cmd.userId)
+    if (cmd.type === 'createInviteLink') {
+      return { id: createLink(state, projectId, cmd.role, cmd.token), projectId }
+    }
+    const person = profiles.find((p) => p.id === cmd.userId)
     if (!person) throw new ApiError(404, 'Пользователь не найден.')
     if (project.members.some((m) => m.id === person.id))
       throw new ApiError(409, 'Пользователь уже в проекте.')

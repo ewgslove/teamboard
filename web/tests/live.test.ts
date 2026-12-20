@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { test, type TestContext } from 'node:test'
 import express from 'express'
-import { createOAuth } from '../server/auth/oauth.ts'
+import { createOAuth, randomKey } from '../server/auth/oauth.ts'
 import { liveCore } from '../server/live.ts'
 import { defaultColumnSettings } from '../shared/columnSettings.ts'
 import { ApiError, type Change } from '../shared/model.ts'
@@ -47,6 +47,132 @@ test('Live. Чтение, запись и файл используют адре
   assert.deepEqual(await core.change(actor, change), result)
   assert.deepEqual(received, change)
   assert.deepEqual(await core.attachment(actor, 'report-1'), file)
+})
+
+test('Live. Пользователь видит свои проекты, входящие и отправленные им приглашения', async (t) => {
+  const other = { id: 'guest', name: 'Участник' }
+  const project = (id: string, role: string, person = me) => ({
+    id,
+    name: id,
+    members: [{ ...person, role }],
+    boards: [],
+  })
+  const invite = (projectId: string, person = other) => ({
+    projectId,
+    projectName: projectId,
+    person,
+    role: 'editor',
+    id: randomUUID(),
+  })
+  const owned = project('own', 'owner')
+  const shared = project('team', 'viewer')
+  const secret = project('private', 'owner', other)
+  const outgoing = invite(owned.id)
+  const incoming = invite(secret.id, me)
+  const payload = {
+    me,
+    projects: [owned, shared, secret],
+    invites: [outgoing, incoming, invite(shared.id), invite(secret.id)],
+  }
+  for (const links of [false, true]) {
+    const app = express()
+    const workspace = links ? { ...payload, inviteLinks: [] } : payload
+    app.get('/workspace', (_req, res) => res.json(workspace))
+    app.post('/changes', (_req, res) => res.json({ id: owned.id, workspace }))
+    const core = liveCore(await listen(t, app))
+    const data = await core.read(actor)
+    assert.deepEqual(data.projects, [owned, shared])
+    assert.deepEqual(data.invites, [outgoing, incoming])
+    assert.equal(Object.hasOwn(data, 'inviteLinks'), links)
+    assert.deepEqual((await core.change(actor, change)).workspace, data)
+  }
+})
+
+test('Live. Адресное приглашение работает без каталога и без поддержки ссылок', async (t) => {
+  const projectId = 'project'
+  const project = { id: projectId, name: 'Проект', members: [{ ...me, role: 'owner' }], boards: [] }
+  const data = { me: { ...me, name: ' \u200B ' }, projects: [project], invites: [] }
+  const person = { id: randomUUID(), name: '' }
+  const invitation = { id: randomUUID(), person, projectId, projectName: project.name, role: 'viewer' }
+  const app = express()
+  app.get('/workspace', (_req, res) => res.json(data))
+  app.post('/changes', express.json(), (req, res) => {
+    if (req.body.command.userId !== person.id) return res.sendStatus(404)
+    res.json({ id: invitation.id, workspace: { ...data, invites: [invitation] } })
+  })
+  const core = liveCore(await listen(t, app))
+  const before = await core.read(actor)
+  assert.equal(Object.hasOwn(before, 'inviteLinks'), false)
+  assert.deepEqual(before.people, [])
+  assert.equal(before.me.name, 'Пользователь ' + me.id.slice(0, 6))
+  const invite = (userId: string, role: 'viewer' | 'editor') =>
+    core.change(actor, { requestId: randomUUID(), command: { type: 'invite', userId, projectId, role } })
+  await assert.rejects(invite('unknown', 'viewer'), status(404))
+  await assert.rejects(invite(person.id, 'editor'), status(502))
+  const saved = await invite(person.id, 'viewer')
+  assert.equal(saved.id, invitation.id)
+  assert.ok(saved.workspace.invites[0].person.name.trim())
+})
+
+test('Live. Предпросмотр, создание, отзыв и вступление требуют подтверждения ядра', async (t) => {
+  const projectId = 'project'
+  const project = { id: projectId, name: 'Проект', members: [{ ...me, role: 'owner' }], boards: [] }
+  const token = randomKey()
+  const expiresAt = new Date(Date.now() + 86400000).toISOString()
+  const link = { id: randomUUID(), projectId, role: 'viewer', expiresAt }
+  const preview = { projectId, projectName: project.name, role: 'viewer', expiresAt }
+  const workspace = {
+    ...empty,
+    projects: [project],
+    inviteLinks: [
+      { ...link, token, hash: 'скрыто' },
+      { ...link, projectId: 'private' },
+      { ...link, id: 'expired', expiresAt: new Date(0).toISOString() },
+    ],
+  }
+  const app = express()
+  let received: unknown
+  let result: unknown = { id: link.id, workspace }
+  let code = 200
+  app.use(express.json(), (req, res, next) => {
+    if (req.get('Authorization') !== 'Bearer ' + actor.accessToken) return res.sendStatus(401)
+    received = req.body
+    next()
+  })
+  app.post('/invitations/preview', (_req, res) => res.status(code).json({ ...preview, token }))
+  app.post('/changes', (_req, res) => res.status(code).json(result))
+  const core = liveCore(await listen(t, app))
+  assert.deepEqual(await core.preview(actor, token), preview)
+  assert.deepEqual(received, { token })
+  for (const error of [401, 403, 404, 410, 502]) {
+    code = error
+    await assert.rejects(core.preview(actor, token), status(error === 410 ? 404 : error))
+  }
+  code = 200
+  const create: Change = {
+    requestId: randomUUID(),
+    command: { type: 'createInviteLink', projectId, token, role: 'viewer' },
+  }
+  const revoke: Change = { requestId: randomUUID(), command: { type: 'revokeInviteLink', linkId: link.id } }
+  const join: Change = {
+    requestId: randomUUID(),
+    command: { type: 'joinByLink', token, expectedRole: 'viewer' },
+  }
+  const created = await core.change(actor, create)
+  assert.deepEqual(received, create)
+  assert.deepEqual(created.workspace.inviteLinks, [link])
+  await assert.rejects(core.change(actor, revoke), status(502))
+  result = { id: link.id, workspace: { ...workspace, inviteLinks: [] } }
+  await assert.rejects(core.change(actor, create), status(502))
+  assert.equal((await core.change(actor, revoke)).id, link.id)
+  assert.deepEqual(received, revoke)
+  result = { id: projectId, workspace }
+  await assert.rejects(core.change(actor, join), status(502))
+  project.members[0].role = 'viewer'
+  const joined = await core.change(actor, join)
+  assert.deepEqual(received, join)
+  assert.equal(joined.id, projectId)
+  assert.deepEqual(joined.workspace.inviteLinks, [])
 })
 
 test('Live. Старую колонку можно читать, при записи ядро должно вернуть сохранённые настройки', async (t) => {

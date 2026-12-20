@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler, type Request } from 'express'
 import type { Pool } from 'pg'
 import { ApiError, type Core } from '../shared/model.ts'
 import { createAuth, type AuthOptions } from './auth/index.ts'
-import { parseChange } from './validation.ts'
+import { invitationPreview, parseChange } from './validation.ts'
 
 export async function makeApp(pool: Pool, options: AuthOptions, core: Core) {
   const auth = await createAuth(pool, options)
@@ -28,11 +28,18 @@ export async function makeApp(pool: Pool, options: AuthOptions, core: Core) {
   async function requireUser(req: Request) {
     const actor = await auth.session(req)
     if (!actor) throw new ApiError(401, 'Сессия истекла. Войдите снова.')
+    // В соседней вкладке могли сменить аккаунт между открытием формы и отправкой.
+    // Доверяем только сессии. Заголовок может запретить устаревшую запись.
+    const expected = req.get('X-Teamboard-User')
+    if (expected && expected !== actor.userId) throw new ApiError(401, 'Аккаунт изменился. Войдите снова.')
     return actor
   }
   app.get('/api/session', async (req, res) => {
     const actor = await auth.session(req)
-    const users = options.mode === 'demo' ? (await import('./seed.ts')).people : []
+    const users =
+      options.mode === 'demo'
+        ? [...(await import('./seed.ts')).people, ...(await auth.demoUsers(req, res))]
+        : []
     res.json({ mode: options.mode, signedIn: !!actor, users })
   })
   app.get('/api/workspace', async (req, res) => {
@@ -41,12 +48,14 @@ export async function makeApp(pool: Pool, options: AuthOptions, core: Core) {
     if (actor.userId !== data.me.id) throw new ApiError(502, 'Ядро вернуло другого пользователя.')
     res.json(data)
   })
+  app.post('/api/invitations/preview', async (req, res) => {
+    const actor = await requireUser(req)
+    const preview = invitationPreview.safeParse(req.body)
+    if (!preview.success) throw new ApiError(400, 'Проверьте ссылку приглашения.')
+    res.json(await core.preview(actor, preview.data.token))
+  })
   app.post('/api/changes', async (req, res) => {
     const actor = await requireUser(req)
-    // В соседней вкладке могли сменить аккаунт между открытием формы и отправкой.
-    // Доверяем только сессии. Заголовок может запретить устаревшую запись.
-    const expected = req.get('X-Teamboard-User')
-    if (expected && expected !== actor.userId) throw new ApiError(401, 'Аккаунт изменился. Войдите снова.')
     const result = await core.change(actor, parseChange(req.body))
     if (actor.userId !== result.workspace.me.id) throw new ApiError(502, 'Ядро вернуло другого пользователя.')
     res.json(result)

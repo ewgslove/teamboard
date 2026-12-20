@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
-import { ApiError, type Core } from '../../shared/model.ts'
-import { seedFiles, seedProjects } from '../seed.ts'
+import { ApiError, type Core, type Person } from '../../shared/model.ts'
+import { people, seedFiles, seedProjects } from '../seed.ts'
+import { resolveLink } from './links.ts'
 import { apply, currentUser, editable, view, type State } from './workspace.ts'
 
 interface Receipt {
@@ -10,7 +11,7 @@ interface Receipt {
   result_id: string
 }
 
-async function transaction<T>(pool: Pool, run: (db: PoolClient) => Promise<T>): Promise<T> {
+export async function transaction<T>(pool: Pool, run: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await pool.connect()
   try {
     await db.query('BEGIN')
@@ -68,6 +69,22 @@ async function setup(db: PoolClient) {
     CREATE TABLE IF NOT EXISTS web_demo_state (
       id int PRIMARY KEY CHECK (id = 1), document jsonb NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS web_demo_profiles (
+      id text PRIMARY KEY, name text NOT NULL, browser_hash text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    ALTER TABLE web_demo_profiles ADD COLUMN IF NOT EXISTS request_id uuid;
+    CREATE UNIQUE INDEX IF NOT EXISTS web_demo_profiles_request ON web_demo_profiles (request_id);
+    CREATE INDEX IF NOT EXISTS web_demo_profiles_browser ON web_demo_profiles (browser_hash);
+    CREATE TABLE IF NOT EXISTS web_demo_browsers (
+      browser_hash text PRIMARY KEY, expires_at timestamptz NOT NULL
+    );
+    -- Сохраняем оставшийся срок действия cookie старых профилей.
+    INSERT INTO web_demo_browsers (browser_hash, expires_at)
+      SELECT browser_hash, MAX(created_at) + interval '90 days' FROM web_demo_profiles
+      WHERE request_id IS NULL GROUP BY browser_hash
+      ON CONFLICT DO NOTHING;
+    DELETE FROM web_demo_browsers WHERE expires_at <= now();
     CREATE TABLE IF NOT EXISTS web_demo_files (
       id text PRIMARY KEY, content bytea NOT NULL
     );
@@ -85,24 +102,46 @@ async function setup(db: PoolClient) {
   }
 }
 
+// Дополнительные профили доступны только по точному ID. Они не попадают в общий список people.
+async function profiles(db: Pool | PoolClient, ...ids: string[]) {
+  const extra = ids.filter((id) => !people.some((p) => p.id === id))
+  if (!extra.length) return people
+  const result = await db.query<Person>('SELECT id, name FROM web_demo_profiles WHERE id = ANY($1)', [extra])
+  return [...people, ...result.rows]
+}
+
 // Это временная реализация интерфейса ядра для демонстрации на маленьком наборе данных.
 // Один снимок с FOR UPDATE упрощает атомарный перенос между колонками. Файлы хранятся отдельно.
 export async function createDemoCore(pool: Pool): Promise<Core> {
   await transaction(pool, setup)
+  async function snapshotFor(userId: string) {
+    const me = currentUser(userId, await profiles(pool, userId))
+    const result = await pool.query<{ document: State }>('SELECT document FROM web_demo_state')
+    return { me, state: result.rows[0].document }
+  }
+
   return {
     async read(actor) {
-      const me = currentUser(actor.userId)
-      const result = await pool.query<{ document: State }>('SELECT document FROM web_demo_state')
-      return view(result.rows[0].document, me)
+      const { state, me } = await snapshotFor(actor.userId)
+      return view(state, me)
+    },
+
+    async preview(actor, token) {
+      const { state, me } = await snapshotFor(actor.userId)
+      return resolveLink(state, me, token).preview
     },
 
     async change(actor, { requestId, command, files = [] }) {
-      const me = currentUser(actor.userId)
       // Один requestId обязан означать одну команду, включая содержимое файлов.
       const fingerprint = createHash('sha256')
         .update(JSON.stringify([command, files]))
         .digest('hex')
       return transaction(pool, async (db) => {
+        const users =
+          command.type === 'invite'
+            ? await profiles(db, actor.userId, command.userId)
+            : await profiles(db, actor.userId)
+        const me = currentUser(actor.userId, users)
         const snapshot = await db.query<{ document: State }>('SELECT document FROM web_demo_state FOR UPDATE')
         const state = snapshot.rows[0].document
         const seen = await db.query<Receipt>(
@@ -124,7 +163,7 @@ export async function createDemoCore(pool: Pool): Promise<Core> {
           name: file.name,
           size: Buffer.byteLength(file.base64, 'base64'),
         }))
-        const result = apply(state, me, command, uploads)
+        const result = apply(state, me, command, uploads, users)
         for (const [i, file] of uploads.entries()) {
           await db.query('INSERT INTO web_demo_files VALUES ($1, $2)', [
             file.id,
@@ -145,7 +184,7 @@ export async function createDemoCore(pool: Pool): Promise<Core> {
     },
 
     async attachment(actor, id) {
-      const me = currentUser(actor.userId)
+      const me = currentUser(actor.userId, await profiles(pool, actor.userId))
       // Права и содержимое читаем в одном снимке. Самого ID недостаточно для доступа.
       const result = await pool.query<{ document: State; content: Buffer }>(
         'SELECT document, content FROM web_demo_state CROSS JOIN web_demo_files AS f WHERE f.id = $1',

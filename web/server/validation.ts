@@ -11,6 +11,26 @@ const text = z.string().regex(/^[^\u0000\p{Surrogate}]*$/u)
 const name = text.trim().min(1).max(80)
 const different = (values: string[]) => new Set(values).size === values.length
 
+// 32 случайных байта без заполнения. Исключаем неоднозначную запись последнего символа.
+const token = z
+  .string()
+  .refine((s) => s.length === 43 && Buffer.from(s, 'base64url').toString('base64url') === s)
+export const invitationPreview = z.strictObject({ token })
+// Знаки соединения внутри эмодзи допустимы, но невидимые символы сами по себе не образуют имя.
+export function hasVisibleName(value: string) {
+  return /[^\p{Separator}\p{Other}\p{Mark}\p{Default_Ignorable_Code_Point}\u2800]/u.test(value)
+}
+
+export const demoProfile = z.strictObject({
+  requestId: z.uuid(),
+  name: text
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[^\p{Cc}\p{Bidi_Control}]+$/u)
+    .refine(hasVisibleName),
+})
+
 const fields = z.strictObject({
   title: text.trim().min(1).max(200),
   description: text.max(5000),
@@ -45,6 +65,9 @@ const command = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('moveColumn'), columnId: id, beforeId: id.optional() }),
   z.strictObject({ type: z.literal('invite'), projectId: id, userId: id, role }),
+  z.strictObject({ type: z.literal('createInviteLink'), projectId: id, role, token }),
+  z.strictObject({ type: z.literal('revokeInviteLink'), linkId: id }),
+  z.strictObject({ type: z.literal('joinByLink'), token, expectedRole: role }),
   z.strictObject({ type: z.literal('respond'), inviteId: id, accept: z.boolean() }),
   z.strictObject({ type: z.literal('cancelInvite'), inviteId: id }),
   z.strictObject({
@@ -91,6 +114,8 @@ const change = z.strictObject({
 })
 
 const hints: Record<string, string> = {
+  token: 'Проверьте ссылку приглашения.',
+  userId: 'Проверьте ID пользователя Teamboard.',
   name: 'Введите название длиной до 80 символов.',
   expectedName: 'Обновите страницу и откройте колонку заново.',
   expectedSettings: 'Обновите страницу и откройте настройки колонки заново.',
