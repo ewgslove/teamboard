@@ -24,6 +24,7 @@ export type IconName =
   | 'logout'
   | 'devices'
   | 'panel'
+  | 'copy'
   | 'link'
   | 'add'
   | 'file'
@@ -96,7 +97,7 @@ export function ProjectAvatar({ id, name }: { id?: string; name?: string }) {
   const demo = id === 'project-1' && document.documentElement.dataset.mode === 'demo'
   return (
     <span aria-hidden="true" className="project-id">
-      {demo ? <img src="/scenes/team.jpg" alt="" /> : name?.[0]?.toUpperCase() || 'Т'}
+      {demo ? <img src="/scenes/team.jpg" alt="" /> : Array.from(name || '')[0]?.toUpperCase() || 'Т'}
     </span>
   )
 }
@@ -141,10 +142,12 @@ export function Avatar({ person, size = 28 }: { person: Person; size?: number })
       ) : (
         <span aria-label={person.name}>
           {person.name
-            .split(' ')
-            .map((w) => w[0])
+            .trim()
+            .split(/\s+/)
             .slice(0, 2)
-            .join('')}
+            .map((word) => Array.from(word)[0])
+            .join('')
+            .toLocaleUpperCase('ru') || '?'}
         </span>
       )}
     </span>
@@ -152,14 +155,19 @@ export function Avatar({ person, size = 28 }: { person: Person; size?: number })
 }
 
 export function Faces({ people, limit = 4, size = 28 }: { people: Person[]; limit?: number; size?: number }) {
+  // Счётчик в шапке заменяет последний портрет, чтобы кнопки не сдвигались.
+  const visible = people.length > limit && limit === 4 ? limit - 1 : limit
   return (
     <span className="faces">
-      {people.slice(0, limit).map((person) => (
+      {people.slice(0, visible).map((person) => (
         <Avatar key={person.id} person={person} size={size} />
       ))}
-      {people.length > limit && (
-        <span className="avatar" style={{ width: size, height: size }}>
-          +{people.length - limit}
+      {people.length > visible && (
+        <span
+          className="avatar more-people"
+          style={{ width: size, height: size, fontSize: Math.floor(size * 0.39) }}
+        >
+          {people.length - visible > 99 ? '99+' : '+' + (people.length - visible)}
         </span>
       )}
     </span>

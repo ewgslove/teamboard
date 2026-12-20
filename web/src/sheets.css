@@ -226,9 +226,6 @@ textarea.field {
   display: flex;
   flex-direction: column;
 }
-.team-sheet .sheet-body {
-  padding-top: 6px;
-}
 .person-list .person-row {
   position: relative;
   padding-block: 8px;
@@ -515,16 +512,11 @@ textarea.field {
   gap: 12px;
 }
 .member-tools .invite-member {
-  color: var(--action);
-  background: var(--list-surface);
   height: 48px;
   width: 48px;
 }
 .team-sheet .sheet-inner {
   background: var(--list-bg);
-}
-.team-sheet .sheet-footer {
-  padding: 4px var(--inset) max(25px, env(safe-area-inset-bottom));
 }
 .projects-sheet .sheet-footer {
   padding-bottom: max(25px, env(safe-area-inset-bottom));
@@ -560,21 +552,9 @@ textarea.field {
   font-size: 16px;
   font-weight: 550;
 }
-.projects-sheet .bottom:is(:hover, :active),
-.member-tools .invite-member:is(:hover, :active) {
+.projects-sheet .bottom:is(:hover, :active) {
   background: var(--tint);
   color: var(--action);
-}
-.profile-sheet .profile-intro {
-  gap: 4px;
-  padding-inline: 0;
-}
-.profile-sheet .profile-intro > .avatar {
-  margin-bottom: 12px;
-}
-.profile-sheet .profile-intro b {
-  font: var(--profile-title);
-  letter-spacing: -0.006em;
 }
 .profile-sheet .profile-intro .subtle {
   font: var(--row-subtitle);
@@ -588,7 +568,6 @@ textarea.field {
   position: absolute;
   content: '';
   inset: 0;
-  border-radius: 16px;
 }
 .person-list .person-row:has(.choice:focus-visible) {
   outline: 2px solid var(--action);

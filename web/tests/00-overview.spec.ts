@@ -99,9 +99,13 @@ test('Нет проектов, подтверждение устройства, 
   await expect(page.getByText('Вход отклонён.')).toBeVisible()
   await button(page, 'Готово').click()
   await page.locator('.profile').click()
+  await expect(page.locator('.profile-intro b')).toHaveText('Тоби Флендерсон')
+  await capture(page, 'account')
+  await button(page, 'Сменить аккаунт').click()
   await expect(button(page, 'Тоби Флендерсон')).toHaveAttribute('aria-current', 'true')
   await expect(button(page, 'Тоби Флендерсон')).toHaveAccessibleDescription('А мне пришлют ссылку?')
-  await capture(page, 'account')
+  await capture(page, 'switch-account')
+  await button(page, 'Назад').click()
   const old = await page.context().cookies()
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
   await button(page, 'Выйти').click()
@@ -137,7 +141,7 @@ test('На узком экране у всех демо-аккаунтов до�
     }))
   })
   expect(new Set(pictures.map((p) => p.src)).size).toBe(5)
-  // Самый крупный портрет в «Аккаунте» занимает 100 CSS px на экране с DPR 2.
+  // Оставляем запас разрешения для крупного портрета в «Аккаунте» на экране с DPR 2.
   for (const picture of pictures) expect(picture.side).toBeGreaterThanOrEqual(200)
   for (const row of await rows.all()) {
     await expect(row).toBeInViewport({ ratio: 1 })
@@ -153,7 +157,9 @@ test('На узком экране у всех демо-аккаунтов до�
   await expect(page.locator('[data-card="card-1"] .assignee-short')).toHaveText('Пэм')
   await button(page, 'Открыть меню').click()
   await button(page, 'Аккаунт · Пэм Бисли').click()
+  await button(page, 'Сменить аккаунт').click()
   await expect(pam).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('Escape')
   await button(page, 'Выйти').click()
   await expect(page.locator('.demo-login')).toBeVisible()
 })
