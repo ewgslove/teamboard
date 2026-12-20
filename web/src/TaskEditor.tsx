@@ -293,7 +293,6 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                 <Menu
                   label="Выбрать метки"
                   className="tag-picker"
-                  expandedWidth={176}
                   disabled={locked}
                   options={suggestions.map((text) => ({
                     id: text,

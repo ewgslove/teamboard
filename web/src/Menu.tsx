@@ -42,26 +42,21 @@ interface MenuProps {
   expandedWidth?: number
 }
 
-function markMenuScroll(popup: HTMLElement) {
-  if (!popup.classList.contains('tag-menu')) return markScrollEdges(popup)
-  // На устройствах со скрытой полосой прокрутки показываем положение в списке.
-  const range = popup.scrollHeight - popup.clientHeight
-  if (range <= 0 || popup.offsetWidth > popup.clientWidth) {
-    popup.style.removeProperty('--thumb-size')
-    return
-  }
-  const track = popup.clientHeight - 24
-  const size = Math.max(16, Math.round((track * popup.clientHeight) / popup.scrollHeight))
-  const top = 4 + ((track - size) * popup.scrollTop) / range
-  popup.style.setProperty('--thumb-size', size + 'px')
-  popup.style.setProperty('--thumb-top', top + 'px')
+const tagPageSize = 7
+
+// Для семи меток отводим их фактическую высоту, в том числе при переносе
+// текста. Более длинные списки ограничиваем семью обычными строками.
+function tagMenuHeight(popup: HTMLElement) {
+  return popup.childElementCount <= tagPageSize ? popup.scrollHeight : tagPageSize * 40 + 16
 }
 
 // Начало и конец длинного списка могут состоять из строк разной высоты.
 // Считаем, сколько названий целиком помещается от каждого края.
 function fitRows(popup: HTMLElement, limit: number) {
-  const padding = 2 * parseFloat(getComputedStyle(popup).paddingTop)
-  const rows = Array.from(popup.querySelectorAll('button'))
+  const style = getComputedStyle(popup)
+  const padding = 2 * parseFloat(style.paddingTop)
+  const columns = Number(style.getPropertyValue('--tag-columns')) || 1
+  const rows = Array.from(popup.querySelectorAll('button')).filter((_, i) => i % columns === 0)
   function height(order: HTMLButtonElement[]) {
     let used = padding
     for (const row of order) {
@@ -72,7 +67,7 @@ function fitRows(popup: HTMLElement, limit: number) {
   }
   popup.style.setProperty('--first-page', height(rows))
   popup.style.setProperty('--last-page', height(rows.reverse()))
-  markMenuScroll(popup)
+  if (popup.classList.contains('board-menu')) markScrollEdges(popup)
 }
 
 // Выбор одного значения и меню действий имеют разную семантику,
@@ -136,7 +131,7 @@ export function Menu({
           const popup = elements.floating
           const height = Math.max(0, availableHeight)
           if (boards) return fitRows(popup, Math.min(height, 400))
-          if (tags) return fitRows(popup, Math.min(height, 296))
+          if (tags) return fitRows(popup, Math.min(height, tagMenuHeight(popup)))
           popup.style.maxHeight = height + 'px'
         },
       })),
@@ -169,14 +164,17 @@ export function Menu({
     row.scrollIntoView({ block: 'nearest' })
   }
   const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
-  function show(last = false) {
-    if (!enabled.length) return
-    // Быстрый ввод может открыть меню, пока форма ещё выезжает снизу.
-    // Кнопку нужно измерить в конечном положении, не затрагивая другие анимации.
+  // Быстрый ввод и поворот экрана могут запустить анимацию формы.
+  // Измеряем кнопку в конечном положении, не затрагивая другие анимации.
+  function finishSheetEntrance() {
     const panel = trigger.current?.closest('.sheet-inner')
     for (const motion of panel?.getAnimations() ?? []) {
       if (motion instanceof CSSAnimation && motion.animationName === 'present-sheet') motion.finish()
     }
+  }
+  function show(last = false) {
+    if (!enabled.length) return
+    finishSheetEntrance()
     // Переход с клавиатуры может опередить прокрутку длинного списка.
     // Видимые кнопки не двигаем — их координаты привязаны к меню.
     const box = trigger.current?.getBoundingClientRect()
@@ -207,11 +205,22 @@ export function Menu({
     }
     const reveal = () => {
       reset()
+      finishSheetEntrance()
       const bounds = body.getBoundingClientRect()
       const anchor = button.getBoundingClientRect()
-      const available = bounds.bottom - anchor.bottom - gap()
-      const needed = Math.min(popup.scrollHeight, 4 * 40 + 16, bounds.height - anchor.height - gap() - 8)
-      const move = Math.ceil(needed - available)
+      const available = Math.floor(bounds.bottom) - anchor.bottom - gap()
+      const needed = Math.min(tagMenuHeight(popup), bounds.height - anchor.height - gap() - 8)
+      let move = Math.ceil(needed - available)
+      // Если сверху остался обрывок строки, доводим следующий ряд до края.
+      if (move > 0) {
+        for (const row of body.querySelectorAll('.properties > .choice, .deadline, .labels-group')) {
+          const start = Math.floor(row.getBoundingClientRect().top - bounds.top) + 1
+          if (start >= move && start - move < 40) {
+            move = start
+            break
+          }
+        }
+      }
       const extra = move - (body.scrollHeight - body.clientHeight - body.scrollTop)
       if (extra > 0) {
         body.style.height = bounds.height + 'px'
@@ -278,17 +287,30 @@ export function Menu({
       close()
       return
     }
-    const pos = enabled.indexOf(active.current)
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+    if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
-      const i =
-        e.key === 'Home'
-          ? 0
-          : e.key === 'End'
-            ? enabled.length - 1
-            : (pos + (e.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length
-      focus(enabled[i])
+      focus(e.key === 'Home' ? enabled[0] : enabled[enabled.length - 1])
+      return
+    }
+    const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown'
+    const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+    if (vertical || horizontal) {
+      const columns = tags && list.current
+        ? Number(getComputedStyle(list.current).getPropertyValue('--tag-columns')) || 1
+        : 1
+      if (horizontal && columns < 2) return
+      e.preventDefault()
+      // Влево и вправо идём по порядку, вверх и вниз — по своей колонке.
+      // При лимите выбора в ней может остаться одна доступная метка.
+      let items = enabled
+      if (vertical && columns > 1) {
+        const sameColumn = enabled.filter((i) => i % columns === active.current % columns)
+        if (sameColumn.length > 1) items = sameColumn
+      }
+      const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1
+      focus(items[(items.indexOf(active.current) + step + items.length) % items.length])
     } else if (e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      const pos = enabled.indexOf(active.current)
       const match = [...enabled.slice(pos + 1), ...enabled.slice(0, pos + 1)].find((i) =>
         options[i].text.toLowerCase().startsWith(e.key.toLowerCase())
       )
@@ -358,7 +380,8 @@ export function Menu({
               if (boards) setByKeyboard(true)
               navigate(e)
             }}
-            onScroll={boards || tags ? (event) => markMenuScroll(event.currentTarget) : undefined}
+            onScroll={boards ? (event) => markScrollEdges(event.currentTarget) : undefined}
+            data-short={(tags && options.length <= tagPageSize) || undefined}
             data-keyboard={(boards && byKeyboard) || undefined}
             onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
             className={boards ? 'popup board-menu' : tags ? 'popup tag-menu' : 'popup'}
