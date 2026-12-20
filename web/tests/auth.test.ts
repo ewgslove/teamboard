@@ -61,7 +61,12 @@ test('Демо. Участники, решение об устройстве и 
   const first = cookieOf(await login('member-1'), 'session')
   const device = '/api/device?user_code=' + userCode
   assert.equal((await call(device)).status, 401)
-  assert.equal((await (await call(device, first)).json()).status, 'pending')
+  assert.deepEqual(await (await call(device, first)).json(), {
+    status: 'pending',
+    client_name: 'Telegram (демо)',
+    resource: 'urn:core:internal',
+    scope: 'core:read:write',
+  })
   const decide = (action: string) => call('/api/device', first, { user_code: userCode, action })
   assert.equal((await decide('unknown')).status, 400)
   assert.equal((await (await decide('deny')).json()).status, 'denied')
@@ -93,7 +98,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     assert.equal(url.searchParams.get('idp_hint'), provider)
     assert.equal(url.searchParams.get('response_type'), 'code')
     assert.equal(url.searchParams.get('client_id'), options.clientId)
-    assert.equal(url.searchParams.get('resource'), resource)
+    assert.deepEqual(url.searchParams.getAll('resource'), ['urn:core:internal'])
     assert.equal(url.searchParams.get('scope'), scope)
     assert.equal(url.searchParams.get('redirect_uri'), origin + '/login/callback')
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
@@ -134,6 +139,18 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     assert.equal((await second.call('/who', sid)).status, 401)
   })
 
+  await t.test('AUT-20. При invalid_target нет ни обмена кода, ни сессии', async () => {
+    const grants = tracking.grants
+    tracking.fault = 'invalid-target'
+    const { browser, path } = await begin('yandex')
+    tracking.fault = ''
+    const result = await second.call(path, browser)
+    assert.equal(result.headers.get('location'), '/?loginError=invalid')
+    assert.equal(tracking.grants, grants)
+    assert.ok(!result.headers.get('set-cookie')?.includes('tb_session='))
+    assert.equal((await call(path, browser)).headers.get('location'), '/?loginError=state')
+  })
+
   await t.test('Повреждённые или чужие токены не создают сессию', async () => {
     for (const fault of ['client', 'audience', 'scope', 'issuer', 'signature', 'missing-key', 'expired']) {
       tracking.fault = fault
@@ -167,7 +184,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
       return (row.rows[0].valid_until.getTime() - Date.now()) / 1000
     }
     const first = await remaining()
-    assert.ok(first > 100 && first <= 120)
+    assert.ok(first > 280 && first <= 300)
     await expireAccess()
     tracking.fault = 'short'
     const responses = await Promise.all([call('/who', sid), second.call('/who', sid), call('/who', sid)])
@@ -175,6 +192,11 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     assert.equal(tracking.refreshes, 1)
     const secondTTL = await remaining()
     assert.ok(secondTTL > 30 && secondTTL <= 45)
+    await expireAccess()
+    tracking.fault = 'short-response'
+    assert.equal((await second.call('/who', sid)).status, 200)
+    const shorterResponse = await remaining()
+    assert.ok(shorterResponse > 100 && shorterResponse <= 120)
     await expireAccess()
     tracking.fault = 'unavailable'
     assert.equal((await second.call('/who', sid)).status, 502)
@@ -187,7 +209,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     tracking.fault = ''
   })
 
-  await t.test('AUT015. Подтверждает именно вошедший пользователь', async () => {
+  await t.test('AUT-26. Подтверждает именно вошедший пользователь', async () => {
     const sid = await login()
     const info = await call('/api/device?user_code=' + userCode, sid)
     assert.deepEqual(await info.json(), { status: 'pending', client_name: 'Telegram', scope, resource })

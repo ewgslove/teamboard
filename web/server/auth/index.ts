@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import {
+  coreResource,
   createOAuth,
   formHeaders,
   InvalidGrant,
@@ -92,7 +93,7 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
     }
   })
 
-  // AUT015. Пользователь видит приложение и права перед решением.
+  // AUT-26. Пользователь видит приложение и права перед решением.
   // В ядро отправляется только user_id из проверенной сессии.
   async function device(req: Request, res: Response) {
     const session = await sessions.session(req)
@@ -131,7 +132,7 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
       return res.json({
         status: 'pending',
         client_name: 'Telegram (демо)',
-        resource: 'urn:corp:internal',
+        resource: coreResource,
         scope: 'core:read:write',
       })
     }

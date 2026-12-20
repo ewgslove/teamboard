@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { test, type TestContext } from 'node:test'
 import express from 'express'
 import { createOAuth } from '../server/auth/oauth.ts'
@@ -93,7 +95,22 @@ test('Live. Обрыв соединения не включает демо, по
   assert.deepEqual(await core.read(actor), empty)
 })
 
-test('AUT015. При общем AUTH_ISSUER и APP_ORIGIN нужен отдельный AUTH_DEVICE_BASE', async (t) => {
+test('AUT-20. Пример настроек Web указывает на ядро, опечатки видны до начала входа', () => {
+  const example = parseEnv(readFileSync(new URL('../.env.example', import.meta.url), 'utf8'))
+  assert.equal(example.AUTH_RESOURCE, 'urn:core:internal')
+  const options = {
+    mode: 'live' as const,
+    origin: 'https://web.test',
+    issuer: 'https://auth.test',
+    clientId: 'web',
+  }
+  assert.doesNotThrow(() => createOAuth({ ...options, resource: example.AUTH_RESOURCE }))
+  for (const resource of ['urn:corp:internal', 'urn:cor\u0435:internal', 'urn:core:internal ', 'invalid']) {
+    assert.throws(() => createOAuth({ ...options, resource }), /AUTH_RESOURCE/)
+  }
+})
+
+test('AUT-26. При общем AUTH_ISSUER и APP_ORIGIN нужен отдельный AUTH_DEVICE_BASE', async (t) => {
   const app = express()
   const origin = await listen(t, app)
   const options = { mode: 'live' as const, origin, issuer: origin, clientId: 'web', resource: 'urn:test' }
@@ -113,5 +130,6 @@ test('AUT015. При общем AUTH_ISSUER и APP_ORIGIN нужен отдел�
   assert.equal(oauth.deviceUrl, deviceBase + '/oauth2/device/confirm')
   const url = new URL(await oauth.authorize('github', 'test-state', 'test-verifier'))
   assert.equal(url.origin, origin)
+  assert.equal(url.searchParams.get('resource'), options.resource)
   assert.equal(url.searchParams.get('redirect_uri'), origin + '/login/callback')
 })

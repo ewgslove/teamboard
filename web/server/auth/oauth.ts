@@ -25,6 +25,7 @@ export class InvalidGrant extends Error {}
 export const randomKey = () => randomBytes(32).toString('base64url')
 export const digest = (text: string) => createHash('sha256').update(text).digest('base64url')
 
+export const coreResource = 'urn:core:internal'
 const scope = 'core:read:write'
 const tokenResponse = z.object({
   access_token: z.string().min(1),
@@ -47,7 +48,7 @@ function trustedOrigin(value: string) {
 export const requestOptions = () => ({ redirect: 'error' as const, signal: AbortSignal.timeout(5000) })
 export const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded' }
 
-// AUT001. Даже адреса из discovery сверяем с настроенным сервером авторизации.
+// AUT-06. Даже адреса из discovery сверяем с настроенным сервером авторизации.
 async function discover(issuer: string) {
   const response = await fetch(issuer + '/.well-known/oauth-authorization-server', requestOptions())
   if (!response.ok) throw new Error('Сервер авторизации недоступен')
@@ -72,11 +73,15 @@ export function createOAuth(options: AuthOptions) {
   if (!clientId || !options.issuer || !resource) {
     throw new Error('Для входа нужны адрес сервера авторизации, идентификатор клиента и ресурс')
   }
+  // AUT-20. Ресурс должен в точности совпадать с aud, поэтому не исправляем URI молча.
+  if (resource === 'urn:corp:internal' || /[^\x21-\x7e]/.test(resource) || !URL.canParse(resource)) {
+    throw new Error('Проверьте AUTH_RESOURCE. Для досок Teamboard укажите ' + coreResource)
+  }
   const issuer = trustedOrigin(options.issuer)
   const callback = trustedOrigin(options.origin) + '/login/callback'
   const deviceOrigin = trustedOrigin(options.deviceBase || issuer)
   if (deviceOrigin === trustedOrigin(options.origin)) {
-    throw new Error('Для AUT015 укажите в AUTH_DEVICE_BASE внутренний адрес ядра, отдельный от APP_ORIGIN')
+    throw new Error('Для AUT-26 укажите в AUTH_DEVICE_BASE внутренний адрес ядра, отдельный от APP_ORIGIN')
   }
   const deviceUrl = deviceOrigin + '/oauth2/device/confirm'
   const client = { client_id: clientId, ...(clientSecret && { client_secret: clientSecret }) }
@@ -102,7 +107,7 @@ export function createOAuth(options: AuthOptions) {
     return url.href
   }
 
-  // AUT006–008. Оба вида гранта принимают один и тот же ответ от ядра.
+  // AUT-27–29. При входе и обновлении сессии ядро возвращает пару токенов.
   async function exchange(grant: Record<string, string>): Promise<Tokens> {
     const server = await metadata()
     const started = Date.now()
@@ -120,7 +125,7 @@ export function createOAuth(options: AuthOptions) {
     if (!result.success) throw new InvalidGrant()
     const data = result.data
 
-    // AUT012–013. Подтверждаем не только подпись, но и назначение токена.
+    // AUT-04.1 и AUT-07. Проверяем подпись, клиента и назначение токена.
     const { payload, protectedHeader } = await jwtVerify(data.access_token, server.keys, {
       issuer,
       audience: target.resource,
@@ -148,7 +153,7 @@ export function createOAuth(options: AuthOptions) {
       throw new InvalidGrant()
     }
 
-    // AUT007 и AUT012 расходятся по сроку. Берём более раннюю границу.
+    // AUT-04.1. Учитываем и срок из ответа, и время истечения подписанного токена.
     const expires = Math.min(started + data.expires_in * 1000, payload.exp * 1000)
     if (expires <= Date.now()) throw new InvalidGrant()
     return {
