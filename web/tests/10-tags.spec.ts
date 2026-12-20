@@ -6,6 +6,36 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'wait' })
 })
 
+test('Открытые метки остаются под кнопкой при повороте экрана', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await connect(page, 'member-1')
+  await button(page, 'Новая задача').tap()
+  await settleSheet(page)
+  const field = button(page, 'Выбрать метки')
+  const menu = page.getByRole('menu', { name: 'Выбрать метки' })
+  const first = menu.getByRole('menuitemcheckbox').first()
+  await field.tap()
+  await expect(first).toBeFocused()
+  await first.tap()
+  for (const [width, height] of [[390, 844], [844, 390], [390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    await expect(first).toBeChecked()
+    await expect(async () => {
+      const rect = (await menu.boundingBox())!
+      const anchor = (await field.boundingBox())!
+      const body = (await page.locator('.sheet-body').boundingBox())!
+      expect(Math.abs(rect.y - anchor.y - anchor.height - 6)).toBeLessThan(1)
+      expect(Math.abs(rect.x + rect.width - anchor.x - anchor.width)).toBeLessThan(1)
+      expect(anchor.y).toBeGreaterThanOrEqual(body.y - 1)
+      expect(rect.y + rect.height).toBeLessThanOrEqual(body.y + body.height + 1)
+      expect(rect.height).toBeGreaterThanOrEqual(height > 430 ? 176 : 96)
+    }).toPass({ timeout: 3000 })
+    await capture(page, 'tags-turn-' + width)
+  }
+  await page.keyboard.press('Escape')
+  await expect(field).toBeFocused()
+})
+
 const sizes = [
   [320, 480],
   [320, 710],
@@ -33,6 +63,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const menu = page.getByRole('menu', { name: 'Выбрать метки' })
       const items = menu.getByRole('menuitemcheckbox')
       const last = items.last()
+      const sheet = page.locator('.task-sheet .sheet-inner')
+      const group = page.locator('.labels-group')
+      const closed = await sheet.boundingBox()
+      const heightBefore = (await group.boundingBox())!.height
       await field.press('Enter')
       await expect(items.first()).toBeFocused()
       await capture(page, 'tags-open-' + size)
@@ -50,14 +84,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
         }
       }
       const before = await position()
-      const input = (await page.locator('.labels-input').boundingBox())!
       const body = (await page.locator('.sheet-body').boundingBox())!
-      const files = (await page.locator('.files-group').boundingBox())!
       const bounds = before.menu!
-      expect(bounds.y).toBeGreaterThanOrEqual(input.y + input.height)
-      expect(before.field!.y).toBeGreaterThanOrEqual(body.y - 1)
+      const trigger = before.field!
+      expect(await sheet.boundingBox()).toEqual(closed)
+      expect((await group.boundingBox())!.height).toBe(heightBefore)
+      expect(bounds.width).toBe(176)
+      expect(Math.abs(bounds.y - trigger.y - trigger.height - 6)).toBeLessThan(1)
+      expect(Math.abs(bounds.x + bounds.width - trigger.x - trigger.width)).toBeLessThan(1)
+      expect(trigger.y).toBeGreaterThanOrEqual(body.y - 1)
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(body.y + body.height + 1)
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(files.y)
+      await expect(button(page, 'Закрыть')).toBeInViewport({ ratio: 1 })
       await expect(button(page, 'Создать задачу')).toBeInViewport({ ratio: 1 })
       expect(before.scroll).toBeGreaterThan(0)
       await last.tap()
@@ -66,13 +103,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await position()).toEqual(before)
       await page.keyboard.press('ArrowUp')
       await expect(previous).toBeFocused()
+      await expect(previous).toBeInViewport({ ratio: 0.99 })
+      const moved = await position()
+      expect(moved.field).toEqual(before.field)
+      expect(moved.menu).toEqual(before.menu)
       await page.keyboard.press('Space')
       await expect(previous).toBeChecked()
       await expect(last).toBeChecked()
-      expect(await position()).toEqual(before)
-      const selected = page.locator('.labels-input .label')
-      await expect(selected.last()).toBeInViewport({ ratio: 0.99 })
-      if (height > 430) await expect(selected.first()).toBeInViewport({ ratio: 0.99 })
+      expect(await position()).toEqual(moved)
+      expect((await group.boundingBox())!.height).toBe(heightBefore)
       // Даже у длинного названия оба конца полностью круглые.
       for (const pills of [page.locator('.labels-input .label'), menu.locator('.label')]) {
         const round = await pills.evaluateAll((nodes) =>
@@ -91,7 +130,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(previous).toBeFocused()
       await expect(previous).not.toBeChecked()
       await expect(field).toHaveAccessibleDescription('Не выбраны')
-      expect(await position()).toEqual(before)
+      expect((await position()).menu).toEqual(before.menu)
       await page.keyboard.press('Enter')
       await expect(previous).toBeChecked()
       await page.keyboard.press('Escape')
@@ -114,8 +153,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(menu).toHaveCount(0)
       await expect(button(page, 'Календарь')).toBeFocused()
 
-      // После переноса меток на несколько строк кнопка под ними должна
-      // сработать с первого нажатия, даже если список ещё открыт.
+      // Меню перекрывает правую часть формы. После его закрытия видны
+      // все выбранные метки, а прикрепление файла срабатывает с первого раза.
       await field.press('Enter')
       await expect(items.first()).toBeFocused()
       for (let i = 0; i < 5; i++) {
@@ -123,13 +162,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.keyboard.press('ArrowDown')
       }
       await expect(menu.getByRole('menuitemcheckbox', { checked: true })).toHaveCount(6)
+      await field.click()
+      await expect(menu).toHaveCount(0)
+      await expect(remove).toHaveCount(6)
       const attach = button(page, 'Прикрепить файл')
       await Promise.all([
         page.waitForEvent('filechooser', { timeout: 6000 }),
         width < 741 ? attach.tap() : attach.click(),
       ])
-      await expect(menu).toHaveCount(0)
-      await expect(remove).toHaveCount(6)
     })
   }
 }

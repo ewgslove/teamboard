@@ -182,9 +182,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const popup = (await page.locator('.popup').boundingBox())!
       const close = (await button(page, 'Закрыть').boundingBox())!
       expect(popup.y).toBeGreaterThanOrEqual(close.y + close.height)
-      const input = (await page.locator('.labels-input').boundingBox())!
-      expect(popup.y).toBeGreaterThanOrEqual(input.y + input.height)
-      expect(popup.y + popup.height).toBeLessThanOrEqual((await page.locator('.file-heading').boundingBox())!.y)
+      const trigger = (await tags.boundingBox())!
+      expect(popup.width).toBe(176)
+      expect(Math.abs(popup.y - trigger.y - trigger.height - 6)).toBeLessThan(1)
+      expect(Math.abs(popup.x + popup.width - trigger.x - trigger.width)).toBeLessThan(1)
+      expect(popup.y + popup.height).toBeLessThan((await button(page, 'Создать задачу').boundingBox())!.y)
       await capture(page, 'tag-center-' + size)
       await page.keyboard.press('End')
       const last = page.getByRole('menuitemcheckbox').last()

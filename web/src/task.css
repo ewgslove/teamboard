@@ -249,6 +249,29 @@
 .group.labels-group > .labels-input::before {
   display: none;
 }
+.tag-menu {
+  max-height: var(--first-page, 296px);
+  scroll-snap-type: y mandatory;
+}
+.tag-menu[data-end] {
+  max-height: var(--last-page, 296px);
+}
+.tag-menu .option:has(.label) {
+  padding-inline: 29px;
+  scroll-snap-align: start;
+}
+.tag-menu::before {
+  content: '';
+  display: block;
+  position: sticky;
+  pointer-events: none;
+  top: var(--thumb-top, 0);
+  width: 3px;
+  height: var(--thumb-size, 0px);
+  margin: 0 0 calc(-1 * var(--thumb-size, 0px)) auto;
+  border-radius: 2px;
+  box-shadow: 5px 0 color-mix(in srgb, var(--secondary) 34%, transparent);
+}
 .labels-input {
   display: flex;
   align-items: center;
@@ -258,54 +281,12 @@
   gap: 5px 8px;
 }
 .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
-  /* Пока меню открыто, новые плашки не должны сдвигать его из-под пальца. */
-  height: 79px;
+  /* Нижний отступ остаётся за пределами прокручиваемой области. */
   padding-bottom: 0;
   border-bottom: 10px solid transparent;
   overflow: auto;
-  align-content: safe center;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
-}
-.labels-group:has(.tag-picker[aria-expanded='true']) .labels-input input:placeholder-shown {
-  flex-basis: 100%;
-}
-.tag-list:empty {
-  display: none;
-}
-.task-sheet .sheet-inner .sheet-body:has(.tag-list .popup) {
-  /* У списка собственные отступы для фокуса. Второй отступ у формы сдвинет поле на низком экране. */
-  scroll-padding-block: 0;
-}
-.labels-group .tag-list .popup {
-  position: relative;
-  z-index: auto;
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  max-height: clamp(56px, 100dvh - 334px, 176px);
-  box-shadow: none;
-  border-radius: 0 0 var(--field-radius) var(--field-radius);
-  background: transparent;
-}
-@media (max-width: 600px) {
-  .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
-    height: 87px;
-  }
-  .labels-group .tag-list .popup {
-    max-height: clamp(60px, 100dvh - 306px, 148px);
-  }
-  .labels-group .tag-list .option {
-    min-height: 44px;
-  }
-}
-@media (max-height: 430px) {
-  .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
-    height: 46px;
-  }
-  .labels-group .tag-list .popup {
-    max-height: clamp(56px, 100dvh - 294px, 96px);
-  }
+  align-content: flex-start;
 }
 .labels-input > button.label {
   display: inline-flex;

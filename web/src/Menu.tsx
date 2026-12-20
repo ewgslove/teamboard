@@ -6,7 +6,6 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
@@ -38,14 +37,28 @@ interface MenuProps {
   children?: ReactNode
   disabled?: boolean
   align?: 'start' | 'end'
+  preferTop?: boolean
   expandedWidth?: number
-  inlineContainer?: RefObject<HTMLDivElement | null>
+}
+
+function markMenuScroll(popup: HTMLElement) {
+  if (!popup.classList.contains('tag-menu')) return markScrollEdges(popup)
+  // На устройствах со скрытой полосой прокрутки показываем положение в списке.
+  const range = popup.scrollHeight - popup.clientHeight
+  if (range <= 0 || popup.offsetWidth > popup.clientWidth) {
+    popup.style.removeProperty('--thumb-size')
+    return
+  }
+  const track = popup.clientHeight - 24
+  const size = Math.max(16, Math.round((track * popup.clientHeight) / popup.scrollHeight))
+  const top = 4 + ((track - size) * popup.scrollTop) / range
+  popup.style.setProperty('--thumb-size', size + 'px')
+  popup.style.setProperty('--thumb-top', top + 'px')
 }
 
 // Начало и конец длинного списка могут состоять из строк разной высоты.
 // Считаем, сколько названий целиком помещается от каждого края.
-function fitBoardMenu(popup: HTMLElement, available: number) {
-  const limit = Math.min(available, 400) // до восьми строк по 48 px и два отступа по 8 px
+function fitRows(popup: HTMLElement, limit: number) {
   const padding = 2 * parseFloat(getComputedStyle(popup).paddingTop)
   const rows = Array.from(popup.querySelectorAll('button'))
   function height(order: HTMLButtonElement[]) {
@@ -58,7 +71,7 @@ function fitBoardMenu(popup: HTMLElement, available: number) {
   }
   popup.style.setProperty('--first-page', height(rows))
   popup.style.setProperty('--last-page', height(rows.reverse()))
-  markScrollEdges(popup)
+  markMenuScroll(popup)
 }
 
 // Выбор одного значения и меню действий имеют разную семантику,
@@ -73,12 +86,13 @@ export function Menu({
   children,
   disabled,
   align = 'end',
+  preferTop,
   expandedWidth,
-  inlineContainer,
 }: MenuProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const select = value !== undefined
+  const tags = className === 'tag-picker'
   const boards = className === 'board-picker'
   const [byKeyboard, setByKeyboard] = useState(false)
   const selected = options.find((o) => o.id === value)
@@ -96,7 +110,7 @@ export function Menu({
   // почти нет (горизонтальный телефон), приоритет у самого списка.
   function bounds() {
     const body = trigger.current?.closest('.task-sheet .sheet-body')?.getBoundingClientRect()
-    if (!body || body.height < 270) return { padding: 10 }
+    if (!body || (!tags && body.height < 270)) return { padding: 10 }
     const top = Math.max(10, Math.ceil(body.top))
     const bottom = Math.max(10, Math.ceil(innerHeight - body.bottom))
     return { padding: { top, bottom, left: 10, right: 10 } }
@@ -107,20 +121,21 @@ export function Menu({
     return button && dock ? button.getBoundingClientRect().top - dock.getBoundingClientRect().top + 8 : 6
   }
   const { refs, floatingStyles, isPositioned } = useFloating({
-    open: open && !inlineContainer,
+    open,
     strategy: 'fixed',
-    placement: align === 'end' ? 'bottom-end' : 'bottom-start',
+    placement: preferTop ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(gap),
-      flip(bounds),
+      !tags && flip(bounds),
       shift({ padding: 10 }),
       size(() => ({
         ...bounds(),
         apply: ({ elements, availableHeight }) => {
           const popup = elements.floating
           const height = Math.max(0, availableHeight)
-          if (boards) return fitBoardMenu(popup, height)
+          if (boards) return fitRows(popup, Math.min(height, 400))
+          if (tags) return fitRows(popup, Math.min(height, 296))
           popup.style.maxHeight = height + 'px'
         },
       })),
@@ -129,11 +144,11 @@ export function Menu({
   function close(restore = true) {
     setOpen(false)
     if (restore) trigger.current?.focus({ preventScroll: true })
-    if (inlineContainer && restore) {
+    if (tags && restore) {
       // После выбора на низком экране показываем и кнопку, и новые метки.
       // При клике в другое поле его собственная прокрутка имеет приоритет.
       requestAnimationFrame(() => {
-        const group = inlineContainer.current?.closest('.group')
+        const group = trigger.current?.closest('.labels-group')
         const body = group?.closest('.sheet-body')
         if (!group || !body || document.activeElement !== trigger.current) return
         const rect = group.getBoundingClientRect()
@@ -147,18 +162,10 @@ export function Menu({
     const row = list.current?.querySelector<HTMLButtonElement>('[data-index="' + index + '"]')
     if (!row || row.disabled) return
     active.current = index
-    if (boards && (index === 0 || index === options.length - 1))
+    if ((boards || tags) && (index === 0 || index === options.length - 1))
       list.current?.toggleAttribute('data-end', index !== 0)
     row.focus({ preventScroll: true })
-    if (inlineContainer && list.current) {
-      // Клавиши в раскрытом списке прокручивают только его, не всю форму.
-      const popup = list.current
-      const inset = parseFloat(getComputedStyle(popup).paddingTop)
-      const top = row.offsetTop - inset
-      const bottom = row.offsetTop + row.offsetHeight + inset
-      if (top < popup.scrollTop) popup.scrollTop = top
-      else if (bottom > popup.scrollTop + popup.clientHeight) popup.scrollTop = bottom - popup.clientHeight
-    } else row.scrollIntoView({ block: 'nearest' })
+    row.scrollIntoView({ block: 'nearest' })
   }
   const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
   function show(last = false) {
@@ -182,34 +189,56 @@ export function Menu({
     if (disabled || !enabled.length) setOpen(false)
   }, [disabled, enabled.length])
   useLayoutEffect(() => {
-    if (!open || !inlineContainer) return
-    // Встроенное меню остаётся между полем и следующим блоком формы.
-    // Прокручиваем только недостающую часть, не меняя положение всего диалога.
-    const group = inlineContainer.current?.closest('.group')
-    const body = group?.closest('.sheet-body')
-    if (!group || !body) return
+    if (!tags || !open) return
+    // Новая строка меток меняет высоту формы и сдвигает меню из-под пальца.
+    // Пока список открыт, прокручиваются только сами метки.
+    const button = trigger.current
+    const popup = list.current
+    const body = button?.closest<HTMLElement>('.sheet-body')
+    const field = button?.closest('.labels-group')?.querySelector<HTMLElement>('.labels-input')
+    if (!field || !button || !body || !popup) return
+    field.style.height = field.getBoundingClientRect().height + 'px'
+    // У некоторых форм внизу нет запаса прокрутки. Добавляем его только
+    // на время выбора, сохраняя исходную высоту окна и положение кнопки сохранения.
+    const reset = () => {
+      body.style.height = ''
+      body.style.paddingBottom = ''
+    }
     const reveal = () => {
+      reset()
       const bounds = body.getBoundingClientRect()
-      const rect = group.getBoundingClientRect()
-      const gap = Math.min(16, Math.max(0, bounds.height - rect.height))
-      if (rect.bottom > bounds.bottom - gap) body.scrollTop += rect.bottom - bounds.bottom + gap
-      else if (rect.top < bounds.top) body.scrollTop += rect.top - bounds.top
+      const anchor = button.getBoundingClientRect()
+      const available = bounds.bottom - anchor.bottom - gap()
+      const needed = Math.min(popup.scrollHeight, 4 * 40 + 16, bounds.height - anchor.height - gap() - 8)
+      const move = Math.ceil(needed - available)
+      const extra = move - (body.scrollHeight - body.clientHeight - body.scrollTop)
+      if (extra > 0) {
+        body.style.height = bounds.height + 'px'
+        body.style.paddingBottom = parseFloat(getComputedStyle(body).paddingBottom) + extra + 'px'
+      }
+      if (anchor.top < bounds.top) body.scrollTop += anchor.top - bounds.top
+      else if (move > 0) body.scrollTop += move
     }
     reveal()
-    const observer = new ResizeObserver(reveal)
-    observer.observe(body)
-    return () => observer.disconnect()
-  }, [open, inlineContainer])
+    window.addEventListener('resize', reveal)
+    window.visualViewport?.addEventListener('resize', reveal)
+    return () => {
+      window.removeEventListener('resize', reveal)
+      window.visualViewport?.removeEventListener('resize', reveal)
+      reset()
+      field.style.height = ''
+    }
+  }, [open, tags])
   useEffect(() => {
     if (!open) return
-    if (inlineContainer || isPositioned) focus(active.current)
+    if (isPositioned) focus(active.current)
     let pressing = false
     const outside = (e: Event) => {
       // WebKit при повторном клике сначала переводит фокус с пункта на сам диалог.
       if (e.type === 'focusin' && e.target === trigger.current?.closest('dialog')) return
       // После выбора меток форма может стать выше. Даём нажатой кнопке
       // получить click до того, как она сдвинется при закрытии списка.
-      if (inlineContainer && (e.type === 'mousedown' || e.type === 'mouseup')) {
+      if (tags && (e.type === 'mousedown' || e.type === 'mouseup')) {
         pressing = e.type === 'mousedown'
         return
       }
@@ -228,14 +257,14 @@ export function Menu({
       }
     }
     // После касания Firefox может прислать только событие мыши.
-    const events = inlineContainer
+    const events = tags
       ? ['mousedown', 'mouseup', 'click', 'focusin']
       : ['pointerdown', 'mousedown', 'focusin']
     for (const event of events) document.addEventListener(event, outside, true)
     return () => {
       for (const event of events) document.removeEventListener(event, outside, true)
     }
-  }, [open, isPositioned, inlineContainer])
+  }, [open, isPositioned, tags])
 
   function navigate(e: KeyboardEvent) {
     if (e.key === 'Tab') {
@@ -271,7 +300,7 @@ export function Menu({
       <button
         ref={(node) => {
           trigger.current = node
-          if (!inlineContainer) refs.setReference(node)
+          refs.setReference(node)
         }}
         type="button"
         className={className || 'choice'}
@@ -319,7 +348,7 @@ export function Menu({
           <div
             ref={(node) => {
               list.current = node
-              if (!inlineContainer) refs.setFloating(node)
+              refs.setFloating(node)
             }}
             id={id}
             role={select ? 'listbox' : 'menu'}
@@ -328,19 +357,15 @@ export function Menu({
               if (boards) setByKeyboard(true)
               navigate(e)
             }}
-            onScroll={boards ? (event) => markScrollEdges(event.currentTarget) : undefined}
+            onScroll={boards || tags ? (event) => markMenuScroll(event.currentTarget) : undefined}
             data-keyboard={(boards && byKeyboard) || undefined}
             onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
-            className={boards ? 'popup board-menu' : 'popup'}
-            style={
-              inlineContainer
-                ? undefined
-                : {
-                    ...floatingStyles,
-                    visibility: isPositioned ? 'visible' : 'hidden',
-                    width: expandedWidth,
-                  }
-            }
+            className={boards ? 'popup board-menu' : tags ? 'popup tag-menu' : 'popup'}
+            style={{
+              ...floatingStyles,
+              visibility: isPositioned ? 'visible' : 'hidden',
+              width: expandedWidth,
+            }}
           >
             {options.map((option, i) => (
               <button
@@ -388,7 +413,7 @@ export function Menu({
               </button>
             ))}
           </div>,
-          inlineContainer?.current || trigger.current?.closest('dialog') || document.body
+          trigger.current?.closest('dialog') || document.body
         )}
     </>
   )
