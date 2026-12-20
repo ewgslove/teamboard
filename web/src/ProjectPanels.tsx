@@ -50,7 +50,16 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
 
   if (view.kind === 'projects')
     return (
-      <Sheet title="Проекты" close={close} className="projects-sheet">
+      <Sheet
+        title="Проекты"
+        close={close}
+        className="projects-sheet"
+        footer={
+          <button className="bottom" onClick={() => open({ kind: 'createProject' })}>
+            <Icon name="plus" size={19} /> Новый проект
+          </button>
+        }
+      >
         {data.projects.length ? (
           <div className="group">
             {data.projects.map((p) => {
@@ -86,9 +95,6 @@ export function ProjectPanels({ view, data, open, close, save, selected, choose,
             Приглашения <small>{incoming.length}</small>
           </button>
         )}
-        <button className="bottom" onClick={() => open({ kind: 'createProject' })}>
-          <Icon name="plus" size={19} /> Новый проект
-        </button>
       </Sheet>
     )
 

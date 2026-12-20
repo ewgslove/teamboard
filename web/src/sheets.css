@@ -526,7 +526,7 @@ textarea.field {
 .team-sheet .sheet-footer {
   padding: 4px var(--inset) max(25px, env(safe-area-inset-bottom));
 }
-.projects-sheet .sheet-body {
+.projects-sheet .sheet-footer {
   padding-bottom: max(25px, env(safe-area-inset-bottom));
 }
 .projects-sheet .group {

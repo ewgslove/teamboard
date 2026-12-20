@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { action, button, capture, column, connect, boxCheck, settleSheet } from './helpers.ts'
+import { action, button, capture, column, connect, boxCheck, fixture, settleSheet } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
   test('Сверка с фреймами Nodes на 375 × 812 · ' + theme, async ({ page }) => {
@@ -89,6 +89,32 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('login')
   })
 }
+
+test('Длинный список проектов прокручивается отдельно от нижней кнопки', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await fixture(page, (data) => {
+    const first = data.projects[0]
+    data.projects = Array.from({ length: 14 }, (_, i) =>
+      i === 0 ? first : { ...first, id: 'project-' + i, name: 'Проект ' + i }
+    )
+  })
+  await connect(page, 'member-1')
+  await button(page, 'Открыть меню').click()
+  await page.locator('.workspace-button').click()
+  await settleSheet(page)
+  const create = button(page, 'Новый проект')
+  const last = page.locator('.projects-sheet .person-button').last()
+  const position = await create.boundingBox()
+  expect(position).toMatchObject({ x: 16, y: 735, width: 343, height: 52 })
+  await expect(last).not.toBeInViewport()
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  expect(await create.boundingBox()).toEqual(position)
+  await last.press('Tab')
+  await expect(create).toBeFocused()
+  await create.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Новый проект' })).toBeVisible()
+})
 
 test('Вложения. Настоящее открытие изображения, скачивание, загрузка, удаление и повторная проверка', async ({
   page,
