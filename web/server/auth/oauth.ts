@@ -73,11 +73,16 @@ export function createOAuth(options: AuthOptions) {
   if (!clientId || !options.issuer || !resource) {
     throw new Error('Для входа нужны адрес сервера авторизации, идентификатор клиента и ресурс')
   }
-  // AUT-20. Ресурс должен в точности совпадать с aud, поэтому не исправляем URI молча.
-  if (resource === 'urn:corp:internal' || /[^\x21-\x7e]/.test(resource) || !URL.canParse(resource)) {
+  const issuer = trustedOrigin(options.issuer)
+  // AUT-20. Доскам и профилям нужны разные аудитории. Не исправляем URI молча.
+  if (
+    resource === 'urn:corp:internal' ||
+    /[^\x21-\x7e]/.test(resource) ||
+    !URL.canParse(resource) ||
+    new URL(resource).href === issuer + '/'
+  ) {
     throw new Error('Проверьте AUTH_RESOURCE. Для досок Teamboard укажите ' + coreResource)
   }
-  const issuer = trustedOrigin(options.issuer)
   const callback = trustedOrigin(options.origin) + '/login/callback'
   const deviceOrigin = trustedOrigin(options.deviceBase || issuer)
   if (deviceOrigin === trustedOrigin(options.origin)) {
@@ -124,11 +129,24 @@ export function createOAuth(options: AuthOptions) {
     const result = tokenResponse.safeParse(await response.json())
     if (!result.success) throw new InvalidGrant()
     const data = result.data
+    const verified = await verifyAccess(data.access_token, target.resource)
+    // AUT-04.1. Учитываем и срок из ответа, и время истечения подписанного токена.
+    const expires = Math.min(started + data.expires_in * 1000, verified.expiresAt)
+    if (expires <= Date.now()) throw new InvalidGrant()
+    return {
+      userId: verified.userId,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      validUntil: new Date(expires),
+    }
+  }
 
-    // AUT-04.1 и AUT-07. Проверяем подпись, клиента и назначение токена.
-    const { payload, protectedHeader } = await jwtVerify(data.access_token, server.keys, {
+  // AUT-04.1 и AUT-07. Назначение определяет вызывающий серверный код.
+  async function verifyAccess(token: string, audience: string) {
+    const server = await metadata()
+    const { payload, protectedHeader } = await jwtVerify(token, server.keys, {
       issuer,
-      audience: target.resource,
+      audience,
       typ: 'JWT',
       algorithms: ['RS256'],
       requiredClaims: ['sub', 'iat', 'exp', 'jti', 'scope', 'client_id'],
@@ -147,21 +165,21 @@ export function createOAuth(options: AuthOptions) {
       payload.iat > Math.floor(Date.now() / 1000) + 5 ||
       payload.exp <= payload.iat ||
       payload.client_id !== client.client_id ||
-      payload.scope !== scope ||
-      payload.aud !== target.resource
+      typeof payload.scope !== 'string' ||
+      (audience === issuer ? !payload.scope.split(' ').includes(scope) : payload.scope !== scope) ||
+      payload.aud !== audience
     ) {
       throw new InvalidGrant()
     }
 
-    // AUT-04.1. Учитываем и срок из ответа, и время истечения подписанного токена.
-    const expires = Math.min(started + data.expires_in * 1000, payload.exp * 1000)
-    if (expires <= Date.now()) throw new InvalidGrant()
-    return {
-      userId: payload.sub,
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
-      validUntil: new Date(expires),
-    }
+    return { userId: payload.sub, expiresAt: payload.exp * 1000 }
+  }
+
+  // AUT-13–15. Для /users нужен отдельный токен самого сервера авторизации.
+  async function verifyAccountToken(userId: string, token: string) {
+    const subject = await verifyAccess(token, issuer)
+    if (subject.userId !== userId) throw new InvalidGrant()
+    return issuer
   }
 
   async function revoke(token: string) {
@@ -178,6 +196,7 @@ export function createOAuth(options: AuthOptions) {
 
   return {
     authorize,
+    verifyAccountToken,
     revoke,
     deviceUrl,
     login: (code: string, verifier: string) =>

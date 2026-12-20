@@ -67,24 +67,7 @@ export async function configureIssuer(app: express.Express, issuer: string, orig
         return res.status(400).json({ error: 'invalid_grant' })
       }
     }
-    const now = Math.floor(Date.now() / 1000)
-    const ttl = fault === 'expired' ? -1 : fault === 'short' ? 45 : 300
-    let token = await new SignJWT({
-      scope: fault === 'scope' ? 'mcp:read:write' : scope,
-      client_id: fault === 'client' ? 'unknown' : 'web',
-    })
-      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid: fault === 'missing-key' ? undefined : kid })
-      .setIssuer(fault === 'issuer' ? 'https://other.test' : issuer)
-      .setAudience(fault === 'audience' ? 'another-resource' : resource)
-      .setSubject(fault === 'changed-user' ? randomUUID() : user)
-      .setJti(randomUUID())
-      .setIssuedAt(now)
-      .setExpirationTime(now + ttl)
-      .sign(privateKey)
-    if (fault === 'signature') {
-      const start = token.lastIndexOf('.') + 1
-      token = token.slice(0, start) + (token[start] === 'A' ? 'B' : 'A') + token.slice(start + 1)
-    }
+    const token = await issueToken(fault === 'account' ? issuer : resource, fault)
     const refresh = randomUUID()
     refreshTokens.add(refresh)
     res.json({
@@ -95,6 +78,32 @@ export async function configureIssuer(app: express.Express, issuer: string, orig
       scope,
     })
   })
+
+  async function issueToken(audience: string, fault = '') {
+    const now = Math.floor(Date.now() / 1000)
+    const ttl = fault === 'expired' ? -1 : fault === 'short' ? 45 : 300
+    let grantedScope = scope
+    if (fault === 'scope') grantedScope = 'mcp:read:write'
+    if (fault === 'extra-scope') grantedScope = 'admin:read:write ' + scope
+    let token = await new SignJWT({
+      scope: grantedScope,
+      client_id: fault === 'client' ? 'unknown' : 'web',
+    })
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid: fault === 'missing-key' ? undefined : kid })
+      .setIssuer(fault === 'issuer' ? 'https://other.test' : issuer)
+      .setAudience(fault === 'audience' ? 'another-resource' : audience)
+      .setSubject(fault === 'changed-user' ? randomUUID() : user)
+      .setJti(randomUUID())
+      .setIssuedAt(now)
+      .setExpirationTime(now + ttl)
+      .sign(privateKey)
+    if (fault === 'signature') {
+      const start = token.lastIndexOf('.') + 1
+      token = token.slice(0, start) + (token[start] === 'A' ? 'B' : 'A') + token.slice(start + 1)
+    }
+    return token
+  }
+
   app.post('/oauth2/revoke', (req, res) => {
     tracking.revoked = refreshTokens.delete(req.body.token)
     res.sendStatus(200)
@@ -113,5 +122,5 @@ export async function configureIssuer(app: express.Express, issuer: string, orig
     }
     res.json({ status: req.body.action === 'approve' ? 'approved' : 'denied' })
   })
-  return { options, tracking, user }
+  return { options, tracking, user, issueToken }
 }

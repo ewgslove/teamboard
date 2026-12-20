@@ -141,6 +141,18 @@ React → /api/changes → Web → Core.change → подтверждённая 
 
 См. [сценарии преподавателя](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/main/02_practice/03_group_projects/details/Ядро/Сервер_авторизации), [OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html), [OWASP о сессиях](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) и [проверке источника запроса](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 
+### Профили и выход со всех устройств
+
+Для [AUT-13–15](../core/README.md#авторизация) подготовлен [клиент сервера авторизации](server/auth/accounts.ts). Его вызывают только [локальные тесты](tests/accounts.test.ts). Кнопка «Выйти» в Web завершает текущую сессию.
+
+| Запрос от сервера Web | Что проверяем |
+| --- | --- |
+| `GET /users/me` | Идентификатор совпадает с текущей сессией. Системная роль относится к учётной записи |
+| `GET /users/{user_id}` | Возвращаем участника в формате `{id, name}`. Ответ 404 означает, что профиль не найден |
+| `POST /users/{user_id}/logout` | Берём ID вошедшего пользователя. При повторе `{"deleted_sessions": 0}` означает успех. Уже выданные токены доступа могут действовать ещё до пяти минут |
+
+Для этих запросов нужен отдельный токен с `aud`, равным `AUTH_ISSUER`. Web проверяет его подпись и пользователя до отправки запроса. Для досок по-прежнему нужен `AUTH_RESOURCE`. В тестах токен профиля выдаёт локальный сервер. [Порядок обмена по AUT-30](../core/README.md#что-согласовать-с-клиентами) нужно подтвердить до подключения этих запросов в `live`.
+
 ### Временные методы досок
 
 | Браузер → Web | Web → `CORE_URL` | Условие успеха |

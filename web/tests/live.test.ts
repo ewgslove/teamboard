@@ -105,7 +105,14 @@ test('AUT-20. Пример настроек Web указывает на ядро
     clientId: 'web',
   }
   assert.doesNotThrow(() => createOAuth({ ...options, resource: example.AUTH_RESOURCE }))
-  for (const resource of ['urn:corp:internal', 'urn:cor\u0435:internal', 'urn:core:internal ', 'invalid']) {
+  for (const resource of [
+    'urn:corp:internal',
+    'urn:cor\u0435:internal',
+    'urn:core:internal ',
+    'invalid',
+    options.issuer,
+    options.issuer + '/',
+  ]) {
     assert.throws(() => createOAuth({ ...options, resource }), /AUTH_RESOURCE/)
   }
 })

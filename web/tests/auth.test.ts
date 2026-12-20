@@ -152,7 +152,10 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
   })
 
   await t.test('Повреждённые или чужие токены не создают сессию', async () => {
-    for (const fault of ['client', 'audience', 'scope', 'issuer', 'signature', 'missing-key', 'expired']) {
+    const faults = [
+      'client', 'audience', 'account', 'scope', 'extra-scope', 'issuer', 'signature', 'missing-key', 'expired',
+    ]
+    for (const fault of faults) {
       tracking.fault = fault
       const { browser, path } = await begin()
       const response = await call(path, browser)
