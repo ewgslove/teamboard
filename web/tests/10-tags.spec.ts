@@ -77,6 +77,30 @@ for (const [width, height] of [[390, 844], [1440, 900], [320, 480], [844, 390], 
   })
 }
 
+test('Открытая задача с семью метками не оставляет полоску от названия над описанием', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await fixture(page, (data) => {
+    const cards = data.projects[0].boards[0].columns.flatMap((column) => column.cards)
+    const cover = cards.find((card) => card.title === 'Оформить экран входа')!
+    cover.labels = ['Web', 'Дизайн', 'Тесты', 'Telegram', 'Команда', 'MCP', 'Ядро']
+  })
+  await connect(page, 'member-1')
+  await button(page, 'В работе').tap()
+  await button(page, 'Оформить экран входа').tap()
+  await settleSheet(page)
+  const title = page.getByPlaceholder('Название задачи')
+  const before = await title.boundingBox()
+  await button(page, 'Выбрать метки').tap()
+  const menu = page.getByRole('menu', { name: 'Выбрать метки' })
+  await expect(menu.getByRole('menuitemcheckbox', { checked: true })).toHaveCount(7)
+  const edge = (await page.locator('.task-sheet .sheet-body').boundingBox())!.y
+  const name = (await title.boundingBox())!
+  expect(name.y + name.height).toBeLessThanOrEqual(edge + 1)
+  await expect(page.getByPlaceholder('Описание')).toBeInViewport({ ratio: 0.95 })
+  await page.keyboard.press('Escape')
+  expect(await title.boundingBox()).toEqual(before)
+})
+
 test('Открытые метки остаются под кнопкой при повороте экрана', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await connect(page, 'member-1')

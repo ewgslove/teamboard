@@ -213,7 +213,8 @@ export function Menu({
       let move = Math.ceil(needed - available)
       // Если сверху остался обрывок строки, доводим следующий ряд до края.
       if (move > 0) {
-        for (const row of body.querySelectorAll('.properties > .choice, .deadline, .labels-group')) {
+        const rows = body.querySelectorAll('.task-inputs .field, .properties > .choice, .deadline, .labels-group')
+        for (const row of rows) {
           const start = Math.floor(row.getBoundingClientRect().top - bounds.top) + 1
           if (start >= move && start - move < 40) {
             move = start
