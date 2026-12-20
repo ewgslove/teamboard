@@ -167,6 +167,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await people.click()
       await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
       await expect(people).toHaveAccessibleDescription('Пэм Бисли')
+      await page.keyboard.press('Escape')
 
       const design = page.getByRole('menuitemcheckbox', { name: 'Дизайн' })
       const multiline = page.getByRole('menuitemcheckbox', { name: long })
@@ -181,7 +182,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const popup = (await page.locator('.popup').boundingBox())!
       const close = (await button(page, 'Закрыть').boundingBox())!
       expect(popup.y).toBeGreaterThanOrEqual(close.y + close.height)
-      expect(popup.y + popup.height).toBeLessThan((await tags.boundingBox())!.y)
+      const input = (await page.locator('.labels-input').boundingBox())!
+      expect(popup.y).toBeGreaterThanOrEqual(input.y + input.height)
+      expect(popup.y + popup.height).toBeLessThanOrEqual((await page.locator('.file-heading').boundingBox())!.y)
       await capture(page, 'tag-center-' + size)
       await page.keyboard.press('End')
       const last = page.getByRole('menuitemcheckbox').last()

@@ -106,6 +106,15 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
   const [to, setTo] = useState(column.id)
   const [labels, setLabels] = useState(card?.labels || [])
   const [label, setLabel] = useState('')
+  const tagList = useRef<HTMLDivElement>(null)
+  const chips = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const field = chips.current
+    if (!field || !tagList.current?.childElementCount) return
+    const selected = field.querySelectorAll<HTMLElement>('.label')
+    const last = selected[selected.length - 1]
+    if (last) field.scrollTop = Math.max(0, last.offsetTop + last.offsetHeight - field.clientHeight)
+  }, [labels])
   const [files, setFiles] = useState<File[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [confirm, setConfirm] = useState(false)
@@ -291,6 +300,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                 <Menu
                   label="Выбрать метки"
                   className="tag-picker"
+                  inlineContainer={tagList}
                   disabled={locked}
                   options={suggestions.map((text) => ({
                     id: text,
@@ -309,7 +319,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
                 </Menu>
               )}
             </div>
-            <div className="labels-input">
+            <div className="labels-input" ref={chips} tabIndex={-1}>
               {labels.map((tag) =>
                 readOnly || lost ? (
                   <Label key={tag} text={tag} />
@@ -349,6 +359,7 @@ export function TaskEditor({ view, data, close, save, saved }: Props) {
               )}
               {!labels.length && !label && (readOnly || lost) && <span className="subtle">Нет меток</span>}
             </div>
+            <div className="tag-list" ref={tagList} />
           </div>
           <div className="group files-group">
             <div className="file-heading">

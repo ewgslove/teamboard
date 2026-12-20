@@ -7,14 +7,17 @@ test.afterEach(async ({ page }) => {
 })
 
 const sizes = [
+  [320, 480],
   [320, 710],
   [390, 844],
+  [1024, 390],
   [1440, 900],
 ]
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [width, height] of sizes) {
-    test(`Несколько меток без сдвига меню · ${width} · ${colorScheme}`, async ({ page }) => {
+    const size = width + 'x' + height + '-' + colorScheme
+    test('Несколько меток без сдвига меню · ' + size, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.emulateMedia({ colorScheme })
       await fixture(page, (data) => {
@@ -32,6 +35,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const last = items.last()
       await field.press('Enter')
       await expect(items.first()).toBeFocused()
+      await capture(page, 'tags-open-' + size)
       const previous = items.nth((await items.count()) - 2)
       await page.keyboard.press('End')
       await expect(last).toBeFocused()
@@ -46,6 +50,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
         }
       }
       const before = await position()
+      const input = (await page.locator('.labels-input').boundingBox())!
+      const body = (await page.locator('.sheet-body').boundingBox())!
+      const files = (await page.locator('.files-group').boundingBox())!
+      const bounds = before.menu!
+      expect(bounds.y).toBeGreaterThanOrEqual(input.y + input.height)
+      expect(before.field!.y).toBeGreaterThanOrEqual(body.y - 1)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(body.y + body.height + 1)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(files.y)
+      await expect(button(page, 'Создать задачу')).toBeInViewport({ ratio: 1 })
       expect(before.scroll).toBeGreaterThan(0)
       await last.tap()
       await expect(last).toBeFocused()
@@ -57,6 +70,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(previous).toBeChecked()
       await expect(last).toBeChecked()
       expect(await position()).toEqual(before)
+      const selected = page.locator('.labels-input .label')
+      await expect(selected.last()).toBeInViewport({ ratio: 0.99 })
+      if (height > 430) await expect(selected.first()).toBeInViewport({ ratio: 0.99 })
       // Даже у длинного названия оба конца полностью круглые.
       for (const pills of [page.locator('.labels-input .label'), menu.locator('.label')]) {
         const round = await pills.evaluateAll((nodes) =>
@@ -67,7 +83,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         )
         expect(round).toBe(true)
       }
-      await capture(page, 'tags-multiple-' + width + '-' + colorScheme)
+      await capture(page, 'tags-multiple-' + size)
       await last.click()
       await expect(last).toBeFocused()
       await expect(last).not.toBeChecked()

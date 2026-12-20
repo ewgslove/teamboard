@@ -58,6 +58,14 @@
 .task-sheet .choice-value {
   font-weight: 435;
 }
+/* Под галочку оставляем место до выбора, чтобы длинное имя не меняло высоту строки. */
+.task-sheet .popup .option:has(.avatar) {
+  padding-right: 36px;
+}
+.task-sheet .popup .option:has(.avatar) > [data-icon='check'] {
+  position: absolute;
+  right: 8px;
+}
 .task-sheet :is(input, textarea)::placeholder {
   color: light-dark(#73757d, var(--muted));
   opacity: 1;
@@ -250,12 +258,54 @@
   gap: 5px 8px;
 }
 .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
-  /* Нижний отступ остаётся за пределами прокручиваемой области. */
+  /* Пока меню открыто, новые плашки не должны сдвигать его из-под пальца. */
+  height: 79px;
   padding-bottom: 0;
   border-bottom: 10px solid transparent;
   overflow: auto;
+  align-content: safe center;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
-  align-content: flex-start;
+}
+.labels-group:has(.tag-picker[aria-expanded='true']) .labels-input input:placeholder-shown {
+  flex-basis: 100%;
+}
+.tag-list:empty {
+  display: none;
+}
+.task-sheet .sheet-inner .sheet-body:has(.tag-list .popup) {
+  /* У списка собственные отступы для фокуса. Второй отступ у формы сдвинет поле на низком экране. */
+  scroll-padding-block: 0;
+}
+.labels-group .tag-list .popup {
+  position: relative;
+  z-index: auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  max-height: clamp(56px, 100dvh - 334px, 176px);
+  box-shadow: none;
+  border-radius: 0 0 var(--field-radius) var(--field-radius);
+  background: transparent;
+}
+@media (max-width: 600px) {
+  .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
+    height: 87px;
+  }
+  .labels-group .tag-list .popup {
+    max-height: clamp(60px, 100dvh - 306px, 148px);
+  }
+  .labels-group .tag-list .option {
+    min-height: 44px;
+  }
+}
+@media (max-height: 430px) {
+  .labels-group:has(.tag-picker[aria-expanded='true']) .labels-input {
+    height: 46px;
+  }
+  .labels-group .tag-list .popup {
+    max-height: clamp(56px, 100dvh - 294px, 96px);
+  }
 }
 .labels-input > button.label {
   display: inline-flex;

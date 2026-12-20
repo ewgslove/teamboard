@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react'
@@ -38,6 +39,7 @@ interface MenuProps {
   disabled?: boolean
   align?: 'start' | 'end'
   expandedWidth?: number
+  inlineContainer?: RefObject<HTMLDivElement | null>
 }
 
 // Начало и конец длинного списка могут состоять из строк разной высоты.
@@ -72,11 +74,11 @@ export function Menu({
   disabled,
   align = 'end',
   expandedWidth,
+  inlineContainer,
 }: MenuProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const select = value !== undefined
-  const tags = className === 'tag-picker'
   const boards = className === 'board-picker'
   const [byKeyboard, setByKeyboard] = useState(false)
   const selected = options.find((o) => o.id === value)
@@ -105,9 +107,9 @@ export function Menu({
     return button && dock ? button.getBoundingClientRect().top - dock.getBoundingClientRect().top + 8 : 6
   }
   const { refs, floatingStyles, isPositioned } = useFloating({
-    open,
+    open: open && !inlineContainer,
     strategy: 'fixed',
-    placement: tags ? 'top-end' : align === 'end' ? 'bottom-end' : 'bottom-start',
+    placement: align === 'end' ? 'bottom-end' : 'bottom-start',
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(gap),
@@ -117,17 +119,8 @@ export function Menu({
         ...bounds(),
         apply: ({ elements, availableHeight }) => {
           const popup = elements.floating
-          let height = Math.max(0, availableHeight)
+          const height = Math.max(0, availableHeight)
           if (boards) return fitBoardMenu(popup, height)
-          if (tags && popup.scrollHeight > height) {
-            // При открытии длинного списка не оставляем половину метки у нижнего края.
-            const inset = parseFloat(getComputedStyle(popup).paddingBottom)
-            const ends = Array.from(
-              popup.querySelectorAll('button'),
-              (row) => row.offsetTop + row.offsetHeight + inset
-            )
-            height = ends.filter((end) => end <= height).at(-1) ?? height
-          }
           popup.style.maxHeight = height + 'px'
         },
       })),
@@ -136,11 +129,11 @@ export function Menu({
   function close(restore = true) {
     setOpen(false)
     if (restore) trigger.current?.focus({ preventScroll: true })
-    if (tags && restore) {
+    if (inlineContainer && restore) {
       // После выбора на низком экране показываем и кнопку, и новые метки.
       // При клике в другое поле его собственная прокрутка имеет приоритет.
       requestAnimationFrame(() => {
-        const group = trigger.current?.closest('.labels-group')
+        const group = inlineContainer.current?.closest('.group')
         const body = group?.closest('.sheet-body')
         if (!group || !body || document.activeElement !== trigger.current) return
         const rect = group.getBoundingClientRect()
@@ -157,7 +150,15 @@ export function Menu({
     if (boards && (index === 0 || index === options.length - 1))
       list.current?.toggleAttribute('data-end', index !== 0)
     row.focus({ preventScroll: true })
-    row.scrollIntoView({ block: 'nearest' })
+    if (inlineContainer && list.current) {
+      // Клавиши в раскрытом списке прокручивают только его, не всю форму.
+      const popup = list.current
+      const inset = parseFloat(getComputedStyle(popup).paddingTop)
+      const top = row.offsetTop - inset
+      const bottom = row.offsetTop + row.offsetHeight + inset
+      if (top < popup.scrollTop) popup.scrollTop = top
+      else if (bottom > popup.scrollTop + popup.clientHeight) popup.scrollTop = bottom - popup.clientHeight
+    } else row.scrollIntoView({ block: 'nearest' })
   }
   const enabled = options.map((opt, i) => (opt.disabled ? -1 : i)).filter((i) => i >= 0)
   function show(last = false) {
@@ -181,26 +182,34 @@ export function Menu({
     if (disabled || !enabled.length) setOpen(false)
   }, [disabled, enabled.length])
   useLayoutEffect(() => {
-    if (!tags || !open) return
-    // Новая строка меток меняет высоту формы и сдвигает меню из-под пальца.
-    // Пока список открыт, прокручиваются только сами метки.
-    const field = trigger.current?.closest('.labels-group')?.querySelector<HTMLElement>('.labels-input')
-    if (!field) return
-    field.style.height = field.getBoundingClientRect().height + 'px'
-    return () => {
-      field.style.height = ''
+    if (!open || !inlineContainer) return
+    // Встроенное меню остаётся между полем и следующим блоком формы.
+    // Прокручиваем только недостающую часть, не меняя положение всего диалога.
+    const group = inlineContainer.current?.closest('.group')
+    const body = group?.closest('.sheet-body')
+    if (!group || !body) return
+    const reveal = () => {
+      const bounds = body.getBoundingClientRect()
+      const rect = group.getBoundingClientRect()
+      const gap = Math.min(16, Math.max(0, bounds.height - rect.height))
+      if (rect.bottom > bounds.bottom - gap) body.scrollTop += rect.bottom - bounds.bottom + gap
+      else if (rect.top < bounds.top) body.scrollTop += rect.top - bounds.top
     }
-  }, [open, tags])
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [open, inlineContainer])
   useEffect(() => {
     if (!open) return
-    if (isPositioned) focus(active.current)
+    if (inlineContainer || isPositioned) focus(active.current)
     let pressing = false
     const outside = (e: Event) => {
       // WebKit при повторном клике сначала переводит фокус с пункта на сам диалог.
       if (e.type === 'focusin' && e.target === trigger.current?.closest('dialog')) return
       // После выбора меток форма может стать выше. Даём нажатой кнопке
       // получить click до того, как она сдвинется при закрытии списка.
-      if (tags && (e.type === 'mousedown' || e.type === 'mouseup')) {
+      if (inlineContainer && (e.type === 'mousedown' || e.type === 'mouseup')) {
         pressing = e.type === 'mousedown'
         return
       }
@@ -219,14 +228,14 @@ export function Menu({
       }
     }
     // После касания Firefox может прислать только событие мыши.
-    const events = tags
+    const events = inlineContainer
       ? ['mousedown', 'mouseup', 'click', 'focusin']
       : ['pointerdown', 'mousedown', 'focusin']
     for (const event of events) document.addEventListener(event, outside, true)
     return () => {
       for (const event of events) document.removeEventListener(event, outside, true)
     }
-  }, [open, isPositioned, tags])
+  }, [open, isPositioned, inlineContainer])
 
   function navigate(e: KeyboardEvent) {
     if (e.key === 'Tab') {
@@ -262,7 +271,7 @@ export function Menu({
       <button
         ref={(node) => {
           trigger.current = node
-          refs.setReference(node)
+          if (!inlineContainer) refs.setReference(node)
         }}
         type="button"
         className={className || 'choice'}
@@ -310,7 +319,7 @@ export function Menu({
           <div
             ref={(node) => {
               list.current = node
-              refs.setFloating(node)
+              if (!inlineContainer) refs.setFloating(node)
             }}
             id={id}
             role={select ? 'listbox' : 'menu'}
@@ -323,11 +332,15 @@ export function Menu({
             data-keyboard={(boards && byKeyboard) || undefined}
             onPointerMove={boards && byKeyboard ? () => setByKeyboard(false) : undefined}
             className={boards ? 'popup board-menu' : 'popup'}
-            style={{
-              ...floatingStyles,
-              visibility: isPositioned ? 'visible' : 'hidden',
-              width: expandedWidth,
-            }}
+            style={
+              inlineContainer
+                ? undefined
+                : {
+                    ...floatingStyles,
+                    visibility: isPositioned ? 'visible' : 'hidden',
+                    width: expandedWidth,
+                  }
+            }
           >
             {options.map((option, i) => (
               <button
@@ -343,7 +356,7 @@ export function Menu({
                 onFocus={() => (active.current = i)}
                 disabled={option.disabled}
                 onClick={(event) => {
-                  if (tags) event.currentTarget.focus({ preventScroll: true })
+                  if (multi) event.currentTarget.focus({ preventScroll: true })
                   else close()
                   onPick(option.id)
                 }}
@@ -375,7 +388,7 @@ export function Menu({
               </button>
             ))}
           </div>,
-          trigger.current?.closest('dialog') || document.body
+          inlineContainer?.current || trigger.current?.closest('dialog') || document.body
         )}
     </>
   )

@@ -65,7 +65,7 @@ for (const width of [1440, 390, 320])
       await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
       await expect(button(page, 'Исполнители')).toContainText('Пэм')
       await expect(button(page, 'Исполнители')).toHaveAccessibleDescription('Пэм Бисли')
-      await button(page, 'Исполнители').click()
+      await expect(button(page, 'Исполнители')).toHaveAttribute('aria-expanded', 'true')
       await expect(page.getByRole('menuitemcheckbox', { name: /Пэм/ })).toHaveAttribute(
         'aria-checked',
         'true'

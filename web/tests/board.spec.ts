@@ -82,7 +82,7 @@ test('Защита. Два пользователя, две копии Web, пе
   expect(await download.body()).toEqual(body)
   await button(page, 'Исполнители').click()
   await page.getByRole('menuitemcheckbox', { name: /Майкл/ }).click()
-  await button(page, 'Исполнители').click()
+  await expect(page.getByRole('menuitemcheckbox', { name: /Майкл/ })).not.toBeChecked()
   await capture(page, 'assignees')
   await page.getByRole('menuitemcheckbox', { name: /Пэм/ }).click()
   await button(page, 'Сохранить').click()
