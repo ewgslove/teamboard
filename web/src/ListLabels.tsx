@@ -50,6 +50,19 @@ export function ListLabels({ card }: { card: Card }) {
     return () => observer.disconnect()
   }, [labels, extraFiles])
 
+  useLayoutEffect(() => {
+    if (!expanded) return
+    const item = summary.current?.closest('.list-item')
+    const list = item?.closest('.lanes')
+    if (!item || !list) return
+    // Не прячем новые метки за нижней панелью. У очень длинной задачи
+    // оставляем видимым начало строки вместе с кнопкой сворачивания.
+    const row = item.getBoundingClientRect()
+    const area = list.getBoundingClientRect()
+    const hidden = row.bottom - area.bottom + parseFloat(getComputedStyle(list).scrollPaddingBottom)
+    if (hidden > 0) list.scrollTop += Math.min(hidden, Math.max(0, row.top - area.top))
+  }, [expanded])
+
   if (!labels.length && !extraFiles) return null
   return (
     <>

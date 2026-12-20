@@ -19,6 +19,7 @@ async function openList(page: Page, readOnly = false) {
       attachments: [],
       version: 1,
     })
+    boards[0].columns.at(-1)!.cards.push({ ...task('last', 6), labels: [...tags, 'Ещё 1', 'Ещё 2'] })
     boards[0].columns[0].cards = [
       task('two', 2),
       task('six', 6),
@@ -103,6 +104,23 @@ test.describe('Метки на телефоне', () => {
   test.use({ hasTouch: true })
 
   for (const width of [320, 390]) {
+    test('Метки последней задачи остаются над панелью · ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+      await openList(page)
+      await page.locator('.lanes').evaluate((list) => { list.scrollTop = list.scrollHeight })
+      const last = row(page, 'last')
+      const more = last.locator('.more-labels')
+      await more.tap()
+      await expect(more).toBeInViewport({ ratio: 1 })
+      const extra = last.locator('.extra-labels')
+      await expect(extra).toBeVisible()
+      const rect = (await extra.boundingBox())!
+      const dock = (await page.locator('.dock-controls').boundingBox())!
+      expect(rect.y + rect.height).toBeLessThanOrEqual(dock.y)
+      await more.tap()
+      await expect(extra).toBeHidden()
+    })
+
     test('Длинные метки, файлы и срок · ' + width, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' })
