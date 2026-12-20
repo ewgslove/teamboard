@@ -602,7 +602,7 @@ span.lane-placeholder {
     height: 36px;
   }
 }
-@container lane (width < 232px) {
+@container lane (width < 238px) {
   .lane-title {
     gap: 4px;
     padding-inline: 11px 6px;
@@ -621,6 +621,8 @@ span.lane-placeholder {
     padding-inline: 3px;
     min-width: 18px;
   }
+}
+@container lane (width < 232px) {
   .task {
     padding-inline: 12px;
   }
@@ -631,7 +633,11 @@ span.lane-placeholder {
     gap: 3px;
   }
 }
-@container lane (width < 216px) {
+@container lane (width < 220px) {
+  .lane-title {
+    gap: 3px;
+    padding-inline: 8px 4px;
+  }
   .lane-title .tool {
     width: 24px;
   }
@@ -923,15 +929,18 @@ span.lane-placeholder {
   bottom: 12px;
   z-index: 2;
 }
-@media (min-width: 980px) {
+@media (min-width: 741px) {
+  .lanes {
+    --lane-min: 200px;
+  }
   .lanes:not(.as-list) {
     margin-inline: var(--pad);
     padding-inline: 0;
     scroll-padding-inline: 0;
   }
   .lanes:not(.as-list) .lane {
-    min-width: 200px;
-    flex: 0 0 var(--lane-width, 200px);
+    min-width: var(--lane-min);
+    flex: 0 0 var(--lane-width, var(--lane-min));
   }
   .lanes:not(.as-list)[data-overflow] .lane[data-current] .count {
     color: var(--action);
@@ -939,31 +948,31 @@ span.lane-placeholder {
   }
 }
 @media (min-width: 741px) and (max-width: 979px) {
-  .lane {
-    min-width: 0;
-    flex: 0 0 calc(50% - var(--gutter) / 2);
-    max-width: none;
-  }
-  .lane-title .tool {
-    width: 40px;
-    height: 40px;
+  .lanes {
+    --lane-min: 216px;
   }
 }
-@media (max-width: 979px) {
-  .lanes {
-    scroll-snap-type: x mandatory;
+@container board (width < 640px) {
+  .as-list .lane {
+    --list-pad: 14px;
   }
-  .lane {
-    scroll-snap-align: start;
+  .list-item {
+    --timing-width: 150px;
+    grid-template-columns: minmax(0, 1fr) 108px calc(var(--timing-width) + var(--list-pad));
+  }
+  .as-list .task-copy {
+    padding-inline-end: 12px;
   }
 }
 @media (max-width: 740px) {
   .lanes {
+    scroll-snap-type: x mandatory;
     padding: 0 0 var(--dock);
     scroll-padding: 0;
     scrollbar-width: none;
   }
   .lane {
+    scroll-snap-align: start;
     min-width: 0;
     flex: 0 0 100%;
     max-width: none;

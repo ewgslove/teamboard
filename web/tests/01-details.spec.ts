@@ -219,7 +219,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await capture(page, 'landscape-nav-' + width + '-' + scheme)
       await button(page, 'Защита проекта').tap()
       await expect(page.locator('h1')).toHaveText('Защита проекта')
-      await button(page, 'Открыть меню').tap()
+      if (width < 741) await button(page, 'Открыть меню').tap()
+      else await expect(button(page, 'Скрыть меню')).toHaveAttribute('aria-expanded', 'true')
       await button(page, 'Первая версия').tap()
       await expect(page.locator('h1')).toHaveText('Первая версия')
     }

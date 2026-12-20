@@ -50,6 +50,7 @@ test.describe('Сенсорный экран', () => {
         [1440, 900],
         [390, 844],
         [320, 710],
+        [740, 390],
         [844, 390],
       ]) {
         await page.setViewportSize({ width, height })
@@ -64,7 +65,10 @@ test.describe('Сенсорный экран', () => {
         await list.press('Home')
         await expect(board).toBeFocused()
         await aligned(group, 0)
-        if (width >= 980) continue
+        if (width >= 741) {
+          await expect(tabs).toHaveCount(0)
+          continue
+        }
         const choices = tabs.getByRole('button')
         await choices.first().tap()
         await aligned(tabs, 0)

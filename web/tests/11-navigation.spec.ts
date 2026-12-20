@@ -28,6 +28,9 @@ async function toggleTwice(page: Page, interrupt = false) {
 
     function measure() {
       const board = document.querySelector('.board-main')!.getBoundingClientRect()
+      const view = document.querySelector('.view-switch')!.getBoundingClientRect()
+      const actions = document.querySelector('.team-actions')!.getBoundingClientRect()
+      const toolsStart = document.querySelector('.background-tool')!.getBoundingClientRect()
       const keys = getComputedStyle(panel.querySelector('kbd')!)
       const tools = document.querySelectorAll(
         '.board-head[data-inline] :is(.view-switch, .tool-group > button, .team-actions > button, .create)'
@@ -35,6 +38,10 @@ async function toggleTwice(page: Page, interrupt = false) {
       const boxes = Array.from(tools, (tool) => tool.getBoundingClientRect())
       return {
         x: board.left,
+        viewY: view.top,
+        viewX: view.left - board.left,
+        actionsX: actions.left,
+        toolsX: toolsStart.left,
         seam: board.left - panel.getBoundingClientRect().right,
         y: document.querySelector('.lanes')!.getBoundingClientRect().top,
         shortcut: keys.display === 'none' ? 0 : Number(keys.opacity),
@@ -75,6 +82,7 @@ for (const count of [4, 6]) {
     const { start, close, open, sliding } = await toggleTwice(page)
     for (const sample of [start, ...close.samples, close.end, ...open.samples, open.end]) {
       expect(sample.y).toBe(start.y)
+      expect(sample.viewY).toBe(start.viewY)
       expect(sample.seam).toBe(0)
       expect(sample.gaps).toHaveLength(count === 4 ? 6 : 0)
       // Firefox возвращает дробные координаты, например 9,99997 вместо 10.
@@ -90,8 +98,30 @@ for (const count of [4, 6]) {
     expect(open.end.shortcut).toBe(1)
     expect(open.end).toEqual(start)
     expect(sliding).toBe(false)
+    const views = page.locator('.view-switch')
+    const before = await views.boundingBox()
+    await views.getByRole('button', { name: 'Список' }).click()
+    expect(await views.boundingBox()).toEqual(before)
   })
 }
+
+test('На планшете переключатель движется вместе с доской, кнопки справа неподвижны', async ({ page }) => {
+  await page.setViewportSize({ width: 830, height: 1074 })
+  await openBoard(page)
+  const { start, close, open } = await toggleTwice(page)
+  expect(close.end.x).toBeGreaterThan(start.x)
+  expect(close.samples[2].x).toBeGreaterThan(start.x)
+  expect(close.samples[2].x).toBeLessThan(close.end.x)
+  for (const sample of [...close.samples, close.end, ...open.samples, open.end]) {
+    expect(sample.seam).toBeCloseTo(0, 3)
+    expect(sample.viewX).toBeCloseTo(start.viewX, 3)
+    expect(sample.viewY).toBe(start.viewY)
+    expect(sample.actionsX).toBeCloseTo(start.actionsX, 3)
+    expect(sample.toolsX).toBeCloseTo(start.toolsX, 3)
+    expect(sample.y).toBe(start.y)
+  }
+  expect(open.end).toEqual(start)
+})
 
 test('Повторное нажатие разворачивает панель из текущего положения', async ({ page }) => {
   await openBoard(page)

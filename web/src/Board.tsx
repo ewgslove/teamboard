@@ -79,9 +79,8 @@ export function BoardScreen({
   focusCard,
 }: BoardProps) {
   const roomy = useMedia('(min-width:1340px)')
-  const roomyWithRail = useMedia('(min-width:1170px)')
   const mobile = useMedia('(max-width:740px)')
-  const { wide, drawer, rail, toggleMenu, dismiss } = useNavigation(mobile)
+  const { drawer, rail, toggleMenu, dismiss } = useNavigation(mobile)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -246,7 +245,9 @@ export function BoardScreen({
       onClick={() => showTask(activeColumn)}
     >
       <Icon name="plus" size={19} />
-      <span>Новая задача</span>
+      <span className="create-caption">
+        <span>Новая </span>задача
+      </span>
     </button>
   )
   const filterControl = (
@@ -272,15 +273,14 @@ export function BoardScreen({
       <Icon name="colors" />
     </Menu>
   )
-  // На узком экране статусы выбирают во вкладках. На компьютере нужен
-  // дополнительный переход, только когда все колонки не помещаются.
-  const overflow = (board?.columns.length || 0) > Math.max(4, capacity)
-  const oneLine =
-    (roomy || (!wide && roomyWithRail)) &&
-    (list || (board?.columns.length || 0) <= Math.max(4, fullCapacity)) &&
-    (board?.name.length || 0) <= 25
+  // Вид панели и переключение между доской и списком не меняют ряд кнопок.
+  // Оставляем место под переход к колонкам, если он нужен при полной панели.
+  const columnCount = board?.columns.length || 0
+  const overflow = columnCount > capacity
+  const needsJump = columnCount > fullCapacity
+  const oneLine = roomy && !needsJump && (board?.name.length || 0) <= 25
   const toolbar = board && activeColumn && !mobile && (
-    <div className="board-tools">
+    <div className="board-tools" data-needs-jump={needsJump || undefined}>
       <div className="tool-group">
         {layout}
         {!noMatches && !list && overflow && <ColumnJump {...{ board, active, jump }} />}
@@ -296,7 +296,7 @@ export function BoardScreen({
             onClick={() => open({ kind: 'createColumn', board, created: select })}
           >
             <Icon name="plus" size={18} />
-            Колонка
+            <span>Колонка</span>
           </button>
         )}
       </div>
@@ -487,7 +487,7 @@ export function BoardScreen({
             </p>
           </section>
         )}
-        {board && !noMatches && !list && board.columns.length > 1 && (
+        {mobile && board && !noMatches && !list && board.columns.length > 1 && (
           <ColumnTabs
             {...{ board, active, move }}
             jump={(index) => jump(index, true)}

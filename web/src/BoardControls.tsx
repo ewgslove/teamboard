@@ -109,11 +109,15 @@ export function ColumnJump({
     >
       {count !== undefined && <ColumnMark settings={columnSettings(column)} size={16} />}
       <span className="full-count">
-        {count === undefined
-          ? 'Все колонки · ' + board.columns.length
-          : total
-            ? count + ' из ' + total
-            : taskCount(count)}
+        {count === undefined ? (
+          <>
+            <span>Все </span>колонки<span> · {board.columns.length}</span>
+          </>
+        ) : total ? (
+          count + ' из ' + total
+        ) : (
+          taskCount(count)
+        )}
       </span>
       <Icon name="down" size={14} />
     </Menu>

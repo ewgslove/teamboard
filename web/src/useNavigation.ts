@@ -11,14 +11,14 @@ function positions(panel: HTMLElement) {
   return Array.from(anchors, (node) => ({ node, rect: node.getBoundingClientRect() }))
 }
 
-// На компьютере панель освобождает место для колонок. На узком экране
-// она выезжает поверх доски и не меняет ни её размеров, ни прокрутки.
+// Только на телефоне панель выезжает поверх доски. На остальных экранах
+// раздвигаем колонки. До первого выбора на небольшом экране показываем значки.
 export function useNavigation(mobile: boolean) {
-  const wide = useMedia('(min-width:1240px)')
+  const narrow = useMedia('(max-width:1239px)')
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
   const [drawer, setDrawer] = useState(false)
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('teamboard.collapsed') === 'yes')
-  const rail = !drawer && !mobile && (!wide || collapsed)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('teamboard.collapsed'))
+  const rail = !mobile && (collapsed === null ? narrow : collapsed === 'yes')
   const width = useRef<number | null>(null)
   const before = useRef<ReturnType<typeof positions>>([])
   const returnFocus = useRef(false)
@@ -27,7 +27,7 @@ export function useNavigation(mobile: boolean) {
   useLayoutEffect(() => {
     const start = width.current
     width.current = null
-    if (!wide || reduce || start === null) return
+    if (mobile || reduce || start === null) return
     const panel = document.getElementById('navigation')!
     const finish = panel.getBoundingClientRect().width
     if (Math.abs(finish - start) < 1) return
@@ -51,16 +51,17 @@ export function useNavigation(mobile: boolean) {
       icons.forEach((icon) => icon.cancel())
       delete panel.dataset.slide
     }
-  }, [wide, collapsed, reduce])
+  }, [mobile, rail, reduce])
 
   function toggleMenu() {
     const panel = document.getElementById('navigation')!
-    if (wide) {
+    if (!mobile) {
       // Повторное нажатие начинает обратный ход с видимого положения.
       width.current = panel.getBoundingClientRect().width
       before.current = reduce ? [] : positions(panel)
-      localStorage.setItem('teamboard.collapsed', collapsed ? 'no' : 'yes')
-      setCollapsed(!collapsed)
+      const next = rail ? 'no' : 'yes'
+      localStorage.setItem('teamboard.collapsed', next)
+      setCollapsed(next)
       return
     }
     const finish = () => {
@@ -92,12 +93,12 @@ export function useNavigation(mobile: boolean) {
         .querySelector<HTMLElement>(!drawer && mobile ? '.expand' : '.panel-toggle')
         ?.focus({ preventScroll: true })
     }
-    if (!drawer || wide) {
+    if (!drawer || !mobile) {
       leaving.current?.cancel()
       leaving.current = null
       if (drawer) setDrawer(false)
     }
-  }, [drawer, wide, mobile])
+  }, [drawer, mobile])
 
   useEffect(() => {
     if (!drawer) return
@@ -106,7 +107,7 @@ export function useNavigation(mobile: boolean) {
     }
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
-  }, [drawer, wide, mobile, reduce])
+  }, [drawer, mobile, reduce])
 
-  return { wide, drawer, rail, toggleMenu, dismiss: () => setDrawer(false) }
+  return { drawer, rail, toggleMenu, dismiss: () => setDrawer(false) }
 }

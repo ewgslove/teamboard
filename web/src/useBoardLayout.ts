@@ -101,6 +101,38 @@ export function useColumnScroll(board: Board | undefined, list: boolean, rail: b
     lanes.current?.scrollTo(0, 0)
   }, [boardId])
 
+  // Высота панели действий одинакова в обоих видах. Считаем, сколько
+  // колонок поместится при открытой панели и при текущей ширине панели.
+  useLayoutEffect(() => {
+    const track = lanes.current
+    if (!track || !count) return
+    function fitColumns(node: HTMLElement) {
+      if (matchMedia('(max-width:740px)').matches) return
+      const style = getComputedStyle(node)
+      const px = (name: string) => parseFloat(style.getPropertyValue(name))
+      const gap = px('--gutter')
+      const space = document.documentElement.clientWidth - px('--frame') - 2 * px('--pad')
+      const stepMin = px('--lane-min') + gap
+      const fit = (width: number) => Math.max(1, Math.floor((width + gap) / stepMin))
+      setFullCapacity(fit(space - px('--side')))
+      const target = space - px(rail ? '--rail' : '--side')
+      const slots = fit(target)
+      setCapacity(slots)
+      if (list) return
+      // Округляем общие границы, а не каждую ширину отдельно. Любые N колонок
+      // вместе с зазорами заполняют ленту ровно, включая последний экран.
+      const step = (target + gap) / Math.min(slots, count)
+      node.querySelectorAll<HTMLElement>(':scope > .lane').forEach((lane, i) => {
+        const size = Math.round((i + 1) * step) - Math.round(i * step) - gap
+        lane.style.setProperty('--lane-width', size + 'px')
+      })
+    }
+    fitColumns(track)
+    const resize = new ResizeObserver(() => fitColumns(track))
+    resize.observe(document.documentElement)
+    return () => resize.disconnect()
+  }, [boardId, order, list, rail])
+
   useLayoutEffect(() => {
     const track = lanes.current
     if (!track || !count) return
@@ -128,32 +160,6 @@ export function useColumnScroll(board: Board | undefined, list: boolean, rail: b
     }
     let touching = false
     const navigation = document.getElementById('navigation')
-    // На компьютере лента уже без внешних полей. Оставляем минимум
-    // 200 px на колонку. Между N колонками ровно N − 1 зазоров.
-    function fitColumns(node: HTMLElement) {
-      if (!node.clientWidth) return
-      const gap = parseFloat(getComputedStyle(node).columnGap) || 0
-      const fit = (width: number) => Math.max(1, Math.floor((width + gap) / (200 + gap)))
-      // Во время анимации вычисляем конечную раскладку сразу. Перемещаются
-      // границы, а панель действий не прыгает между одним и двумя рядами.
-      const desktop = navigation && matchMedia('(min-width:1240px)').matches
-      const sizes = getComputedStyle(node)
-      const space = desktop
-        ? Math.round(node.getBoundingClientRect().width + navigation.getBoundingClientRect().width)
-        : node.clientWidth
-      const full = desktop ? space - parseFloat(sizes.getPropertyValue('--side')) : space
-      const target = desktop && rail ? space - parseFloat(sizes.getPropertyValue('--rail')) : full
-      const slots = fit(target)
-      setFullCapacity(fit(full))
-      // Округляем общие границы, а не каждую ширину отдельно. Любые N колонок
-      // вместе с зазорами заполняют ленту ровно, включая последний экран.
-      const step = (target + gap) / Math.min(slots, count)
-      node.querySelectorAll<HTMLElement>(':scope > .lane').forEach((lane, i) => {
-        const size = Math.round((i + 1) * step) - Math.round(i * step) - gap
-        lane.style.setProperty('--lane-width', size + 'px')
-      })
-      setCapacity(slots)
-    }
     let width = 0
     let viewport = innerWidth
     // При повороте телефона меняются и ширина, и число видимых колонок.
@@ -163,7 +169,6 @@ export function useColumnScroll(board: Board | undefined, list: boolean, rail: b
       width = track.clientWidth
       viewport = innerWidth
       glideTo.current = null
-      fitColumns(track)
       window.clearTimeout(snapTimer.current)
       const current = track.querySelector<HTMLElement>('[data-current]')
       if (width && current) {

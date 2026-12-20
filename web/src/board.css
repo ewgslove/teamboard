@@ -51,6 +51,16 @@
 .board-main::before {
   background: var(--photo) center var(--horizon) / cover;
 }
+@media (min-width: 741px) {
+  .board-main {
+    container: board / inline-size;
+  }
+  /* Градиент полностью закрывает фото с 93%. Отсекаем его невидимую
+     часть, чтобы на сглаженном краю снизу не оставалась цветная кайма. */
+  .board-main::before {
+    clip-path: inset(0 0 7%);
+  }
+}
 /* Рисуем полосы прокрутки и заголовки отдельными слоями, без мерцания текста при переносе. */
 .sidebar,
 .lanes,
@@ -266,6 +276,10 @@ h1 {
 .board-tools .glass:hover {
   background: var(--surface);
 }
+.board-tools .glass:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
 .tool.glass.background-tool {
   width: 36px;
   height: 36px;
@@ -474,22 +488,13 @@ h1 {
     --pad: 32px;
   }
 }
-@media (min-width: 980px) and (max-width: 1383px) {
+@media (min-width: 741px) and (max-width: 1383px) {
   .board-main {
     --pad: 16px;
     --gutter: 12px;
   }
 }
 @media (max-width: 979px) {
-  .board-tools .column-jump {
-    display: none;
-  }
-  .column-tabs {
-    display: flex;
-  }
-  .board-main {
-    --pad: 18px;
-  }
   .board-head {
     gap: 12px;
     min-height: 78px;
@@ -503,6 +508,54 @@ h1 {
   }
   .board-tools {
     margin-bottom: 12px;
+  }
+}
+@media (min-width: 741px) and (max-width: 979px) {
+  .board-main {
+    --tools-gap: 8px;
+  }
+  .board-tools .view-switch button {
+    padding-inline: 10px;
+  }
+  .board-tools .column-jump .full-count > span {
+    display: none;
+  }
+  .board-tools .column-jump .full-count {
+    text-transform: capitalize;
+  }
+}
+/* Резервируем место для перехода к колонке до раскрытия панели, чтобы
+   подписи кнопок справа не скакали во время движения и смены вида. */
+@media (min-width: 741px) and (max-width: 879px) {
+  .board-tools[data-needs-jump] .filters {
+    width: 36px;
+    padding: 0;
+  }
+  .board-tools[data-needs-jump] .filters span:not(.glyph) {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (max-width: 827px) {
+  .board-head h1 {
+    font-size: 22px;
+  }
+  .board-head .create {
+    padding-inline: 12px;
+  }
+  .create-caption {
+    text-transform: capitalize;
+  }
+  .board-tools:not([data-needs-jump]) :is(.filters, .new-column) {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+  .board-tools[data-needs-jump] .new-column {
+    width: 36px;
+    padding: 0;
+  }
+  .create-caption > span,
+  .board-tools[data-needs-jump] .new-column span:not(.glyph) {
+    display: none;
   }
 }
 
@@ -570,6 +623,7 @@ h1 {
     color: var(--action);
   }
   .column-tabs {
+    display: flex;
     margin-bottom: 14px;
   }
   .dock {
