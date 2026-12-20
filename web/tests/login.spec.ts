@@ -19,7 +19,7 @@ async function localServer() {
 }
 
 // Браузер проходит реальный код Web в режиме live. Внешние стороны заменены тестовым HTTP-сервером.
-test('Вход через оба idp_hint, AUT015 и повторный вход с черновиком и файлом', async ({ page }) => {
+test('Вход через оба idp_hint, AUT-26 и повторный вход с черновиком и файлом', async ({ page }) => {
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL })
   const web = await localServer()
   const core = await localServer()

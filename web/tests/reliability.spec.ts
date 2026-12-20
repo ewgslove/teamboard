@@ -188,7 +188,7 @@ test('Отзыв участия, подтверждение удаления и 
   await owner.close()
 })
 
-test('AUT015. Отправляется тот же код, который проверили до показа прав', async ({ page }) => {
+test('AUT-26. Отправляется тот же код, который проверили до показа прав', async ({ page }) => {
   await connect(page, 'member-1')
   await page.locator('.profile').click()
   await button(page, 'Подключить устройство').click()

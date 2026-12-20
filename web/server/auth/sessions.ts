@@ -139,7 +139,7 @@ export async function createSessions(
       return { userId: row.user_id, accessToken: row.access_token }
     }
 
-    // AUT008. Refresh-токен одноразовый. Пока один экземпляр обновляет его,
+    // AUT-29. Refresh-токен одноразовый. Пока один экземпляр обновляет его,
     // другой ждёт блокировку этой строки и затем читает уже новую пару.
     const db = await pool.connect()
     try {
