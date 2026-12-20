@@ -189,7 +189,7 @@ npm run test:browser
 
 ## Где искать код интерфейса
 
-Компонент `Brand` в `src/visual.tsx` использует [Attach bursts из My Icons — ewgs](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=30-7180). Цвет трёх карточек меняется вместе с темой. Оригинальный вектор лежит в [public/icons/teamboard.svg](public/icons/teamboard.svg), а значок вкладки — в [public/teamboard.png](public/teamboard.png).
+Компонент `Brand` в `src/visual.tsx` использует [Combine из My Icons — ewgs](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=31-4468). Разметка доски образует букву «Т». Оригинальный вектор лежит в [public/icons/teamboard.svg](public/icons/teamboard.svg), а значок вкладки — в [public/teamboard.png](public/teamboard.png).
 
 - [App](src/App.tsx) выбирает проект и доску, [BoardScreen](src/Board.tsx) собирает экран. [Sidebar](src/Sidebar.tsx) показывает навигацию. [Menu](src/Menu.tsx) размещает список досок под заголовком и обрабатывает команды клавиатуры.
 - [BoardSearch](src/BoardSearch.tsx) выводит результаты, [findTasks](src/search.ts) ищет совпадения, [matches](src/boardModel.ts) применяет фильтр. За содержимое плитки и строки списка отвечает [CardFace](src/CardFace.tsx).

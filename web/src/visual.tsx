@@ -75,7 +75,7 @@ export function Tool({
   )
 }
 
-export function Brand({ size = 38 }: { size?: number }) {
+export function Brand({ size = 26 }: { size?: number }) {
   return (
     <span className="brand">
       <span className="brand-mark">
