@@ -123,8 +123,8 @@ npm start
 
 ```text
 React → /api/changes → Web → Core.change → подтверждённая доска
-                                ├─ demo   → PostgreSQL с данными досок
-                                └─ live   → HTTP API ядра
+                                ├─ Встроенное ядро → PostgreSQL с данными досок
+                                └─ Внешнее ядро    → HTTP API
 Другая сессия → /api/workspace → Web → Core.read
 ```
 
