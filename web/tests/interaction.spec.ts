@@ -93,7 +93,7 @@ for (const theme of ['light', 'dark'] as const) {
       height: 84,
     })
     await button(page, 'Выйти').click()
-    await expect(page.getByRole('heading', { name: 'Войти в Teamboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Выберите профиль' })).toBeVisible()
     await shot('login')
   })
 }

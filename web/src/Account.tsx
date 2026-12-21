@@ -152,10 +152,10 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
   return (
     <main className="screen">
       <section className={session.mode === 'demo' ? 'demo-login' : undefined}>
-        <Brand size={session.mode === 'demo' ? 44 : 64} />
+        <Brand size={session.mode === 'demo' ? 38 : 44} />
         {session.mode === 'demo' ? (
           <>
-            <h1>{invited ? 'Приглашение в проект' : creating ? 'Новый профиль' : 'Войти в Teamboard'}</h1>
+            <h1>{invited ? 'Приглашение в проект' : creating ? 'Новый профиль' : 'Выберите профиль'}</h1>
             {creating ? (
               <>
                 {invited && <p className="subtle">Укажите имя, чтобы посмотреть приглашение.</p>}
@@ -171,7 +171,7 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
               </>
             ) : (
               <>
-                <p className="subtle">Выберите, от чьего имени войти.</p>
+                {invited && <p className="subtle">Выберите, от чьего имени войти.</p>}
                 <DemoUsers session={session} select={(id) => void connect(id)} busy={loading} />
               </>
             )}

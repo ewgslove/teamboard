@@ -32,9 +32,9 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
     .toBe(true)
   for (const dark of [false, true]) {
     if (dark) await button(page, 'Тёмная тема').click()
-    const brand = page.getByRole('img', { name: 'Teamboard', exact: true })
+    const brand = page.locator('.brand')
     await expect(brand).toBeVisible()
-    await expect(brand).toHaveText('')
+    await expect(brand).toHaveText('Teamboard')
     await expect(brand.locator('[data-icon="teamboard"]')).toHaveCSS(
       'background-color',
       dark ? 'rgb(255, 255, 255)' : 'rgb(0, 139, 255)'
@@ -126,7 +126,7 @@ test('Нет проектов, подтверждение устройства, 
   const old = await page.context().cookies()
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
   await button(page, 'Выйти').click()
-  await expect(page.getByRole('heading', { name: 'Войти в Teamboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Выберите профиль' })).toBeVisible()
   await capture(page, 'login-demo')
   const res = await page.request.get(secondary + '/api/workspace', {
     headers: { cookie: old.map((c) => c.name + '=' + c.value).join('; ') },

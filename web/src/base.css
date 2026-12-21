@@ -282,6 +282,12 @@ button[data-dismiss]:focus-visible {
   border-radius: 50%;
 }
 .brand {
+  font-size: 21px;
+  font-weight: 675;
+  letter-spacing: -0.04em;
+  gap: 6px;
+}
+.brand .glyph {
   color: light-dark(var(--accent), #fff);
 }
 .avatar {

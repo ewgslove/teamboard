@@ -328,6 +328,8 @@ textarea.field {
   opacity: 1;
 }
 .screen .brand {
+  font-size: 26px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 .screen .primary,
@@ -351,7 +353,8 @@ textarea.field {
   padding: 24px var(--inset) var(--inset);
 }
 .demo-login .brand {
-  margin-bottom: 0;
+  font-size: 24px;
+  margin-bottom: 8px;
 }
 .group.demo-users {
   border-radius: var(--projects-radius);
