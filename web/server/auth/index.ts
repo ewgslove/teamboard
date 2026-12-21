@@ -150,7 +150,7 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
       if (decision) return res.json({ status: 'already_' + decision })
       return res.json({
         status: 'pending',
-        client_name: 'Telegram (демо)',
+        client_name: 'Telegram',
         resource: coreResource,
         scope: 'core:read:write',
       })

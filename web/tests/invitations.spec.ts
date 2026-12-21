@@ -147,7 +147,8 @@ test('Свой профиль, ручное копирование ID и лич�
       Object.defineProperty(navigator, 'clipboard', { value: undefined })
     })
     await person.goto(secondary)
-    await button(person, 'Создать демо-профиль').click()
+    await button(person, 'Создать профиль').click()
+    await expect(person.getByRole('heading', { name: 'Новый профиль' })).toBeVisible()
     const field = person.getByLabel('Ваше имя')
     await field.fill('Александра   Райс')
     await person.route(
@@ -164,6 +165,7 @@ test('Свой профиль, ручное копирование ID и лич�
     await button(person, 'Создать профиль').click()
     await person.locator('.profile').click()
     await expect(person.locator('.profile-intro .avatar')).toHaveText('АР')
+    await expect(person.locator('.profile-intro .subtle')).toHaveText('В этом браузере')
     await button(person, 'Скопировать ID').click()
     const id = await person.locator('.copy-manually input').inputValue()
     expect(id).toBe((await workspace(person)).me.id)

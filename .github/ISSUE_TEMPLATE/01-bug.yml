@@ -49,5 +49,5 @@ body:
     id: environment
     attributes:
       label: Условия проверки
-      description: Если известны, укажите версию, браузер, ОС, режим demo или live и роль.
-      placeholder: "main, Chromium, Windows, demo, участник"
+      description: Если известны, укажите версию, браузер, ОС, режим работы (локальный или с внешним ядром) и роль.
+      placeholder: "main, Chromium, Windows, локальный режим, участник"

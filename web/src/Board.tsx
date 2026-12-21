@@ -57,7 +57,6 @@ interface BoardProps {
   choose: (projectId: string, boardId?: string) => void
   dark: boolean
   toggleTheme: () => void
-  demo: boolean
   save: import('./useTeamboard.ts').Save
   notify: (text: string) => void
   focus?: CardFocus
@@ -72,7 +71,6 @@ export function BoardScreen({
   choose,
   dark,
   toggleTheme,
-  demo,
   save,
   notify,
   focus,
@@ -320,7 +318,6 @@ export function BoardScreen({
           board,
           dark,
           toggleTheme,
-          demo,
           writable,
           filter,
           search,
@@ -352,7 +349,6 @@ export function BoardScreen({
           <div className="board-name">
             <span className="context">
               <span>{board && project ? project.name : 'Teamboard'}</span>
-              {demo && ' · Демо'}
             </span>
             <h1 className="board-heading" aria-label={board?.name}>
               {project && board && project.boards.length > 1 ? (

@@ -25,7 +25,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await connect(page, 'member-1')
     const context = page.locator('.board-name .context')
     const heading = page.locator('.board-heading')
-    await expect(context).toHaveText('Учебная команда · Демо')
+    await expect(context).toHaveText('Команда разработки')
+    await expect(page.locator('.profile small')).toHaveText('Мой аккаунт')
     const top = (await heading.boundingBox())!.y
     for (const name of ['Скрыть меню', 'Открыть меню']) {
       await button(page, name).click()

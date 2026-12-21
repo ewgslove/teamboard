@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { ApiError, type Core, type Person } from '../../shared/model.ts'
-import { people, seedFiles, seedProjects } from '../seed.ts'
+import { initialProjectName, initialStandTitle, people, seedFiles, seedProjects } from '../seed.ts'
 import { resolveLink } from './links.ts'
 import { apply, currentUser, editable, view, type State } from './workspace.ts'
 
@@ -110,14 +110,33 @@ async function profiles(db: Pool | PoolClient, ...ids: string[]) {
   return [...people, ...result.rows]
 }
 
-// Это временная реализация интерфейса ядра для демонстрации на маленьком наборе данных.
+// Меняем только подписи на копии из PostgreSQL, когда запись уже завершена или не нужна.
+// Так старые доски и приглашения показывают те же названия, что и при первом запуске.
+function displaySnapshot(state: State) {
+  const project = state.projects.find((p) => p.id === 'project-1')
+  if (project?.name === 'Учебная команда') {
+    project.name = initialProjectName
+    for (const invite of state.invites) {
+      if (invite.projectId === project.id && invite.projectName === 'Учебная команда') {
+        invite.projectName = initialProjectName
+      }
+    }
+  }
+  const board = project?.boards.find((b) => b.id === 'board-1')
+  for (const column of board?.columns ?? []) {
+    const card = column.cards.find((c) => c.id === 'card-12')
+    if (card?.title === 'Подготовить стенд для демо') card.title = initialStandTitle
+  }
+  return state
+}
+
 // Один снимок с FOR UPDATE упрощает атомарный перенос между колонками. Файлы хранятся отдельно.
 export async function createDemoCore(pool: Pool): Promise<Core> {
   await transaction(pool, setup)
   async function snapshotFor(userId: string) {
     const me = currentUser(userId, await profiles(pool, userId))
     const result = await pool.query<{ document: State }>('SELECT document FROM web_demo_state')
-    return { me, state: result.rows[0].document }
+    return { me, state: displaySnapshot(result.rows[0].document) }
   }
 
   return {
@@ -155,7 +174,7 @@ export async function createDemoCore(pool: Pool): Promise<Core> {
           }
           // Повтор после сетевой ошибки возвращает свежий снимок с текущими правами.
           if (previous.project_id) editable(state, me, previous.project_id, command)
-          return { id: previous.result_id, workspace: view(state, me) }
+          return { id: previous.result_id, workspace: view(displaySnapshot(state), me) }
         }
 
         const uploads = files.map((file) => ({
@@ -179,7 +198,7 @@ export async function createDemoCore(pool: Pool): Promise<Core> {
                         VALUES ($1, $2, $3, $4, $5)`,
           [me.id, requestId, fingerprint, result.projectId, result.id]
         )
-        return { id: result.id, workspace: view(state, me) }
+        return { id: result.id, workspace: view(displaySnapshot(state), me) }
       })
     },
 

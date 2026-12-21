@@ -28,7 +28,7 @@ export const seedFiles: Record<string, { name: string; base64: string }> = {
   },
 }
 
-// Даты рассчитываются один раз, когда создаётся демонстрационная команда.
+// Даты рассчитываются один раз при создании команды.
 function card(
   id: number,
   title: string,
@@ -54,11 +54,14 @@ function card(
   }
 }
 
+export const initialProjectName = 'Команда разработки'
+export const initialStandTitle = 'Подготовить стенд для показа'
+
 export function seedProjects(): Project[] {
   return [
     {
       id: 'project-1',
-      name: 'Учебная команда',
+      name: initialProjectName,
       members: people
         .slice(0, 4)
         .map((person, i) => ({ ...person, role: i === 0 ? 'owner' : i === 3 ? 'viewer' : 'editor' })),
@@ -133,7 +136,7 @@ export function seedProjects(): Project[] {
               settings: { icon: 'done', color: 'green', status: 'done' },
               cards: [
                 card(11, 'Создать репозиторий команды', ['Ядро'], [1], -3),
-                card(12, 'Подготовить стенд для демо', ['Команда'], [2, 3], -2, '', 'file-desk'),
+                card(12, initialStandTitle, ['Команда'], [2, 3], -2, '', 'file-desk'),
                 card(13, 'Собрать первую версию меню бота', ['Telegram'], [3], 0),
               ],
             },

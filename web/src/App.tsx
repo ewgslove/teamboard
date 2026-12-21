@@ -165,7 +165,6 @@ export function App() {
         focusCard={focusCard}
         notify={notify}
         dark={dark}
-        demo={demo}
         toggleTheme={() => {
           localStorage.setItem('teamboard.theme', dark ? 'light' : 'dark')
           setDark(!dark)

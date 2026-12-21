@@ -22,6 +22,8 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
   release()
   await expect(page.locator('[data-card="card-1"]')).toBeVisible()
   await expect(page.locator('.task')).toHaveCount(13)
+  await expect(page.locator('[data-card="card-12"]')).toContainText('Подготовить стенд для показа')
+  await expect(page.locator('.workspace')).not.toContainText(/демо|demo|учебная команда/i)
   await expect(page.locator('.cover')).toHaveCount(2)
   await expect
     .poll(() =>
@@ -105,11 +107,15 @@ test('Нет проектов, подтверждение устройства, 
   await expect(button(page, 'Тоби Флендерсон')).toHaveAttribute('aria-current', 'true')
   await expect(button(page, 'Тоби Флендерсон')).toHaveAccessibleDescription('А мне пришлют ссылку?')
   await capture(page, 'switch-account')
+  await button(page, 'Создать профиль').click()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Новый профиль')
+  await expect(page.getByText('Войти в этот профиль можно только из этого браузера.')).toBeVisible()
+  await button(page, 'Назад').click()
   await button(page, 'Назад').click()
   const old = await page.context().cookies()
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
   await button(page, 'Выйти').click()
-  await expect(page.getByText('Войти в демо')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Войти в Teamboard' })).toBeVisible()
   await capture(page, 'login-demo')
   const res = await page.request.get(secondary + '/api/workspace', {
     headers: { cookie: old.map((c) => c.name + '=' + c.value).join('; ') },
