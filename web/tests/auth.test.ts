@@ -63,7 +63,7 @@ test('Демо. Участники, решение об устройстве и 
   assert.equal((await call(device)).status, 401)
   assert.deepEqual(await (await call(device, first)).json(), {
     status: 'pending',
-    client_name: 'Telegram (демо)',
+    client_name: 'Telegram',
     resource: 'urn:core:internal',
     scope: 'core:read:write',
   })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { Pool } from 'pg'
 import { createDemoCore } from '../server/demo/index.ts'
@@ -168,6 +168,48 @@ test(
     const boardId = (await send({ type: 'createBoard', projectId, name: 'Первая версия' })).id
     const doing = (await send({ type: 'createColumn', boardId, name: 'В работе' })).id
     const done = (await send({ type: 'createColumn', boardId, name: 'Готово' })).id
+
+    await t.test('Старые подписи обновляются в ответах без перезаписи данных', async () => {
+      const saved = async () =>
+        (await pools[0].query<{ document: State }>('SELECT document FROM web_demo_state')).rows[0].document
+      const store = (state: State) => pools[0].query('UPDATE web_demo_state SET document = $1', [state])
+      const original = await saved()
+      const legacy = structuredClone(original)
+      const project = legacy.projects.find((p) => p.id === 'project-1')!
+      const stand = (data: Pick<Workspace, 'projects'>) =>
+        column(data, 'done').cards.find((c) => c.id === 'card-12')!
+      project.name = 'Учебная команда'
+      stand(legacy).title = 'Подготовить стенд для демо'
+      legacy.invites.push({
+        id: 'existing',
+        projectId: project.id,
+        projectName: project.name,
+        person: currentUser(stranger.userId),
+        role: 'viewer',
+      })
+      await store(legacy)
+      try {
+        const token = randomBytes(32).toString('base64url')
+        const create = request({ type: 'createInviteLink', projectId: project.id, role: 'viewer', token })
+        const first = await web.change(owner, create)
+        const replay = await second.change(owner, create)
+        for (const data of [first.workspace, replay.workspace, await second.read(owner)]) {
+          assert.equal(data.projects.find((p) => p.id === project.id)?.name, 'Команда разработки')
+          assert.deepEqual(stand(data), { ...stand(legacy), title: 'Подготовить стенд для показа' })
+        }
+        assert.equal((await second.preview(stranger, token)).projectName, 'Команда разработки')
+        assert.equal((await second.read(stranger)).invites[0].projectName, 'Команда разработки')
+        const stored = await saved()
+        assert.deepEqual(stored.projects, legacy.projects)
+        assert.deepEqual(stored.invites, legacy.invites)
+        project.name = 'Мой проект'
+        stand(legacy).title = 'Свой заголовок'
+        await store(legacy)
+        assert.deepEqual((await web.read(owner)).projects, legacy.projects)
+      } finally {
+        await store(original)
+      }
+    })
 
     await t.test('Новая колонка не наследует статус по названию', async () => {
       const settings = { icon: 'heart', color: 'cyan', status: 'review' } as const

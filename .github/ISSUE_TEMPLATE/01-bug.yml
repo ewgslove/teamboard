@@ -1,5 +1,5 @@
 name: Сообщить об ошибке
-description: Помогите воспроизвести проблему в одном из модулей Teamboard.
+description: Помогите воспроизвести проблему в одном из модулей Tandem.
 title: "[Ошибка] "
 labels: ["bug"]
 body:
@@ -49,5 +49,5 @@ body:
     id: environment
     attributes:
       label: Условия проверки
-      description: Если известны, укажите версию, браузер, ОС, режим demo или live и роль.
-      placeholder: "main, Chromium, Windows, demo, участник"
+      description: Если известны, укажите версию, браузер, ОС, режим работы (локальный или с внешним ядром) и роль.
+      placeholder: "main, Chromium, Windows, локальный режим, участник"

@@ -60,11 +60,13 @@ export function App() {
     return () => preference.removeEventListener('change', sync)
   }, [])
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    const theme = dark ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+    document.querySelector('link[rel=icon]')?.setAttribute('href', '/icons/teamboard.svg#' + theme)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#141414' : '#f2f2f6')
   }, [dark])
   useEffect(() => {
-    document.title = board ? board.name + ' · Teamboard' : 'Teamboard'
+    document.title = board ? board.name + ' · Tandem' : 'Tandem'
   }, [board?.name])
   useEffect(() => {
     if (!data) return
@@ -165,7 +167,6 @@ export function App() {
         focusCard={focusCard}
         notify={notify}
         dark={dark}
-        demo={demo}
         toggleTheme={() => {
           localStorage.setItem('teamboard.theme', dark ? 'light' : 'dark')
           setDark(!dark)

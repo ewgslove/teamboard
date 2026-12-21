@@ -328,14 +328,9 @@ textarea.field {
   opacity: 1;
 }
 .screen .brand {
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  font-size: 30px;
-}
-.screen .brand-mark {
-  width: 64px;
-  height: 64px;
+  font-size: 26px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .screen .primary,
 .screen .glass {
@@ -359,13 +354,7 @@ textarea.field {
 }
 .demo-login .brand {
   font-size: 24px;
-  flex-direction: row;
-  margin-bottom: 12px;
-  gap: 8px;
-}
-.demo-login .brand-mark {
-  width: 36px;
-  height: 36px;
+  margin-bottom: 8px;
 }
 .group.demo-users {
   border-radius: var(--projects-radius);

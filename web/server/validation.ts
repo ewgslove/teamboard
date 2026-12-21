@@ -115,7 +115,7 @@ const change = z.strictObject({
 
 const hints: Record<string, string> = {
   token: 'Проверьте ссылку приглашения.',
-  userId: 'Проверьте ID пользователя Teamboard.',
+  userId: 'Проверьте ID пользователя в Tandem.',
   name: 'Введите название длиной до 80 символов.',
   expectedName: 'Обновите страницу и откройте колонку заново.',
   expectedSettings: 'Обновите страницу и откройте настройки колонки заново.',

@@ -71,7 +71,10 @@ if (process.argv.includes('--dev')) {
   serveBuild(app)
 }
 
-const server = app.listen(port, '127.0.0.1', () => console.log('Teamboard · ' + mode + ' · ' + origin))
+const server = app.listen(port, '127.0.0.1', () => {
+  const source = mode === 'demo' ? 'локальные профили' : 'внешнее ядро'
+  console.log('Tandem · ' + source + ' · ' + origin)
+})
 async function stop() {
   server.close()
   await pool.end()

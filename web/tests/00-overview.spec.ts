@@ -21,7 +21,10 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
   await capture(page, 'loading')
   release()
   await expect(page.locator('[data-card="card-1"]')).toBeVisible()
+  await expect(page).toHaveTitle('Первая версия · Tandem')
   await expect(page.locator('.task')).toHaveCount(13)
+  await expect(page.locator('[data-card="card-12"]')).toContainText('Подготовить стенд для показа')
+  await expect(page.locator('.workspace')).not.toContainText(/демо|demo|учебная команда/i)
   await expect(page.locator('.cover')).toHaveCount(2)
   await expect
     .poll(() =>
@@ -30,6 +33,17 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
     .toBe(true)
   for (const dark of [false, true]) {
     if (dark) await button(page, 'Тёмная тема').click()
+    const brand = page.locator('.brand')
+    await expect(brand).toBeVisible()
+    await expect(brand).toHaveText('Tandem')
+    await expect(brand.locator('[data-icon="teamboard"]')).toHaveCSS(
+      'background-color',
+      dark ? 'rgb(255, 255, 255)' : 'rgb(0, 139, 255)'
+    )
+    await expect(page.locator('link[rel=icon]')).toHaveAttribute(
+      'href',
+      '/icons/teamboard.svg#' + (dark ? 'dark' : 'light')
+    )
     await page.mouse.move(1, 1)
     for (const [width, height] of [
       [1440, 900],
@@ -105,11 +119,17 @@ test('Нет проектов, подтверждение устройства, 
   await expect(button(page, 'Тоби Флендерсон')).toHaveAttribute('aria-current', 'true')
   await expect(button(page, 'Тоби Флендерсон')).toHaveAccessibleDescription('А мне пришлют ссылку?')
   await capture(page, 'switch-account')
+  await button(page, 'Создать профиль').click()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Новый профиль')
+  await expect(page.getByText('Войти в этот профиль можно только из этого браузера.')).toBeVisible()
+  await button(page, 'Назад').click()
   await button(page, 'Назад').click()
   const old = await page.context().cookies()
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
   await button(page, 'Выйти').click()
-  await expect(page.getByText('Войти в демо')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Выберите профиль' })).toBeVisible()
+  await expect(page).toHaveTitle('Tandem')
+  await expect(page.locator('.brand')).toHaveText('Tandem')
   await capture(page, 'login-demo')
   const res = await page.request.get(secondary + '/api/workspace', {
     headers: { cookie: old.map((c) => c.name + '=' + c.value).join('; ') },

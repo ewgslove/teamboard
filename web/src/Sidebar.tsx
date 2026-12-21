@@ -39,7 +39,6 @@ interface Props {
   chooseBoard: (id: string) => void
   dark: boolean
   toggleTheme: () => void
-  demo: boolean
   writable: boolean
   filter: string
   setFilter: (id: string) => void
@@ -58,7 +57,6 @@ export function Sidebar({
   chooseBoard,
   dark,
   toggleTheme,
-  demo,
   writable,
   filter,
   setFilter,
@@ -295,7 +293,7 @@ export function Sidebar({
           <Avatar person={data.me} size={rail ? 30 : 36} />
           <span className="identity">
             <b>{data.me.name}</b>
-            <small>{demo ? 'Демо-режим' : 'Мой аккаунт'}</small>
+            <small>Мой аккаунт</small>
           </span>
         </button>
         {!rail && themeButton}

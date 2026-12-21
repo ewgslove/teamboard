@@ -31,7 +31,7 @@ const errors: Record<string, string> = {
   denied: 'Вы отменили вход.',
   unavailable: 'Сервер авторизации временно недоступен.',
   invalid: 'Не удалось войти. Начните вход заново.',
-  demo: 'В деморежиме доступны только учебные аккаунты.',
+  demo: 'Вход через внешние сервисы отключён. Выберите профиль или создайте новый.',
 }
 
 function DemoUsers({
@@ -48,7 +48,7 @@ function DemoUsers({
   return (
     <div className="group demo-users">
       {session.users.map((person) => {
-        const status = demoProfile(person)?.status || 'На этом устройстве'
+        const status = demoProfile(person)?.status || 'В этом браузере'
         const selected = current === person.id
         return (
           <button
@@ -116,7 +116,7 @@ function NewProfile({ created, cancel, form, invited }: NewProfileProps) {
           setError('')
         }}
       />
-      <p className="form-tip">Демо-профиль сохранится в этом браузере.</p>
+      <p className="form-tip">Войти в этот профиль можно только из этого браузера.</p>
       <Notice error={error} />
       <button className="primary" disabled={!name.trim() || busy}>
         Создать профиль
@@ -152,10 +152,10 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
   return (
     <main className="screen">
       <section className={session.mode === 'demo' ? 'demo-login' : undefined}>
-        <Brand size={session.mode === 'demo' ? 30 : 54} />
+        <Brand size={session.mode === 'demo' ? 38 : 44} />
         {session.mode === 'demo' ? (
           <>
-            <h1>{invited ? 'Приглашение в проект' : creating ? 'Новый профиль' : 'Войти в демо'}</h1>
+            <h1>{invited ? 'Приглашение в проект' : creating ? 'Новый профиль' : 'Выберите профиль'}</h1>
             {creating ? (
               <>
                 {invited && <p className="subtle">Укажите имя, чтобы посмотреть приглашение.</p>}
@@ -171,7 +171,7 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
               </>
             ) : (
               <>
-                <p className="subtle">Выберите, от чьего имени войти.</p>
+                {invited && <p className="subtle">Выберите, от чьего имени войти.</p>}
                 <DemoUsers session={session} select={(id) => void connect(id)} busy={loading} />
               </>
             )}
@@ -181,7 +181,7 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
                 onClick={() => setCreating(true)}
                 disabled={loading}
               >
-                <Icon name="plus" size={18} /> Создать демо-профиль
+                <Icon name="plus" size={18} /> Создать профиль
               </button>
             )}
           </>
@@ -265,7 +265,7 @@ export function SwitchProfile({ session, me, close, exit, changeUser }: SwitchPr
   }
   if (creating) {
     return (
-      <Sheet key="new" title="Демо-профиль" close={exit} back={back} busy={busy} className="people-sheet">
+      <Sheet key="new" title="Новый профиль" close={exit} back={back} busy={busy} className="people-sheet">
         <NewProfile form={form} created={() => changeUser()} />
       </Sheet>
     )
@@ -290,7 +290,7 @@ export function SwitchProfile({ session, me, close, exit, changeUser }: SwitchPr
         }
       />
       <button className="row add-profile blue-action" disabled={busy} onClick={() => setCreating(true)}>
-        <Icon name="plus" size={20} /> Создать демо-профиль
+        <Icon name="plus" size={20} /> Создать профиль
       </button>
       <Notice error={error} />
     </Sheet>
@@ -318,7 +318,7 @@ export function Profile({ me, close, session, device, signOut, changeUser }: Pro
       <div className="profile-intro">
         <Avatar person={me} size={84} />
         <b>{me.name}</b>
-        {demo && <span className="subtle">{demoProfile(me)?.status || 'Демо-профиль'}</span>}
+        {demo && <span className="subtle">{demoProfile(me)?.status || 'В этом браузере'}</span>}
         <CopyButton label="Скопировать ID" value={me.id} compact />
       </div>
       <div className="group account-actions">
@@ -394,7 +394,7 @@ export function Device({ close, demo, userId }: { close: () => void; demo: boole
     })
   return (
     <Sheet title="Подключение устройства" close={close} busy={busy}>
-      {demo && <p className="form-tip">Демонстрационный код — W7KD-Q3RT</p>}
+      {demo && !result && <p className="form-tip">Код для проверки — W7KD-Q3RT</p>}
       {!result && (
         <form
           className="form"
@@ -432,6 +432,9 @@ export function Device({ close, demo, userId }: { close: () => void; demo: boole
           <p className="form-tip">
             Разрешить доступ к {result.resource} с правами {result.scope}? Подтверждайте только свой запрос.
           </p>
+          {demo && (
+            <p className="form-tip">Решение сохранится только в этой сессии. Устройство не подключится.</p>
+          )}
           <button type="button" className="primary" disabled={busy} onClick={() => decide('approve')}>
             Одобрить
           </button>
@@ -442,7 +445,11 @@ export function Device({ close, demo, userId }: { close: () => void; demo: boole
       )}
       {result && result.status !== 'pending' && (
         <>
-          <p role="status">{stateText[result.status]}</p>
+          <p role="status">
+            {demo && (result.status === 'approved' || result.status === 'already_approved')
+              ? 'Вход одобрен только в этой сессии.'
+              : stateText[result.status]}
+          </p>
           <button className="primary" onClick={close}>
             Готово
           </button>

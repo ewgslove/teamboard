@@ -99,7 +99,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           id: 'sample',
           projectId: 'project-1',
           person: data.me,
-          projectName: 'Учебная команда',
+          projectName: 'Команда разработки',
           role: 'editor',
         },
       ]
