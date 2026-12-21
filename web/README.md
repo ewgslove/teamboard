@@ -233,7 +233,7 @@ npm run test:browser
 
 ## Где искать код интерфейса
 
-Компонент `Brand` в `src/visual.tsx` использует [Combine из My Icons — ewgs](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=31-4468). Разметка доски образует букву «Т». Оригинальный вектор лежит в [public/icons/teamboard.svg](public/icons/teamboard.svg), а значок вкладки — в [public/teamboard.png](public/teamboard.png).
+Компонент [Brand](src/visual.tsx) и значок вкладки используют [один SVG](public/icons/teamboard.svg) из [My Icons — ewgs](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=31-4468). Контур Combine напоминает доску с буквой «Т». В светлой теме знак голубой, в тёмной — белый.
 
 Из той же библиотеки для колонок взяты [звезда](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=30-13883), [булавка](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=30-4358), [молния](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=31-4666), [сердце](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=30-7513), [закладка](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=30-15042), [ракета](https://www.figma.com/design/cunCBi5o5fZKzyrY0eM6Tz?node-id=31-1187).
 

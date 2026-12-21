@@ -60,7 +60,9 @@ export function App() {
     return () => preference.removeEventListener('change', sync)
   }, [])
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    const theme = dark ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+    document.querySelector('link[rel=icon]')?.setAttribute('href', '/icons/teamboard.svg#' + theme)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#141414' : '#f2f2f6')
   }, [dark])
   useEffect(() => {

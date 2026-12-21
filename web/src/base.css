@@ -282,10 +282,7 @@ button[data-dismiss]:focus-visible {
   border-radius: 50%;
 }
 .brand {
-  font-size: 21px;
-  font-weight: 675;
-  letter-spacing: -0.04em;
-  gap: 8px;
+  color: light-dark(var(--accent), #fff);
 }
 .avatar {
   background: linear-gradient(150deg, #55b7ff, var(--accent));

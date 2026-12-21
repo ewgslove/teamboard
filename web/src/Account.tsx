@@ -152,7 +152,7 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
   return (
     <main className="screen">
       <section className={session.mode === 'demo' ? 'demo-login' : undefined}>
-        <Brand size={session.mode === 'demo' ? 30 : 54} />
+        <Brand size={session.mode === 'demo' ? 44 : 64} />
         {session.mode === 'demo' ? (
           <>
             <h1>{invited ? 'Приглашение в проект' : creating ? 'Новый профиль' : 'Войти в Teamboard'}</h1>

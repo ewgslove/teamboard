@@ -32,6 +32,17 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
     .toBe(true)
   for (const dark of [false, true]) {
     if (dark) await button(page, 'Тёмная тема').click()
+    const brand = page.getByRole('img', { name: 'Teamboard', exact: true })
+    await expect(brand).toBeVisible()
+    await expect(brand).toHaveText('')
+    await expect(brand.locator('[data-icon="teamboard"]')).toHaveCSS(
+      'background-color',
+      dark ? 'rgb(255, 255, 255)' : 'rgb(0, 139, 255)'
+    )
+    await expect(page.locator('link[rel=icon]')).toHaveAttribute(
+      'href',
+      '/icons/teamboard.svg#' + (dark ? 'dark' : 'light')
+    )
     await page.mouse.move(1, 1)
     for (const [width, height] of [
       [1440, 900],

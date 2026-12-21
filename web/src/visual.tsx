@@ -82,13 +82,10 @@ export function Tool({
   )
 }
 
-export function Brand({ size = 26 }: { size?: number }) {
+export function Brand({ size = 38 }: { size?: number }) {
   return (
-    <span className="brand">
-      <span className="brand-mark">
-        <Icon name="teamboard" size={size} />
-      </span>
-      <span>Teamboard</span>
+    <span className="brand" role="img" aria-label="Teamboard">
+      <Icon name="teamboard" size={size} />
     </span>
   )
 }
