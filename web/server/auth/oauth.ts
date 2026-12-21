@@ -81,7 +81,7 @@ export function createOAuth(options: AuthOptions) {
     !URL.canParse(resource) ||
     new URL(resource).href === issuer + '/'
   ) {
-    throw new Error('Проверьте AUTH_RESOURCE. Для досок Teamboard укажите ' + coreResource)
+    throw new Error('Проверьте AUTH_RESOURCE. Для досок Tandem укажите ' + coreResource)
   }
   const callback = trustedOrigin(options.origin) + '/login/callback'
   const deviceOrigin = trustedOrigin(options.deviceBase || issuer)

@@ -348,7 +348,7 @@ export function BoardScreen({
           )}
           <div className="board-name">
             <span className="context">
-              <span>{board && project ? project.name : 'Teamboard'}</span>
+              <span>{board && project ? project.name : 'Tandem'}</span>
             </span>
             <h1 className="board-heading" aria-label={board?.name}>
               {project && board && project.boards.length > 1 ? (

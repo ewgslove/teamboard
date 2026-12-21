@@ -66,7 +66,7 @@ export function App() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#141414' : '#f2f2f6')
   }, [dark])
   useEffect(() => {
-    document.title = board ? board.name + ' · Teamboard' : 'Teamboard'
+    document.title = board ? board.name + ' · Tandem' : 'Tandem'
   }, [board?.name])
   useEffect(() => {
     if (!data) return

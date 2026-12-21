@@ -1,6 +1,6 @@
 # План команды
 
-[Teamboard](../README.md) · [Задание преподавателя](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/main/02_practice/03_group_projects/ReadMe.md)
+[Tandem](../README.md) · [Задание преподавателя](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/main/02_practice/03_group_projects/ReadMe.md)
 
 В [веб-приложении](../README.md#локальный-запуск) уже можно создать доску, пригласить участника и перенести задачу. Ближайшая цель команды — создать карточку в Telegram, увидеть её в браузере и переместить через MCP. Для этого все три клиента должны работать с одним ядром.
 

@@ -86,7 +86,7 @@ export function Brand({ size = 34 }: { size?: number }) {
   return (
     <span className="brand">
       <Icon name="teamboard" size={size} />
-      <span>Teamboard</span>
+      <span>Tandem</span>
     </span>
   )
 }

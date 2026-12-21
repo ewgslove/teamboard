@@ -1,4 +1,4 @@
-# Безопасность Teamboard
+# Безопасность Tandem
 
 [Сообщить об уязвимости приватно](https://github.com/ewgslove/teamboard/security/advisories/new)
 

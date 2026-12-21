@@ -21,6 +21,7 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
   await capture(page, 'loading')
   release()
   await expect(page.locator('[data-card="card-1"]')).toBeVisible()
+  await expect(page).toHaveTitle('Первая версия · Tandem')
   await expect(page.locator('.task')).toHaveCount(13)
   await expect(page.locator('[data-card="card-12"]')).toContainText('Подготовить стенд для показа')
   await expect(page.locator('.workspace')).not.toContainText(/демо|demo|учебная команда/i)
@@ -34,7 +35,7 @@ test('Доска, тёмная тема, поиск, фильтры и сним�
     if (dark) await button(page, 'Тёмная тема').click()
     const brand = page.locator('.brand')
     await expect(brand).toBeVisible()
-    await expect(brand).toHaveText('Teamboard')
+    await expect(brand).toHaveText('Tandem')
     await expect(brand.locator('[data-icon="teamboard"]')).toHaveCSS(
       'background-color',
       dark ? 'rgb(255, 255, 255)' : 'rgb(0, 139, 255)'
@@ -127,6 +128,8 @@ test('Нет проектов, подтверждение устройства, 
   expect(old.find((c) => c.name === 'tb_session')?.httpOnly).toBe(true)
   await button(page, 'Выйти').click()
   await expect(page.getByRole('heading', { name: 'Выберите профиль' })).toBeVisible()
+  await expect(page).toHaveTitle('Tandem')
+  await expect(page.locator('.brand')).toHaveText('Tandem')
   await capture(page, 'login-demo')
   const res = await page.request.get(secondary + '/api/workspace', {
     headers: { cookie: old.map((c) => c.name + '=' + c.value).join('; ') },

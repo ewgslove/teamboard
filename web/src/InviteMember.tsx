@@ -203,7 +203,7 @@ export function InviteMember({ data, project, save, notify, back, close, fromMem
             <>
               <SearchField
                 aria-label="Имя или ID участника"
-                placeholder={candidates.length ? 'Имя или ID Teamboard' : 'ID Teamboard'}
+                placeholder={candidates.length ? 'Имя или ID в Tandem' : 'ID в Tandem'}
                 value={query}
                 maxLength={128}
                 disabled={busy}
@@ -250,7 +250,7 @@ export function InviteMember({ data, project, save, notify, back, close, fromMem
                       : !target
                         ? 'Попросите человека прислать свой ID из раздела «Аккаунт».'
                         : !exactId
-                          ? 'Никого не нашли. Проверьте имя или вставьте точный ID Teamboard.'
+                          ? 'Никого не нашли. Проверьте имя или вставьте точный ID в Tandem.'
                           : 'Приглашение получит владелец этого ID.'}
                 </p>
               )}
