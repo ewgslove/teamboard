@@ -146,7 +146,7 @@ test('Нет проектов, подтверждение устройства, 
   expect(foreign.status()).toBe(403)
 })
 
-test('На узком экране у всех демо-аккаунтов доступны имя, статус и портрет', async ({ page }) => {
+test('На узком экране у всех локальных профилей доступны имя, статус и портрет', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.addInitScript(() => localStorage.setItem('teamboard.visited', '1'))
   await page.goto('/')
@@ -203,7 +203,8 @@ test('Страница входа live без обращения к внешни
     route.fulfill({ json: { mode: 'live', users: [], signedIn: false } })
   )
   await page.goto('/')
-  await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', '/login/github')
-  await expect(page.getByRole('link', { name: /Яндекс ID/ })).toHaveAttribute('href', '/login/yandex')
+  await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', '/login?type=github')
+  await expect(page.getByRole('link', { name: /Яндекс ID/ })).toHaveAttribute('href', '/login?type=yandex')
+  await expect(page.getByRole('link', { name: /Войти по коду/ })).toHaveAttribute('href', '/login?type=code')
   await capture(page, 'login-providers')
 })

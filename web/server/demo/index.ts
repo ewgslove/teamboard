@@ -1,3 +1,4 @@
+import { transaction } from '../transaction.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { ApiError, type Core, type Person } from '../../shared/model.ts'
@@ -9,21 +10,6 @@ interface Receipt {
   fingerprint: string
   project_id: string | null
   result_id: string
-}
-
-export async function transaction<T>(pool: Pool, run: (db: PoolClient) => Promise<T>): Promise<T> {
-  const db = await pool.connect()
-  try {
-    await db.query('BEGIN')
-    const result = await run(db)
-    await db.query('COMMIT')
-    return result
-  } catch (error) {
-    await db.query('ROLLBACK')
-    throw error
-  } finally {
-    db.release()
-  }
 }
 
 function findAttachment({ projects }: Pick<State, 'projects'>, id: string) {

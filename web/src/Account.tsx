@@ -16,11 +16,14 @@ function Providers({ newTab = false }: { newTab?: boolean }) {
   const target = newTab ? '_blank' : undefined
   return (
     <>
-      <a tabIndex={0} className="primary" target={target} rel="noopener" href="/login/github">
+      <a className="primary" target={target} rel="noopener" href="/login?type=github">
         Войти через GitHub
       </a>
-      <a tabIndex={0} className="glass" target={target} rel="noopener" href="/login/yandex">
+      <a className="glass" target={target} rel="noopener" href="/login?type=yandex">
         Войти через Яндекс ID
+      </a>
+      <a className="glass" target={target} rel="noopener" href="/login?type=code">
+        Войти по коду
       </a>
     </>
   )
@@ -197,7 +200,10 @@ export function Login({ session, connect, loading, error, invited, dismiss }: Lo
             </button>
           </>
         ) : (
-          <Providers />
+          <>
+            <h1>Вход</h1>
+            <Providers />
+          </>
         )}
         {invited && (
           <button className="text-button dismiss-invite" disabled={profile.busy || loading} onClick={dismiss}>
@@ -237,9 +243,17 @@ export function Reauth({
         </>
       )}
       <Notice error={error} />
-      <button className="text-button" onClick={signOut}>
-        Выйти
-      </button>
+      {session.mode === 'demo' ? (
+        <button className="text-button" onClick={signOut}>
+          Выйти
+        </button>
+      ) : (
+        <form action="/logout" method="post" className="form">
+          <button type="submit" className="text-button">
+            Выйти
+          </button>
+        </form>
+      )}
     </Sheet>
   )
 }
@@ -300,6 +314,7 @@ export function SwitchProfile({ session, me, close, exit, changeUser }: SwitchPr
 export function Profile({ me, close, session, device, signOut, changeUser }: ProfileProps) {
   const { busy, submit, error } = useSubmit()
   const [switching, setSwitching] = useState(false)
+  const [logoutAll, setLogoutAll] = useState(false)
   const demo = session.mode === 'demo'
   const other = session.users.filter((p) => p.id !== me.id).slice(0, 3)
   if (switching) {
@@ -311,6 +326,24 @@ export function Profile({ me, close, session, device, signOut, changeUser }: Pro
         changeUser={changeUser}
         close={() => setSwitching(false)}
       />
+    )
+  }
+  if (logoutAll) {
+    const back = () => setLogoutAll(false)
+    return (
+      <Sheet key="logout-all" title="Выход из аккаунта" close={close} back={back} className="compact-sheet">
+        <p className="form-tip">
+          Выйти из Tandem на всех устройствах? Для доступа к доскам потребуется войти заново.
+        </p>
+        <form action="/logout/all" method="post" className="form">
+          <button type="submit" className="row sign-out danger">
+            <Icon name="logout" size={22} /> Выйти на всех устройствах
+          </button>
+          <button type="button" className="text-button" onClick={back} data-first>
+            Отмена
+          </button>
+        </form>
+      </Sheet>
     )
   }
   return (
@@ -346,9 +379,20 @@ export function Profile({ me, close, session, device, signOut, changeUser }: Pro
           <Icon name="right" size={16} />
         </button>
       </div>
-      <button type="button" className="row sign-out danger" disabled={busy} onClick={() => submit(signOut)}>
-        <Icon name="logout" size={22} /> Выйти
-      </button>
+      {demo ? (
+        <button type="button" className="row sign-out danger" disabled={busy} onClick={() => submit(signOut)}>
+          <Icon name="logout" size={22} /> Выйти
+        </button>
+      ) : (
+        <form method="post" action="/logout" className="group">
+          <button type="submit" className="row sign-out danger">
+            <Icon name="logout" size={22} /> Выйти
+          </button>
+          <button type="button" className="row sign-out danger" onClick={() => setLogoutAll(true)}>
+            <Icon name="devices" size={22} /> Выйти на всех устройствах
+          </button>
+        </form>
+      )}
       <Notice error={error} />
     </Sheet>
   )

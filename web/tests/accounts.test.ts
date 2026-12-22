@@ -11,6 +11,8 @@ const status = (code: number) => (error: unknown) => error instanceof ApiError &
 
 test('AUT-13–15. Профили и выход с отдельным токеном сервера авторизации', async (t) => {
   const app = express()
+  const users = express.Router()
+  app.use('/users', users)
   const server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => server.close())
@@ -18,9 +20,10 @@ test('AUT-13–15. Профили и выход с отдельным токен
   assert.ok(addr && typeof addr !== 'string')
   const issuer = 'http://127.0.0.1:' + addr.port
   const { options, user, issueToken } = await configureIssuer(app, issuer, 'https://web.test')
-  const accounts = createAccounts(createOAuth(options))
-  // Тест выдаёт токен напрямую. Поддержку обмена в AUT-30 ещё нужно согласовать.
-  const access = { userId: user, accountToken: await issueToken(issuer) }
+  const oauth = createOAuth(options)
+  const accounts = createAccounts(oauth)
+  const exchanged = await oauth.exchangeAccount({ userId: user, accessToken: await issueToken(resource) })
+  const access = { userId: user, accountToken: exchanged.token }
   const withRole = { userId: user, accountToken: await issueToken(issuer, 'extra-scope') }
   const me = {
     user_id: user,
@@ -29,11 +32,11 @@ test('AUT-13–15. Профили и выход с отдельным токен
     system_role: 'user',
     created_at: 1700000000,
   }
-  const member = { user_id: 'test-2', idp: 'yandex', display_name: 'Иван', created_at: '2026-12-20' }
+  const member = { user_id: 'test-2', display_name: 'Иван' }
   const calls: string[] = []
   let code = 200
   let body: unknown
-  app.use('/users', (req, res) => {
+  users.use((req, res) => {
     calls.push(req.method + ' ' + req.originalUrl)
     const valid = [access, withRole].some((a) => req.headers.authorization === 'Bearer ' + a.accountToken)
     if (!valid) return res.sendStatus(401)
@@ -91,11 +94,11 @@ test('AUT-13–15. Профили и выход с отдельным токен
     assert.equal(calls.length, before)
   })
 
-  await t.test('Выход использует только свой ID. Повтор с нулём удалённых сессий успешен', async () => {
+  await t.test('Выход по токену без ID в запросе. Повтор с нулём удалённых сессий успешен', async () => {
     for (const deleted_sessions of [2, 0]) {
       body = { deleted_sessions }
       assert.equal(await accounts.logoutAll(access), deleted_sessions)
-      assert.equal(calls.at(-1), 'POST /users/' + user + '/logout')
+      assert.equal(calls.at(-1), 'POST /users/me/logout')
     }
     for (const value of [-1, 0.5, '2', null]) {
       body = { deleted_sessions: value }

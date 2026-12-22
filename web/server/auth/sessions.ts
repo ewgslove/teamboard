@@ -1,3 +1,5 @@
+import { loginAttempts } from './attempts.ts'
+import { transaction } from '../transaction.ts'
 import { randomUUID } from 'node:crypto'
 import type { Request, Response } from 'express'
 import type { Pool, PoolClient } from 'pg'
@@ -14,7 +16,6 @@ interface Row {
 }
 
 const lifetime = 7 * 24 * 60 * 60 * 1000
-const loginWindow = 5 * 60 * 1000
 const browserLifetime = 90 * 24 * 60 * 60 * 1000
 
 // Сам идентификатор сессии есть только у браузера. В БД используются хэши.
@@ -42,12 +43,26 @@ export async function createSessions(
       access_token text, refresh_token text, valid_until timestamptz,
       device_decision text
     );
+    ALTER TABLE web_sessions
+      ADD COLUMN IF NOT EXISTS realm text,
+      ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
+      ADD COLUMN IF NOT EXISTS token_type text,
+      ADD COLUMN IF NOT EXISTS expires_in integer,
+      ADD COLUMN IF NOT EXISTS token_scope text,
+      ADD COLUMN IF NOT EXISTS account_token text,
+      ADD COLUMN IF NOT EXISTS account_until timestamptz;
     CREATE TABLE IF NOT EXISTS web_login_attempts (
       browser_hash text PRIMARY KEY,
       state_hash text NOT NULL,
       verifier text NOT NULL,
       expires_at timestamptz NOT NULL
     );
+    ALTER TABLE web_login_attempts
+      ADD COLUMN IF NOT EXISTS state_value text,
+      ADD COLUMN IF NOT EXISTS device_code text,
+      ADD COLUMN IF NOT EXISTS code_until timestamptz,
+      ADD COLUMN IF NOT EXISTS poll_seconds integer,
+      ADD COLUMN IF NOT EXISTS last_poll_at timestamptz;
   `)
 
   const flags = {
@@ -57,8 +72,9 @@ export async function createSessions(
     path: '/',
   }
   const prefix = flags.secure ? '__Host-tb_' : 'tb_'
-  const sessionName = prefix + 'session'
-  const attemptName = prefix + 'login'
+  const sessionName = oauth ? 'session_id' : prefix + 'session'
+  const attemptName = 'auth_session_id'
+  const attemptFlags = { ...flags, path: '/login' }
   const profilesName = prefix + 'demo_profiles'
   const environment = [options.mode, options.issuer, options.clientId, options.resource].join('|')
   const key = (id: string) => digest(environment + ':' + id)
@@ -67,46 +83,32 @@ export async function createSessions(
     return id ? key(id) : null
   }
 
-  async function beginLogin(res: Response, state: string, verifier: string) {
-    const browser = randomKey()
-    await pool.query('DELETE FROM web_login_attempts WHERE expires_at <= now()')
-    await pool.query(`INSERT INTO web_login_attempts VALUES ($1, $2, $3, $4)`, [
-      key(browser),
-      digest(state),
-      verifier,
-      new Date(Date.now() + loginWindow),
-    ])
-    res.cookie(attemptName, browser, { ...flags, maxAge: loginWindow })
+  const attempts = loginAttempts(pool, key)
+  const attemptId = (req: Request) => cookie(req, attemptName)
+  function clearAttempt(res: Response) {
+    res.cookie(attemptName, '', { ...attemptFlags, maxAge: 0 })
+  }
+  function clearSession(res: Response) {
+    res.cookie(sessionName, '', { ...flags, maxAge: 0 })
+  }
+  async function beginLogin(req: Request, res: Response, device?: Parameters<typeof attempts.begin>[1], verifier?: string) {
+    const attempt = await attempts.begin(attemptId(req), device, verifier)
+    res.cookie(attemptName, attempt.browser, attemptFlags)
+    return attempt
   }
 
-  async function takeVerifier(req: Request, res: Response, state: string): Promise<string | null> {
-    const browser = cookie(req, attemptName)
-    if (!browser) return null
-    // DELETE RETURNING не позволит двум обработчикам использовать один callback.
+  async function end(req: Request, res: Response, allForUser?: string) {
+    const attempt = attemptId(req)
+    if (attempt) await pool.query('DELETE FROM web_login_attempts WHERE browser_hash = $1', [key(attempt)])
+    if (oauth) clearAttempt(res)
+    const hash = sessionKey(req)
     const result = await pool.query(
-      `
-      DELETE FROM web_login_attempts
-      WHERE browser_hash = $1 AND state_hash = $2 AND expires_at > now()
-      RETURNING verifier`,
-      [key(browser), digest(state)]
+      `DELETE FROM web_sessions WHERE session_hash = $1 OR (realm = $2 AND user_id = $3)
+       RETURNING CASE WHEN session_hash = $1 THEN refresh_token END AS refresh_token`,
+      [hash, digest(environment), allForUser]
     )
-    if (result.rowCount) res.clearCookie(attemptName, flags)
-    return result.rows[0]?.verifier ?? null
-  }
-
-  async function end(req: Request, res: Response) {
-    const attempt = cookie(req, attemptName)
-    if (attempt) {
-      await pool.query('DELETE FROM web_login_attempts WHERE browser_hash = $1', [key(attempt)])
-      res.clearCookie(attemptName, flags)
-    }
-    const result = await pool.query(
-      'DELETE FROM web_sessions WHERE session_hash = $1 RETURNING refresh_token',
-      [sessionKey(req)]
-    )
-    res.clearCookie(sessionName, flags)
-    // Выход из Web уже состоялся. Поддержка отзыва в ядре пока необязательна.
-    const refresh = result.rows[0]?.refresh_token
+    clearSession(res)
+    const refresh = result.rows.find((row) => row.refresh_token)?.refresh_token
     if (refresh && oauth) await oauth.revoke(refresh).catch(() => undefined)
   }
 
@@ -115,8 +117,9 @@ export async function createSessions(
     await db.query('DELETE FROM web_sessions WHERE expires_at <= now()')
     await db.query(
       `
-      INSERT INTO web_sessions (session_hash, user_id, expires_at, access_token, refresh_token, valid_until)
-      VALUES ($1, $2, $3, $4, $5, $6)`,
+      INSERT INTO web_sessions (session_hash, user_id, expires_at, access_token, refresh_token, valid_until,
+                                 realm, token_type, expires_in, token_scope)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         key(id),
         userId,
@@ -124,6 +127,10 @@ export async function createSessions(
         tokens?.accessToken,
         tokens?.refreshToken,
         tokens?.validUntil,
+        digest(environment),
+        tokens && 'Bearer',
+        tokens?.expiresIn,
+        tokens?.scope,
       ]
     )
     return id
@@ -147,7 +154,7 @@ export async function createSessions(
     return result.rowCount ? hash : null
   }
 
-  // Смена учебного аккаунта не сбрасывает список профилей этого браузера.
+  // Смена локального аккаунта не сбрасывает список профилей этого браузера.
   async function demoUsers(req: Request, res?: Response) {
     if (options.mode !== 'demo') return []
     const hash = await verifiedBrowser(req)
@@ -172,7 +179,6 @@ export async function createSessions(
   async function addDemoUser(req: Request, res: Response, name: string, requestId: string) {
     const hash = await verifiedBrowser(req)
     if (!hash) throw new ApiError(400, 'Обновите страницу и повторите попытку.')
-    const { transaction } = await import('../demo/index.ts')
     // Профиль и смена сессии сохраняются вместе. При повторном запросе
     // выдаём новую сессию только тому же браузеру и для того же имени.
     const id = await transaction(pool, async (db) => {
@@ -195,7 +201,15 @@ export async function createSessions(
   const select = `SELECT user_id, access_token, refresh_token, valid_until FROM web_sessions
                   WHERE session_hash = $1 AND expires_at > now()`
 
-  async function session(req: Request): Promise<Session | null> {
+  async function session(req: Request, res?: Response): Promise<Session | null> {
+    const actor = await readSession(req)
+    if (!actor && res && oauth && req.headers.cookie?.split(';').some(c => c.trim().startsWith(sessionName + '='))) {
+      clearSession(res)
+    }
+    return actor
+  }
+
+  async function readSession(req: Request): Promise<Session | null> {
     const hash = sessionKey(req)
     if (!hash) return null
     const row = (await pool.query<Row>(select, [hash])).rows[0]
@@ -217,9 +231,10 @@ export async function createSessions(
         const tokens = await oauth.refresh(current.refresh_token)
         if (tokens.userId !== current.user_id) throw new InvalidGrant()
         await db.query(
-          `UPDATE web_sessions SET access_token = $2, refresh_token = $3, valid_until = $4
-                        WHERE session_hash = $1`,
-          [hash, tokens.accessToken, tokens.refreshToken, tokens.validUntil]
+          `UPDATE web_sessions SET access_token = $2, refresh_token = $3, valid_until = $4,
+             expires_in = $5, token_scope = $6, account_token = NULL, account_until = NULL
+           WHERE session_hash = $1`,
+          [hash, tokens.accessToken, tokens.refreshToken, tokens.validUntil, tokens.expiresIn, tokens.scope]
         )
         accessToken = tokens.accessToken
       }
@@ -238,5 +253,32 @@ export async function createSessions(
     }
   }
 
-  return { beginLogin, takeVerifier, end, start, sessionKey, session, demoUsers, addDemoUser }
+  // WEB-11–13. Доступ к профилю отделён от доступа к доскам.
+  async function account(req: Request, actor: Session) {
+    if (!oauth || !actor.accessToken) throw new InvalidGrant()
+    const hash = sessionKey(req)
+    return transaction(pool, async (db) => {
+      const { rows } = await db.query(
+        `SELECT account_token, account_until, access_token FROM web_sessions
+         WHERE session_hash = $1 AND user_id = $2 AND expires_at > now() FOR UPDATE`,
+        [hash, actor.userId]
+      )
+      const current = rows[0]
+      if (!current) throw new InvalidGrant()
+      let accountToken: string = current.account_token
+      if (!accountToken || !(current.account_until > new Date())) {
+        const grant = await oauth.exchangeAccount({ userId: actor.userId, accessToken: current.access_token })
+        accountToken = grant.token
+        await db.query('UPDATE web_sessions SET account_token = $2, account_until = $3 WHERE session_hash = $1',
+          [hash, accountToken, grant.validUntil])
+      } else {
+        await oauth.verifyAccountToken(actor.userId, accountToken)
+      }
+      return { userId: actor.userId, accountToken }
+    })
+  }
+  return {
+    beginLogin, attempts, attemptId, clearAttempt, end, start, sessionKey,
+    session, account, demoUsers, addDemoUser,
+  }
 }
