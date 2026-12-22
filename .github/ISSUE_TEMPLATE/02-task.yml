@@ -1,12 +1,12 @@
-name: Задача команды
-description: Согласовать результат, зависимости и способ проверки.
+name: Предложить изменение
+description: Опишите, что хотите сделать в Tandem и как это должно работать.
 title: "[Задача] "
 body:
   - type: markdown
     attributes:
       value: |
-        Сверьтесь с [планом команды](https://github.com/ewgslove/teamboard/blob/main/docs/PLAN.md).
-        Если задача уже есть, дополните её вместо создания новой.
+        Проверьте [открытые задачи](https://github.com/ewgslove/teamboard/issues).
+        Если такую задачу уже обсуждают, добавьте комментарий.
   - type: dropdown
     id: modules
     attributes:
@@ -41,5 +41,5 @@ body:
   - type: textarea
     id: dependencies
     attributes:
-      label: Ответственный и зависимости
-      description: Укажите согласованный GitHub-логин, пункт плана, связанные задачи и необходимые решения по API.
+      label: Связанные задачи
+      description: Если изменение зависит от другого модуля, укажите, что нужно согласовать.
