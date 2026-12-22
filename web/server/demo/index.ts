@@ -1,7 +1,8 @@
+import { transaction } from '../transaction.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { ApiError, type Core, type Person } from '../../shared/model.ts'
-import { initialProjectName, initialStandTitle, people, seedFiles, seedProjects } from '../seed.ts'
+import { initialProjectName, initialStandTitle, people, releaseBoardName, seedFiles, seedProjects } from '../seed.ts'
 import { resolveLink } from './links.ts'
 import { apply, currentUser, editable, view, type State } from './workspace.ts'
 
@@ -9,21 +10,6 @@ interface Receipt {
   fingerprint: string
   project_id: string | null
   result_id: string
-}
-
-export async function transaction<T>(pool: Pool, run: (db: PoolClient) => Promise<T>): Promise<T> {
-  const db = await pool.connect()
-  try {
-    await db.query('BEGIN')
-    const result = await run(db)
-    await db.query('COMMIT')
-    return result
-  } catch (error) {
-    await db.query('ROLLBACK')
-    throw error
-  } finally {
-    db.release()
-  }
 }
 
 function findAttachment({ projects }: Pick<State, 'projects'>, id: string) {
@@ -122,6 +108,8 @@ function displaySnapshot(state: State) {
       }
     }
   }
+  const release = project?.boards.find((b) => b.id === 'board-3')
+  if (release?.name === 'Защита проекта') release.name = releaseBoardName
   const board = project?.boards.find((b) => b.id === 'board-1')
   for (const column of board?.columns ?? []) {
     const card = column.cards.find((c) => c.id === 'card-12')

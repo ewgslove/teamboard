@@ -1,15 +1,8 @@
 import { Router, type Request, type Response } from 'express'
 import type { Pool } from 'pg'
-import { z } from 'zod'
-import {
-  coreResource,
-  createOAuth,
-  formHeaders,
-  InvalidGrant,
-  randomKey,
-  requestOptions,
-  type AuthOptions,
-} from './oauth.ts'
+import { coreResource, createOAuth, validCode, type AuthOptions } from './oauth.ts'
+import { deviceRequests } from './device.ts'
+import { loginRouter } from './login.ts'
 import { createSessions } from './sessions.ts'
 import { demoProfiles } from '../../shared/demoProfiles.ts'
 import { demoProfile } from '../validation.ts'
@@ -30,24 +23,14 @@ function fail(res: Response, code: keyof typeof messages) {
   res.status(status).json({ code, error: messages[code] })
 }
 
-const deviceResponse = z.union([
-  z.object({
-    status: z.literal('pending'),
-    client_name: z.string(),
-    resource: z.string(),
-    scope: z.string(),
-  }),
-  z.object({ status: z.enum(['approved', 'denied', 'already_approved', 'already_denied']) }),
-])
-
 export async function createAuth(pool: Pool, options: AuthOptions) {
   if (options.mode !== 'demo' && options.mode !== 'live') throw new Error('Неизвестный режим входа')
   const router = Router()
   const oauth = options.mode === 'live' ? createOAuth(options) : undefined
   const sessions = await createSessions(pool, options, oauth)
 
-  router.use(['/login', '/api/demo', '/api/logout', '/api/device'], (_req, res, next) => {
-    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
+  router.use(['/login', '/home', '/logout', '/api/demo', '/api/logout', '/api/device'], (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
     next()
   })
 
@@ -80,40 +63,15 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
     res.sendStatus(204)
   })
 
-  router.get('/login/callback', async (req, res) => {
-    if (!oauth) return res.redirect('/?loginError=demo')
-    const { state, code, error } = req.query
-    if (typeof state !== 'string' || !state) return res.redirect('/?loginError=state')
-    const verifier = await sessions.takeVerifier(req, res, state)
-    if (!verifier) return res.redirect('/?loginError=state')
-    if (error === 'access_denied' && code === undefined) return res.redirect('/?loginError=denied')
-    if (error !== undefined || typeof code !== 'string' || !code) return res.redirect('/?loginError=invalid')
-    try {
-      const tokens = await oauth.login(code, verifier)
-      await sessions.start(req, res, tokens.userId, tokens)
-      res.redirect('/')
-    } catch (reason) {
-      res.redirect(reason instanceof InvalidGrant ? '/?loginError=invalid' : '/?loginError=unavailable')
-    }
-  })
+  const remoteDevice = oauth && deviceRequests(oauth, sessions)
+  if (oauth && remoteDevice) {
+    router.use(loginRouter(oauth, sessions, remoteDevice))
+  } else {
+    router.get('/login', (req, res) => res.redirect(req.query.type ? '/?loginError=demo' : '/'))
+    router.get('/login/:provider', (_req, res) => res.redirect('/?loginError=demo'))
+  }
 
-  router.get('/login/:provider', async (req, res) => {
-    const { provider } = req.params
-    if (!oauth) return res.redirect('/?loginError=demo')
-    if (provider !== 'github' && provider !== 'yandex') return res.redirect('/?loginError=invalid')
-    try {
-      const state = randomKey()
-      const verifier = randomKey()
-      const url = await oauth.authorize(provider, state, verifier)
-      await sessions.beginLogin(res, state, verifier)
-      res.redirect(url)
-    } catch {
-      res.redirect('/?loginError=unavailable')
-    }
-  })
-
-  // AUT-26. Пользователь видит приложение и права перед решением.
-  // В ядро отправляется только user_id из проверенной сессии.
+  // Сохранён JSON-интерфейс для существующих клиентов Web.
   async function device(req: Request, res: Response) {
     const session = await sessions.session(req)
     if (!session) return fail(res, 'unauthorized')
@@ -125,10 +83,10 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
     if (typeof code !== 'string' || !code) return fail(res, 'invalid_request')
     if (post && action !== 'approve' && action !== 'deny') return fail(res, 'invalid_request')
     const user_code = code.trim().toUpperCase()
-    if (!/^[2-9BCDFGHJKLMNPQRSTVWXZ]{4}-[2-9BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(user_code)) {
+    if (!validCode.test(user_code)) {
       return fail(res, 'invalid_user_code')
     }
-    if (!oauth) {
+    if (!remoteDevice) {
       if (user_code !== 'W7KD-Q3RT') return fail(res, 'invalid_user_code')
       const hash = sessions.sessionKey(req)
       if (post) {
@@ -157,23 +115,9 @@ export async function createAuth(pool: Pool, options: AuthOptions) {
     }
 
     try {
-      const url = new URL(oauth.deviceUrl)
-      if (!post) url.searchParams.set('user_code', user_code)
-      const response = await fetch(url, {
-        ...requestOptions(),
-        ...(post && {
-          method: 'POST',
-          headers: formHeaders,
-          body: new URLSearchParams({ user_code, action, user_id: session.userId }),
-        }),
-      })
-      const data = await response.json()
-      if (response.status === 400) {
-        if (data.error === 'invalid_user_code' || data.error === 'expired_token') return fail(res, data.error)
-        return fail(res, 'invalid_request')
-      }
-      if (!response.ok) return fail(res, 'unavailable')
-      return res.json(deviceResponse.parse(data))
+      const data = await remoteDevice(req, session, user_code, action)
+      if (data.status === 'expired_token' || data.status === 'invalid_user_code') return fail(res, data.status)
+      return res.json(data)
     } catch {
       return fail(res, 'unavailable')
     }

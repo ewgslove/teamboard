@@ -10,11 +10,13 @@ const userId = z
   .refine((id) => id !== 'me')
 const profile = z.object({
   user_id: userId,
-  idp: z.enum(['yandex', 'github']),
   display_name: z.string().nullable(),
+})
+const ownProfile = profile.extend({
+  idp: z.enum(['yandex', 'github']),
+  system_role: z.enum(['user', 'admin']),
   created_at: z.union([z.string().min(1), z.int().nonnegative()]),
 })
-const ownProfile = profile.extend({ system_role: z.enum(['user', 'admin']) })
 const logoutResult = z.object({ deleted_sessions: z.int().nonnegative() })
 
 // Такой отказ относится только к accountToken. Сессию досок при нём сохраняем.
@@ -24,8 +26,7 @@ export class AccountTokenRejected extends ApiError {
   }
 }
 
-// AUT-13–15. Получение accountToken по AUT-30 ещё согласуется с ядром.
-// До согласования адаптер используется только в тестах, без маршрутов браузера.
+// AUT-13–15. Токен профиля действует только на сервере авторизации.
 export function createAccounts(oauth: ReturnType<typeof createOAuth>) {
   async function request(access: Access, path: string, method: 'GET' | 'POST'): Promise<unknown> {
     if (!userId.safeParse(access.userId).success) throw new ApiError(400, 'Некорректный пользователь.')
@@ -71,7 +72,7 @@ export function createAccounts(oauth: ReturnType<typeof createOAuth>) {
       return { id, name: result.data.display_name ?? '' }
     },
     async logoutAll(access: Access) {
-      const result = logoutResult.safeParse(await request(access, access.userId + '/logout', 'POST'))
+      const result = logoutResult.safeParse(await request(access, 'me/logout', 'POST'))
       if (!result.success) throw new ApiError(502, 'Выход со всех устройств не подтверждён.')
       return result.data.deleted_sessions
     },

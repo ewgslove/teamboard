@@ -282,8 +282,8 @@ test('Длинный запрос и подписи. Совпадение в к�
   const long = 'Очень длинное название задачи для проверки совпадений по концу текста '.repeat(2)
   await fixture(page, (data) => {
     const board = data.projects[0].boards[0]
-    board.name = 'Проект подготовки группы к защите в конце учебного семестра'
-    board.columns[0].name = 'Обсудить на встрече перед первой демонстрацией'
+    board.name = 'Подготовка первого большого выпуска приложения для команды продаж'
+    board.columns[0].name = 'Обсудить на встрече перед первым запуском продукта'
     const card = board.columns[0].cards[0]
     card.labels = ['Проверить все изменения']
     data.projects[0].members.find((member) => card.assigneeIds.includes(member.id))!.name =

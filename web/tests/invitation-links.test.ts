@@ -90,7 +90,7 @@ test('Приглашения между двумя экземплярами Web'
   await admin.query('CREATE SCHEMA ' + schema)
   // Промежуточная версия уже сохраняла профили, но без идентификаторов запросов.
   const oldBrowser = randomKey()
-  const oldProfile = { id: randomUUID(), name: 'Учебный профиль' }
+  const oldProfile = { id: randomUUID(), name: 'Первый профиль' }
   await pools[0].query(`CREATE TABLE web_demo_profiles (
       id text PRIMARY KEY, name text NOT NULL, browser_hash text NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now()
@@ -124,7 +124,7 @@ test('Приглашения между двумя экземплярами Web'
     assert.equal((await refreshed.json()).users.length, 5)
   })
 
-  await t.test('Рабочий режим не позволяет создать учебную сессию', async () => {
+  await t.test('Рабочий режим не позволяет создать локальную сессию', async () => {
     const live = await start(t, pools[0], liveCore('https://core.test'), 'live')
     assert.equal((await live('demo/profile', '', profileRequest('Пользователь'))).status, 400)
     assert.equal((await live('demo/login', '', owner)).status, 400)
@@ -175,7 +175,7 @@ test('Приглашения между двумя экземплярами Web'
   await t.test(
     'Одну ссылку может использовать ровно один человек, повтор не восстанавливает доступ',
     async () => {
-      const project = (await send(request({ type: 'createProject', name: 'Репетиция' }))).id
+      const project = (await send(request({ type: 'createProject', name: 'Планирование' }))).id
       const token = randomKey()
       await send(issue(project, token))
       await assert.rejects(second.change(guest, join(token, 'editor')), status(409))

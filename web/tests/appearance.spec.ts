@@ -5,7 +5,7 @@ import { boxCheck, button, capture, connect, option } from './helpers.ts'
 test.use({ hasTouch: true })
 
 const backgrounds = ['Альпы', 'Дюны', 'Озеро', 'Сумерки', 'Однотонный']
-const boards = ['Первая версия', 'Идеи', 'Защита проекта']
+const boards = ['Первая версия', 'Идеи', 'План релиза']
 const background = 'Фон доски'
 const picker = 'Выбрать доску'
 
@@ -206,8 +206,8 @@ for (const [width, height] of sizes) {
       await checkBoard(page, 'Идеи', 'plain')
       await page.reload()
       await checkBoard(page, 'Идеи', 'plain')
-      await choose(page, picker, 'Защита проекта', 'tap')
-      await checkBoard(page, 'Защита проекта', 'lake')
+      await choose(page, picker, 'План релиза', 'tap')
+      await checkBoard(page, 'План релиза', 'lake')
       await choose(page, picker, 'Первая версия', 'click')
       await checkBoard(page, 'Первая версия', 'dusk')
 
@@ -238,7 +238,7 @@ for (const [width, height] of sizes) {
     test(`Выбор доски с длинным названием в прокручиваемом меню · ${size}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.emulateMedia({ colorScheme })
-      const title = 'Согласование изменений в проекте перед защитой и проверка прав всех участников'
+      const title = 'Согласование изменений в проекте перед запуском и проверка прав всех участников'
       const last = 'Релиз ' + 'веб'.repeat(23)
       await page.route('**/api/workspace', async (route) => {
         const response = await route.fetch()

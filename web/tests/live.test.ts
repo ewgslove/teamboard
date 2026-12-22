@@ -23,14 +23,14 @@ async function listen(t: TestContext, app: express.Express) {
 const me = { id: 'student', name: 'Ирина' }
 const actor = { userId: me.id, accessToken: 'test-token' }
 const empty = { me, people: [], projects: [], invites: [] }
-const change: Change = { requestId: randomUUID(), command: { type: 'createProject', name: 'Практика' } }
+const change: Change = { requestId: randomUUID(), command: { type: 'createProject', name: 'Поддержка' } }
 const status = (code: number) => (error: unknown) =>
   error instanceof ApiError && error.status === code && !error.message.includes(actor.accessToken)
 
 test('Live. Чтение, запись и файл используют адрес ядра и Bearer', async (t) => {
-  const project = { id: 'course', name: 'Практика', members: [{ ...me, role: 'owner' }], boards: [] }
+  const project = { id: 'course', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [] }
   const result = { id: project.id, workspace: { ...empty, projects: [project] } }
-  const file = { name: 'Отчёт.txt', base64: Buffer.from('КФУ').toString('base64') }
+  const file = { name: 'Отчёт.txt', base64: Buffer.from('API').toString('base64') }
   const app = express()
   let received: unknown
   app.use(express.json(), (req, res, next) => {
@@ -180,7 +180,7 @@ test('Live. Предпросмотр, создание, отзыв и вступ
 test('Live. Старую колонку можно читать, при записи ядро должно вернуть сохранённые настройки', async (t) => {
   const column = { id: 'todo', name: 'План', cards: [], settings: undefined as unknown }
   const board = { id: 'board', name: 'Доска', columns: [column] }
-  const project = { id: 'course', name: 'Практика', members: [{ ...me, role: 'owner' }], boards: [board] }
+  const project = { id: 'course', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [board] }
   const workspace = { ...empty, projects: [project] }
   const settings = { icon: 'pin', color: 'purple', status: 'doing' } as const
   const update: Change = {
@@ -260,7 +260,7 @@ test('Live. Повреждённые данные и перенаправлен�
   await assert.rejects(core.attachment(actor, 'old'), status(502))
 })
 
-test('Live. Обрыв соединения не включает демо, повтор читает данные ядра', async (t) => {
+test('Live. Обрыв соединения не переключает режим, повтор читает данные ядра', async (t) => {
   const app = express()
   let online = false
   app.get('/workspace', (req, res) => {
@@ -295,12 +295,13 @@ test('AUT-20. Пример настроек Web указывает на ядро
   }
 })
 
-test('AUT-26. При общем AUTH_ISSUER и APP_ORIGIN нужен отдельный AUTH_DEVICE_BASE', async (t) => {
+test('AUT-26. Страница Web и серверное подтверждение устройства разделены по пути', async (t) => {
   const app = express()
   const origin = await listen(t, app)
   const options = { mode: 'live' as const, origin, issuer: origin, clientId: 'web', resource: 'urn:test' }
-  assert.throws(() => createOAuth(options), /AUTH_DEVICE_BASE/)
-  assert.throws(() => createOAuth({ ...options, deviceBase: origin + '/' }), /AUTH_DEVICE_BASE/)
+  assert.equal(createOAuth(options).deviceUrl, origin + '/oauth2/device/confirm')
+  assert.equal(createOAuth({ ...options, deviceBase: origin + '/' }).deviceUrl, origin + '/oauth2/device/confirm')
+  assert.throws(() => createOAuth({ ...options, deviceBase: 'http://remote.test' }), /HTTP/)
 
   app.get('/.well-known/oauth-authorization-server', (_req, res) =>
     res.json({

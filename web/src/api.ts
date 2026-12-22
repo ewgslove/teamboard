@@ -31,8 +31,10 @@ export async function request<T>(url: string, value?: unknown, expectedUser?: st
   if (response.status === 204 && ['/api/logout', '/api/demo/login', '/api/demo/profile'].includes(url))
     return undefined as T
   const data = await response.json().catch(() => null)
-  if (!response.ok)
-    throw new ApiError(response.status, data?.error || 'Сервер не ответил. Попробуйте ещё раз.')
+  if (!response.ok) {
+    const text = data?.error === 'unauthorized' ? 'Войдите в аккаунт заново.' : data?.error
+    throw new ApiError(response.status, text || 'Сервер не ответил. Попробуйте ещё раз.')
+  }
   // Заголовки уже пришли, но соединение могло прерваться при чтении тела.
   if (!data || (url === '/api/changes' && (!data.id || !data.workspace?.me?.id))) {
     throw new ApiError(502, 'Сервер прислал неполный ответ. Повторите попытку.')

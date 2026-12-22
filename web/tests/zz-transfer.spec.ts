@@ -3,15 +3,15 @@ import { button, capture, column, command, connect, workspace } from './helpers.
 
 test('Перенос мышью в режиме списка сохраняет положение задачи после перезагрузки', async ({ page }) => {
   await connect(page, 'member-1')
-  const projectId = (await command(page, { type: 'createProject', name: 'Практикум' })).id
+  const projectId = (await command(page, { type: 'createProject', name: 'Поддержка' })).id
   const boardId = (await command(page, { type: 'createBoard', projectId, name: 'Проверка списка' })).id
   const from = (await command(page, { type: 'createColumn', boardId, name: 'План' })).id
   const to = (await command(page, { type: 'createColumn', boardId, name: 'Обсуждение' })).id
   const fields = {
-    title: 'Выбрать тему курсовой',
+    title: 'Выбрать тему рассылки',
     description: '',
     assigneeIds: ['member-1'],
-    labels: ['КФУ'],
+    labels: ['API'],
     dueDate: null,
   }
   const moving = (await command(page, { type: 'createCard', columnId: from, fields })).id
@@ -24,7 +24,7 @@ test('Перенос мышью в режиме списка сохраняет 
   ).id
   await page.reload()
   await button(page, 'Выбрать проект').click()
-  await page.getByRole('button', { name: /Практикум/ }).click()
+  await page.getByRole('button', { name: /Поддержка/ }).click()
   await expect(page.locator('h1')).toHaveText('Проверка списка')
   await button(page, 'Список').click()
   const source = (await button(page, fields.title).boundingBox())!
@@ -56,7 +56,7 @@ test('Многострочное описание, ввод с клавиату�
   await button(page, 'Новая задача').click()
   const title = 'Проверить отчёт по разработке'
   const text =
-    'Сверить список проверок и приложить диаграмму к отчёту.\nОбсудить полученный результат с преподавателем.\nЗаписать замечания.'
+    'Сверить список проверок и приложить диаграмму к отчёту.\nОбсудить полученный результат с руководителем проекта.\nЗаписать замечания.'
   await page.getByPlaceholder('Название задачи').fill(title)
   const description = page.getByPlaceholder('Описание')
   await description.fill(text)

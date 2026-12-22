@@ -210,7 +210,7 @@ test('Узкий экран, длинные названия, прокрутка
     const response = await route.fetch()
     const json: Workspace = await response.json()
     const columns = json.projects[0].boards[0].columns
-    for (const name of ['Командное обсуждение', 'Обратная связь от преподавателя', 'Демонстрация', 'Архив']) {
+    for (const name of ['Командное обсуждение', 'Обратная связь от пользователей', 'Планирование', 'Архив']) {
       columns.push({ id: 'extra-' + columns.length, name, cards: [] })
     }
     await route.fulfill({ response, json })

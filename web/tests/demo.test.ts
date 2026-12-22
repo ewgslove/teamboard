@@ -17,7 +17,7 @@ const fields: CardFields = {
   description: 'Проверить даты и слайды',
   assigneeIds: [editor.userId],
   dueDate: '2027-01-19',
-  labels: ['Защита', 'КФУ'],
+  labels: ['Запуск', 'API'],
 }
 const file = { name: 'Файл.bin', base64: Buffer.from([0, 1, 254, 255]).toString('base64') }
 const status = (code: number) => (error: unknown) => error instanceof ApiError && error.status === code
@@ -109,7 +109,7 @@ test('Настройки колонки принимают только изве
   }
 })
 
-test('В старом демо меняются имена, но сохраняются роли, назначения и приглашения', () => {
+test('На существующих досках меняются имена, но сохраняются роли, назначения и приглашения', () => {
   const [project] = seedProjects()
   const member = project.members.find((m) => m.id === editor.userId)!
   member.name = 'Старое имя'
@@ -164,7 +164,7 @@ test(
     await admin.query('CREATE SCHEMA ' + schema)
     const [web, second] = await Promise.all(pools.map((pool) => createDemoCore(pool)))
     const send = (command: Command, files?: Change['files']) => web.change(owner, request(command, files))
-    const projectId = (await send({ type: 'createProject', name: 'Защита' })).id
+    const projectId = (await send({ type: 'createProject', name: 'Запуск' })).id
     const boardId = (await send({ type: 'createBoard', projectId, name: 'Первая версия' })).id
     const doing = (await send({ type: 'createColumn', boardId, name: 'В работе' })).id
     const done = (await send({ type: 'createColumn', boardId, name: 'Готово' })).id
@@ -178,6 +178,8 @@ test(
       const project = legacy.projects.find((p) => p.id === 'project-1')!
       const stand = (data: Pick<Workspace, 'projects'>) =>
         column(data, 'done').cards.find((c) => c.id === 'card-12')!
+      const release = project.boards.find(b => b.id === 'board-3')!
+      release.name = 'Защита проекта'
       project.name = 'Учебная команда'
       stand(legacy).title = 'Подготовить стенд для демо'
       legacy.invites.push({
@@ -195,6 +197,7 @@ test(
         const replay = await second.change(owner, create)
         for (const data of [first.workspace, replay.workspace, await second.read(owner)]) {
           assert.equal(data.projects.find((p) => p.id === project.id)?.name, 'Команда разработки')
+          assert.equal(data.projects.find(p => p.id === project.id)?.boards.find(b => b.id === release.id)?.name, 'План релиза')
           assert.deepEqual(stand(data), { ...stand(legacy), title: 'Подготовить стенд для показа' })
         }
         assert.equal((await second.preview(stranger, token)).projectName, 'Команда разработки')
@@ -203,6 +206,7 @@ test(
         assert.deepEqual(stored.projects, legacy.projects)
         assert.deepEqual(stored.invites, legacy.invites)
         project.name = 'Мой проект'
+        release.name = 'Свой план'
         stand(legacy).title = 'Свой заголовок'
         await store(legacy)
         assert.deepEqual((await web.read(owner)).projects, legacy.projects)

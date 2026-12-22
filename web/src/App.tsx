@@ -179,7 +179,7 @@ export function App() {
           close={close}
           signOut={signOut}
           changeUser={connect}
-          device={() => open({ kind: 'device' })}
+          device={() => (demo ? open({ kind: 'device' }) : location.assign('/login/device'))}
         />
       ) : view?.kind === 'device' ? (
         <Device close={close} demo={demo} userId={data.me.id} />

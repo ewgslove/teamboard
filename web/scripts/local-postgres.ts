@@ -62,7 +62,8 @@ export async function localPostgres(name: string, port: number) {
     postgresFlags: ['-h', '127.0.0.1'],
     onLog: (message) => {
       if (/FATAL|PANIC|ERROR/.test(message) && !message.includes('canceling statement due to user request')) {
-        console.error(message)
+        // PostgreSQL может дописать значения строки сессии и текст запроса после ошибки.
+        console.error(message.split(/\r?\n/, 1)[0].replace(/(ERROR|FATAL|PANIC):.*/, '$1'))
       }
     },
   })
