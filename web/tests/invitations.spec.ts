@@ -12,7 +12,7 @@ import {
   workspace,
 } from './helpers.ts'
 
-// Каждый проект получает свой ID. В других тестах доски и права учебной команды не меняются.
+// Каждый проект получает свой ID. В других тестах доски и права другой команды не меняются.
 async function prepare(page: Page) {
   await connect(page, 'member-1')
   const projectId = (await command(page, { type: 'createProject', name: 'Проект по приглашению' })).id
@@ -33,7 +33,7 @@ async function link(page: Page) {
   return url
 }
 
-test('Вход по приглашению из чистого браузера после исчерпания списка демо-профилей', async ({
+test('Вход по приглашению из чистого браузера после исчерпания списка локальных профилей', async ({
   page,
   browser,
 }) => {

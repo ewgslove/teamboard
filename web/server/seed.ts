@@ -54,6 +54,7 @@ function card(
   }
 }
 
+export const releaseBoardName = 'План релиза'
 export const initialProjectName = 'Команда разработки'
 export const initialStandTitle = 'Подготовить стенд для показа'
 
@@ -165,7 +166,7 @@ export function seedProjects(): Project[] {
         },
         {
           id: 'board-3',
-          name: 'Защита проекта',
+          name: releaseBoardName,
           columns: [
             {
               id: 'todo-talk',

@@ -19,12 +19,12 @@ async function create(page: Page, name: string) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
-test('Защита. Два пользователя, две копии Web, перенос с сохранением полей', async ({ page, browser }) => {
+test('Два пользователя, две копии Web, перенос с сохранением полей', async ({ page, browser }) => {
   await page.goto('/')
   await page.locator('.workspace-button').click()
   await button(page, 'Новый проект').click()
   const created = page.waitForResponse('**/api/changes')
-  await create(page, 'Проект для защиты')
+  await create(page, 'План на декабрь')
   // При повторном прогоне в одной базе название уже может встречаться.
   const projectId: string = (await (await created).json()).id
   await button(page, 'Создать доску').click()
@@ -56,7 +56,7 @@ test('Защита. Два пользователя, две копии Web, пе
 
   const title = 'Подготовить отчёт'
   const description = 'Собрать результаты группы и приложить диаграмму.'
-  const body = Buffer.from('Сценарий защиты КФУ')
+  const body = Buffer.from('План проверки релиза')
   await button(page, 'Добавить задачу в «В работе»').click()
   await page.getByPlaceholder('Название задачи').fill(title)
   await page.getByPlaceholder('Описание').fill(description)

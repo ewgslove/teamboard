@@ -17,7 +17,7 @@ const settings = (page: Page, name: string) => button(page, 'Настроить 
 const saved = async (page: Page) => (await workspace(page)).projects[0].boards[0].columns
 const marks = '.column-preview, [data-lifted], [data-insert], [data-moving]'
 
-// Тесты двигают первую колонку общей учебной доски. Возвращаем её на место даже при ошибке проверки.
+// Тесты двигают первую колонку общей доски. Возвращаем её на место даже при ошибке проверки.
 const test = base.extend<{ original: Column[] }>({
   original: async ({ page }, use) => {
     await connect(page, 'member-1')
