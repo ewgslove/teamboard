@@ -3,7 +3,7 @@
   font-family: var(--font);
   font-optical-sizing: auto;
   color-scheme: light;
-  /* Telegram Nodes, 3:61641 и 3:63802. Отдельные оттенки для списков и форм. */
+  /* Отдельные оттенки для списков и форм. */
   --bg: #f2f2f6;
   --list-bg: #f2f2f6;
   --side-tint: #f4f6f9;
@@ -13,7 +13,7 @@
   --ink: #2c2d2e;
   --muted: #87898f;
   --secondary: #676a72;
-  /* Telegram iOS Kit, 6023:1587. У текста и заливок с белой надписью — контраст от 4,5:1. */
+  /* Для кнопок с белой надписью используем более тёмную заливку. */
   --accent: #008bff;
   --action: #006fb8;
   --tint: #e3f3ff;

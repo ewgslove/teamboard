@@ -12,7 +12,7 @@ type Attempt = {
   early: boolean
 }
 
-// WEB-09–13. Два экземпляра Web могут продолжить один вход.
+// Два экземпляра Web могут продолжить один вход.
 // Храним хеш ключа из cookie. Код для ручного ввода в таблицу не записываем.
 export function loginAttempts(pool: Pool, key: (browser: string) => string) {
   async function begin(previous: string | null, device?: Device, verifier = randomKey()) {

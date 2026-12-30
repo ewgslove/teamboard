@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { action, button, capture, column, connect, boxCheck, fixture, settleSheet } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
-  test('Сверка с фреймами Nodes на 375 × 812 · ' + theme, async ({ page }) => {
+  test('Размеры и расположение панелей проектов, участников, задач и профиля на 375 × 812 · ' + theme, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme })
     await page.setViewportSize({ width: 375, height: 812 })
     await connect(page, 'member-1')

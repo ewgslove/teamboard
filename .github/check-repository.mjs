@@ -19,8 +19,9 @@ for (const file of tracked('--ignored', '--exclude-per-directory=.gitignore')) {
 }
 
 const required = [
-  'README.md', 'CONTRIBUTING.md', 'docs/PLAN.md',
-  'CODE_OF_CONDUCT.md', 'SECURITY.md', 'ACCESSIBILITY.md',
+  'README.md', 'CONTRIBUTING.md', 'docs/ARCHITECTURE.md',
+  'docs/mcp/README.md', 'docs/mcp/examples.json',
+  '.github/SECURITY.md', 'web/ACCESSIBILITY.md',
   '.github/pull_request_template.md',
   '.github/ISSUE_TEMPLATE/config.yml', '.github/ISSUE_TEMPLATE/01-bug.yml',
   '.github/ISSUE_TEMPLATE/02-task.yml', '.github/ISSUE_TEMPLATE/03-accessibility.yml',

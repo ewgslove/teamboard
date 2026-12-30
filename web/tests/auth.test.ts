@@ -145,7 +145,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     assert.equal((await second.call('/who', sid)).status, 401)
   })
 
-  await t.test('AUT-20. При invalid_target нет ни обмена кода, ни сессии', async () => {
+  await t.test('При invalid_target нет ни обмена кода, ни сессии', async () => {
     const grants = tracking.grants
     tracking.fault = 'invalid-target'
     const { browser, path } = await begin('yandex')
@@ -216,7 +216,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     tracking.fault = ''
   })
 
-  await t.test('AUT-26. Подтверждает именно вошедший пользователь', async () => {
+  await t.test('Вход на новом устройстве подтверждает пользователь текущей сессии', async () => {
     const sid = await login()
     const info = await call('/api/device?user_code=' + userCode, sid)
     assert.deepEqual(await info.json(), { status: 'pending', client_name: 'Telegram', scope, resource })
@@ -235,7 +235,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     tracking.fault = ''
   })
 
-  await t.test('WEB-04, WEB-06 и WEB-08. Страница входа, неверный маршрут, права и разрешённые методы', async () => {
+  await t.test('Страница входа, неверный маршрут, права и разрешённые методы', async () => {
     const web = await makeApp(pool, options, liveCore(options.issuer!))
     const local = await listen(t, web)
     const get = (path: string, cookie = '') =>
@@ -275,7 +275,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     await call('/logout', sid, {})
   })
 
-  await t.test('WEB-09–13. Продолжение входа, смена способа и однократное получение результата', async () => {
+  await t.test('Продолжение входа, смена способа и однократное получение результата', async () => {
     const poll = '/login/code/poll'
     const a = await begin()
     const b = await begin('github', a.browser)
@@ -309,7 +309,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     }
   })
 
-  await t.test('WEB-14–17. Два устройства, кэш профиля и сбой выхода на всех устройствах', async () => {
+  await t.test('Два устройства, кэш профиля и сбой выхода на всех устройствах', async () => {
     const existing = await login()
     const fresh = cookieOf(await second.call('/login?type=code'), 'auth_session_id')
     const url = '/login/device'

@@ -67,7 +67,7 @@ function trustedOrigin(value: string) {
 export const requestOptions = () => ({ redirect: 'error' as const, signal: AbortSignal.timeout(5000) })
 export const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded' }
 
-// AUT-06. Даже адреса из discovery сверяем с настроенным сервером авторизации.
+// Проверяем, что адреса из метаданных принадлежат настроенному серверу авторизации.
 async function discover(issuer: string) {
   const response = await fetch(issuer + '/.well-known/oauth-authorization-server', requestOptions())
   if (!response.ok) throw new Error('Сервер авторизации недоступен')
@@ -94,7 +94,7 @@ export function createOAuth(options: AuthOptions) {
     throw new Error('Для входа нужны адрес сервера авторизации, идентификатор клиента и ресурс')
   }
   const issuer = trustedOrigin(options.issuer)
-  // AUT-20. Доскам и профилям нужны разные аудитории. Не исправляем URI молча.
+  // Доскам и профилям нужны разные аудитории. Проверяем точное совпадение URI.
   if (
     resource === 'urn:corp:internal' ||
     /[^\x21-\x7e]/.test(resource) ||
@@ -142,13 +142,13 @@ export function createOAuth(options: AuthOptions) {
   async function checkResponse(data: z.infer<typeof accessResponse>, audience: string, started: number) {
     const verified = await verifyAccess(data.access_token, audience)
     if (canonicalScope(verified.scope) !== canonicalScope(data.scope)) throw new InvalidToken()
-    // AUT-04.1. Учитываем и срок из ответа, и время истечения подписанного токена.
+    // Учитываем и срок из ответа, и время истечения подписанного токена.
     const expires = Math.min(started + data.expires_in * 1000, verified.expiresAt)
     if (expires <= Date.now()) throw new InvalidToken()
     return { userId: verified.userId, validUntil: new Date(expires) }
   }
 
-  // AUT-27–29, 31. Только опрос устройства допускает промежуточный ответ.
+  // Только опрос устройства допускает промежуточный ответ.
   async function exchange(grant: Record<string, string>): Promise<Tokens>
   async function exchange(grant: Record<string, string>, poll: true): Promise<PollResult>
   async function exchange(grant: Record<string, string>, poll = false): Promise<PollResult> {
@@ -174,7 +174,7 @@ export function createOAuth(options: AuthOptions) {
     }
   }
 
-  // WEB-12. Браузер получает код для ручного ввода и ссылку на страницу Web.
+  // Браузер получает код для ручного ввода и ссылку на страницу Web.
   async function startDevice(verifier: string) {
     if (!clientSecret) throw new Error('Для входа по коду нужен AUTH_CLIENT_SECRET')
     const server = await metadata()
@@ -189,7 +189,7 @@ export function createOAuth(options: AuthOptions) {
     const parsed = deviceResponse.safeParse(await response.json())
     if (!parsed.success) throw new Error('Сервер не подтвердил данные входа')
     const data = parsed.data
-    // AUT-25 указывает /oauth2/device/confirm. Страница ввода кода в WEB-14 открывается на /login/device.
+    // Сервер подтверждает код через /oauth2/device/confirm, а пользователь вводит его на /login/device.
     const page = origin + '/login/device'
     const query = '?user_code=' + data.user_code
     if (
@@ -218,7 +218,7 @@ export function createOAuth(options: AuthOptions) {
     )
   }
 
-  // AUT-04.1 и AUT-07. Назначение определяет вызывающий серверный код.
+  // Назначение определяет вызывающий серверный код.
   async function verifyAccess(token: string, audience: string) {
     const server = await metadata()
     const { payload, protectedHeader } = await jwtVerify(token, server.keys, {
@@ -252,7 +252,7 @@ export function createOAuth(options: AuthOptions) {
     return { userId: payload.sub, expiresAt: payload.exp * 1000, scope: granted.data }
   }
 
-  // AUT-30. Обмен не затрагивает пару токенов для досок.
+  // Обмен не затрагивает пару токенов для досок.
   async function exchangeAccount(access: { userId: string; accessToken?: string }) {
     if (!access.accessToken) throw new InvalidToken()
     const subject = await verifyAccess(access.accessToken, target.resource)
@@ -275,7 +275,7 @@ export function createOAuth(options: AuthOptions) {
     return { token: result.data.access_token, validUntil: verified.validUntil }
   }
 
-  // AUT-13–15. Для /users нужен отдельный токен самого сервера авторизации.
+  // Для /users нужен отдельный токен самого сервера авторизации.
   async function verifyAccountToken(userId: string, token: string) {
     const subject = await verifyAccess(token, issuer)
     if (subject.userId !== userId) throw new InvalidToken()

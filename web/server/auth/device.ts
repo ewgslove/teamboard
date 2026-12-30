@@ -18,7 +18,7 @@ const preview = z.union([
   z.object({ status: z.enum(['already_approved', 'already_denied']) }),
 ])
 
-// AUT-26. В тело не попадают ни ID пользователя, ни токен для API досок.
+// В тело не попадают ни ID пользователя, ни токен для API досок.
 export function deviceRequests(oauth: ReturnType<typeof createOAuth>, sessions: Sessions) {
   return async (req: Request, actor: Actor, user_code: string, action?: 'approve' | 'deny') => {
     const { accountToken } = await sessions.account(req, actor)

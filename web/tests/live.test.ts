@@ -23,7 +23,7 @@ async function listen(t: TestContext, app: express.Express) {
   return 'http://127.0.0.1:' + address.port
 }
 
-const me = { id: 'student', name: 'Ирина' }
+const me = { id: 'user-1', name: 'Ирина' }
 const actor = { userId: me.id, accessToken: 'test-token' }
 const empty = { me, people: [], projects: [], invites: [] }
 const change: Change = { requestId: randomUUID(), command: { type: 'createProject', name: 'Поддержка' } }
@@ -104,7 +104,7 @@ test('MCP. Примеры пяти инструментов согласуютс
 })
 
 test('Live. Чтение, запись и файл используют адрес ядра и Bearer', async (t) => {
-  const project = { id: 'course', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [] }
+  const project = { id: 'support', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [] }
   const result = { id: project.id, workspace: { ...empty, projects: [project] } }
   const file = { name: 'Отчёт.txt', base64: Buffer.from('API').toString('base64') }
   const app = express()
@@ -256,7 +256,7 @@ test('Live. Предпросмотр, создание, отзыв и вступ
 test('Live. Старую колонку можно читать, при записи ядро должно вернуть сохранённые настройки', async (t) => {
   const column = { id: 'todo', name: 'План', cards: [], settings: undefined as unknown }
   const board = { id: 'board', name: 'Доска', columns: [column] }
-  const project = { id: 'course', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [board] }
+  const project = { id: 'support', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [board] }
   const workspace = { ...empty, projects: [project] }
   const settings = { icon: 'pin', color: 'purple', status: 'doing' } as const
   const update: Change = {
@@ -349,7 +349,7 @@ test('Live. Обрыв соединения не переключает режи
   assert.deepEqual(await core.read(actor), empty)
 })
 
-test('AUT-20. Пример настроек Web указывает на ядро, опечатки видны до начала входа', () => {
+test('Пример настроек Web указывает на ядро, опечатки видны до начала входа', () => {
   const example = parseEnv(readFileSync(new URL('../.env.example', import.meta.url), 'utf8'))
   assert.equal(example.AUTH_RESOURCE, 'urn:core:internal')
   const options = {
@@ -371,7 +371,7 @@ test('AUT-20. Пример настроек Web указывает на ядро
   }
 })
 
-test('AUT-26. Страница Web и серверное подтверждение устройства разделены по пути', async (t) => {
+test('Страница Web и серверное подтверждение устройства разделены по пути', async (t) => {
   const app = express()
   const origin = await listen(t, app)
   const options = { mode: 'live' as const, origin, issuer: origin, clientId: 'web', resource: 'urn:test' }

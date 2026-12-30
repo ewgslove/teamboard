@@ -18,7 +18,7 @@ async function setup(t: TestContext) {
   return { ...fixture, issuer, oauth: createOAuth(fixture.options) }
 }
 
-test('AUT-30. Обмен проверяет владельца, ресурс, тип токена и оба срока действия', async (t) => {
+test('Обмен проверяет владельца, ресурс, тип токена и оба срока действия', async (t) => {
   const { oauth, user, issuer, tracking, issueToken } = await setup(t)
   const actor = { userId: user, accessToken: await issueToken(resource) }
   await assert.rejects(oauth.exchangeAccount({ userId: user }), InvalidToken)
@@ -41,7 +41,7 @@ test('AUT-30. Обмен проверяет владельца, ресурс, т
   assert.equal(tracking.refreshes, 0)
 })
 
-test('WEB-12 и WEB-13. Проверка адреса, ожидание, отказ, одобрение и однократная выдача сессии', async (t) => {
+test('Вход по коду устройства. Проверка адреса, ожидание, отказ, одобрение и однократная выдача сессии', async (t) => {
   const { oauth, options, user, tracking, issueToken } = await setup(t)
   const actor = { userId: user, accessToken: await issueToken(resource) }
   const { token } = await oauth.exchangeAccount(actor)
