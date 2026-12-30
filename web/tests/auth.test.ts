@@ -235,7 +235,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     tracking.fault = ''
   })
 
-  await t.test('WEB-02–04. Страница входа, неверный маршрут, права и разрешённые методы', async () => {
+  await t.test('WEB-04, WEB-06 и WEB-08. Страница входа, неверный маршрут, права и разрешённые методы', async () => {
     const web = await makeApp(pool, options, liveCore(options.issuer!))
     const local = await listen(t, web)
     const get = (path: string, cookie = '') =>
@@ -275,7 +275,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     await call('/logout', sid, {})
   })
 
-  await t.test('WEB-05–09. Продолжение входа, смена способа и однократное получение результата', async () => {
+  await t.test('WEB-09–13. Продолжение входа, смена способа и однократное получение результата', async () => {
     const poll = '/login/code/poll'
     const a = await begin()
     const b = await begin('github', a.browser)
@@ -309,7 +309,7 @@ test('OAuth ядра. Два экземпляра Web, общий PostgreSQL и 
     }
   })
 
-  await t.test('WEB-10–13. Два устройства, кэш профиля и сбой выхода на всех устройствах', async () => {
+  await t.test('WEB-14–17. Два устройства, кэш профиля и сбой выхода на всех устройствах', async () => {
     const existing = await login()
     const fresh = cookieOf(await second.call('/login?type=code'), 'auth_session_id')
     const url = '/login/device'

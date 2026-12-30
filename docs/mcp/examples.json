@@ -1,0 +1,140 @@
+{
+  "initial": {
+    "me": { "id": "member-1", "name": "Ирина" },
+    "people": [],
+    "invites": [],
+    "projects": [{
+      "id": "project-1",
+      "name": "Команда разработки",
+      "members": [{ "id": "member-1", "name": "Ирина", "role": "owner" }],
+      "boards": [{
+        "id": "board-1",
+        "name": "Первая версия",
+        "columns": [
+          { "id": "doing", "name": "В работе", "cards": [] },
+          { "id": "done", "name": "Готово", "cards": [] }
+        ]
+      }]
+    }]
+  },
+  "list_projects": {
+    "arguments": {},
+    "result": { "projects": [{ "id": "project-1", "name": "Команда разработки" }] }
+  },
+  "list_boards": {
+    "arguments": { "projectId": "project-1" },
+    "result": { "boards": [{ "id": "board-1", "name": "Первая версия" }] }
+  },
+  "create_card": {
+    "arguments": { "columnId": "doing", "title": "Подготовить отчёт" },
+    "change": {
+      "requestId": "e3ec88fa-7fc6-4f07-9ddd-8ac860155359",
+      "command": {
+        "type": "createCard",
+        "columnId": "doing",
+        "fields": {
+          "title": "Подготовить отчёт",
+          "description": "",
+          "assigneeIds": [],
+          "dueDate": null,
+          "labels": []
+        }
+      }
+    },
+    "response": {
+      "id": "card-1",
+      "workspace": {
+        "me": { "id": "member-1", "name": "Ирина" },
+        "people": [],
+        "invites": [],
+        "projects": [{
+          "id": "project-1",
+          "name": "Команда разработки",
+          "members": [{ "id": "member-1", "name": "Ирина", "role": "owner" }],
+          "boards": [{
+            "id": "board-1",
+            "name": "Первая версия",
+            "columns": [
+              {
+                "id": "doing",
+                "name": "В работе",
+                "cards": [{
+                  "id": "card-1", "version": 1, "title": "Подготовить отчёт",
+                  "description": "", "assigneeIds": [], "dueDate": null, "labels": [], "attachments": []
+                }]
+              },
+              { "id": "done", "name": "Готово", "cards": [] }
+            ]
+          }]
+        }]
+      }
+    },
+    "result": {
+      "id": "card-1", "boardId": "board-1", "columnId": "doing",
+      "title": "Подготовить отчёт", "assigneeIds": [], "version": 1
+    }
+  },
+  "get_board": {
+    "arguments": { "boardId": "board-1" },
+    "result": {
+      "id": "board-1",
+      "name": "Первая версия",
+      "columns": [
+        {
+          "id": "doing",
+          "name": "В работе",
+          "cards": [{ "id": "card-1", "title": "Подготовить отчёт", "assigneeIds": [], "version": 1 }]
+        },
+        { "id": "done", "name": "Готово", "cards": [] }
+      ]
+    }
+  },
+  "move_card": {
+    "arguments": { "cardId": "card-1", "columnId": "done", "version": 1 },
+    "change": {
+      "requestId": "4982ae94-d48d-4802-be1b-7afee57ca831",
+      "command": { "type": "moveCard", "cardId": "card-1", "columnId": "done", "version": 1 }
+    },
+    "response": {
+      "id": "card-1",
+      "workspace": {
+        "me": { "id": "member-1", "name": "Ирина" },
+        "people": [],
+        "invites": [],
+        "projects": [{
+          "id": "project-1",
+          "name": "Команда разработки",
+          "members": [{ "id": "member-1", "name": "Ирина", "role": "owner" }],
+          "boards": [{
+            "id": "board-1",
+            "name": "Первая версия",
+            "columns": [
+              { "id": "doing", "name": "В работе", "cards": [] },
+              {
+                "id": "done",
+                "name": "Готово",
+                "cards": [{
+                  "id": "card-1", "version": 2, "title": "Подготовить отчёт",
+                  "description": "", "assigneeIds": [], "dueDate": null, "labels": [], "attachments": []
+                }]
+              }
+            ]
+          }]
+        }]
+      }
+    },
+    "result": {
+      "id": "card-1", "boardId": "board-1", "columnId": "done",
+      "title": "Подготовить отчёт", "assigneeIds": [], "version": 2
+    }
+  },
+  "errors": [
+    { "status": 400, "body": { "error": "invalid_request" } },
+    { "status": 401, "body": { "error": "unauthorized" } },
+    { "status": 403, "body": { "error": "forbidden" } },
+    { "status": 404, "body": { "error": "not_found" } },
+    { "status": 409, "body": { "error": "version_conflict" } },
+    { "status": 409, "body": { "error": "request_id_reused" } },
+    { "status": 503, "body": { "error": "unavailable" } }
+  ]
+}

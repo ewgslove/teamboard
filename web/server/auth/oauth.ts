@@ -174,7 +174,7 @@ export function createOAuth(options: AuthOptions) {
     }
   }
 
-  // WEB-08. В браузер передаём только код человека и адрес страницы Web.
+  // WEB-12. Браузер получает код для ручного ввода и ссылку на страницу Web.
   async function startDevice(verifier: string) {
     if (!clientSecret) throw new Error('Для входа по коду нужен AUTH_CLIENT_SECRET')
     const server = await metadata()
@@ -189,7 +189,7 @@ export function createOAuth(options: AuthOptions) {
     const parsed = deviceResponse.safeParse(await response.json())
     if (!parsed.success) throw new Error('Сервер не подтвердил данные входа')
     const data = parsed.data
-    // AUT-25 пока указывает /oauth2/device/confirm, а WEB-10 выделяет отдельную страницу.
+    // AUT-25 указывает /oauth2/device/confirm. Страница ввода кода в WEB-14 открывается на /login/device.
     const page = origin + '/login/device'
     const query = '?user_code=' + data.user_code
     if (
