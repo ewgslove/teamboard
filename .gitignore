@@ -9,6 +9,7 @@
 *.pfx
 secrets/
 .local/
+/web/design/
 
 # Build and test outputs
 build/
