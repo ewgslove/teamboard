@@ -5,10 +5,13 @@ import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { test, type TestContext } from 'node:test'
 import express from 'express'
+import examples from '../../docs/mcp/examples.json' with { type: 'json' }
 import { createOAuth, randomKey } from '../server/auth/oauth.ts'
+import { apply } from '../server/demo/workspace.ts'
 import { liveCore } from '../server/live.ts'
+import { parseChange } from '../server/validation.ts'
 import { defaultColumnSettings } from '../shared/columnSettings.ts'
-import { ApiError, type Change } from '../shared/model.ts'
+import { ApiError, type Change, type Workspace } from '../shared/model.ts'
 
 // Каждый тест получает свободный порт на этом компьютере. База и реальные ключи не нужны.
 async function listen(t: TestContext, app: express.Express) {
@@ -26,6 +29,79 @@ const empty = { me, people: [], projects: [], invites: [] }
 const change: Change = { requestId: randomUUID(), command: { type: 'createProject', name: 'Поддержка' } }
 const status = (code: number) => (error: unknown) =>
   error instanceof ApiError && error.status === code && !error.message.includes(actor.accessToken)
+
+test('MCP. Примеры пяти инструментов согласуются с HTTP-клиентом и командами доски', async (t) => {
+  const { initial, list_projects, list_boards, create_card, get_board, move_card } = examples
+  const user = { ...actor, userId: initial.me.id }
+  const app = express()
+  let snapshot: unknown = initial
+  const writes: unknown[] = []
+  app.use(express.json(), (req, res, next) => {
+    if (req.get('Authorization') !== 'Bearer ' + user.accessToken) return res.sendStatus(401)
+    next()
+  })
+  app.get('/v1/workspace', (_req, res) => res.json(snapshot))
+  app.post('/v1/changes', (req, res) => {
+    const example = [create_card, move_card][writes.length]
+    writes.push(req.body)
+    snapshot = example.response.workspace
+    res.json(example.response)
+  })
+  const core = liveCore((await listen(t, app)) + '/v1')
+  const state = await core.read(user)
+  assert.deepEqual(state, initial)
+  const summary = ({ id, name }: { id: string; name: string }) => ({ id, name })
+  assert.deepEqual(list_projects.arguments, {})
+  assert.deepEqual(list_projects.result, { projects: state.projects.map(summary) })
+  const project = state.projects.find((p) => p.id === list_boards.arguments.projectId)
+  assert.ok(project)
+  assert.deepEqual(list_boards.result, { boards: project.boards.map(summary) })
+
+  const create = parseChange(create_card.change)
+  const move = parseChange(move_card.change)
+  assert.notEqual(create.requestId, move.requestId)
+  assert.deepEqual(create.command, {
+    type: 'createCard', columnId: create_card.arguments.columnId,
+    fields: { title: create_card.arguments.title, description: '', assigneeIds: [], dueDate: null, labels: [] },
+  })
+  assert.deepEqual(move.command, { type: 'moveCard', ...move_card.arguments })
+
+  function checkCard(data: Workspace, expected: typeof create_card.result) {
+    const board = data.projects.flatMap((p) => p.boards).find((b) => b.id === expected.boardId)
+    assert.ok(board)
+    const cards = board.columns.flatMap((col) => col.cards.map(({ id, title, version, assigneeIds }) =>
+      ({ id, title, version, assigneeIds, boardId: board.id, columnId: col.id })))
+    assert.deepEqual(cards, [expected])
+    return board
+  }
+
+  // Встроенная доска генерирует случайный ID. Только для сравнения подставляем ID из примера.
+  const created = await core.change(user, create)
+  const generated = apply(state, state.me, create.command, [])
+  const card = project.boards.flatMap((b) => b.columns).flatMap((c) => c.cards).find((c) => c.id === generated.id)
+  assert.ok(card)
+  card.id = created.id
+  assert.deepEqual(created, { id: create_card.result.id, workspace: state })
+  const afterCreate = await core.read(user)
+  assert.deepEqual(afterCreate, state)
+  const board = checkCard(afterCreate, create_card.result)
+  assert.equal(board.id, get_board.arguments.boardId)
+  assert.deepEqual(get_board.result, {
+    ...summary(board),
+    columns: board.columns.map((col) => ({
+      ...summary(col),
+      cards: col.cards.map(({ id, title, version, assigneeIds }) => ({ id, title, version, assigneeIds })),
+    })),
+  })
+
+  const moved = await core.change(user, move)
+  const saved = apply(state, state.me, move.command, [])
+  assert.deepEqual(moved, { id: saved.id, workspace: state })
+  assert.deepEqual(writes, [create_card.change, move_card.change])
+  checkCard(moved.workspace, move_card.result)
+  assert.throws(() => apply(state, state.me, move.command, []), status(409))
+  assert.deepEqual(await core.read(user), state)
+})
 
 test('Live. Чтение, запись и файл используют адрес ядра и Bearer', async (t) => {
   const project = { id: 'course', name: 'Поддержка', members: [{ ...me, role: 'owner' }], boards: [] }
