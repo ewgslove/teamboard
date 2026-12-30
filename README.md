@@ -2,16 +2,16 @@
 
 Канбан-доски для командной работы. Создавайте задачи, назначайте исполнителей, следите за сроками и храните файлы в карточках.
 
-**[Команда и задачи модулей](docs/PLAN.md#команда)** · [Как отправить изменения](CONTRIBUTING.md) · [Локальный запуск](#локальный-запуск)
+**[Локальный запуск](#локальный-запуск)** · [Как пользоваться доской](web/README.md#как-пользоваться-доской) · [Архитектура](docs/ARCHITECTURE.md) · [Как внести изменения](CONTRIBUTING.md)
 
-Сейчас можно запустить [Web](web/README.md) со встроенным сервером досок. Для [ядра](core/README.md), [MCP](mcp/README.md) и [Telegram](telegram/README.md) подготовлены описания и структура каталогов. [Примеры запросов к ядру](docs/mcp/README.md) можно проверить локально уже сейчас.
+[Веб-приложение](web/README.md) работает локально со встроенным сервером досок и PostgreSQL. Отдельное [ядро](core/README.md), [Telegram-бот](telegram/README.md) и [MCP-сервер](mcp/README.md) пока описаны только в документации. [Примеры запросов к API](docs/mcp/README.md#запуск-проверки) можно проверить без этих сервисов.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
   <img alt="Доска «Первая версия» с задачами в четырёх колонках от «К выполнению» до «Готово»" src="docs/images/board-light.png">
 </picture>
 
-[Доска на телефоне](web/README.md#доска-на-телефоне) · [Горячие клавиши](web/README.md#управление-с-клавиатуры) · [Доступность](ACCESSIBILITY.md)
+[Доска на телефоне](web/README.md#доска-на-телефоне) · [Горячие клавиши](web/README.md#управление-с-клавиатуры) · [Доступность](web/ACCESSIBILITY.md)
 
 ## Локальный запуск
 
@@ -31,4 +31,4 @@ npm start
 
 **Готовые профили доступны без пароля.** Используйте вымышленные данные и не открывайте локальный сервер для общего доступа.
 
-[Сообщить об ошибке](https://github.com/ewgslove/teamboard/issues/new/choose) · [Задать вопрос](https://github.com/ewgslove/teamboard/discussions) · [Безопасность](SECURITY.md)
+[Сообщить об ошибке](https://github.com/ewgslove/teamboard/issues/new/choose) · [Задать вопрос](https://github.com/ewgslove/teamboard/discussions) · [Безопасность](.github/SECURITY.md)
