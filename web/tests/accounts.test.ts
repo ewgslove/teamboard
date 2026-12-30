@@ -9,7 +9,7 @@ import { configureIssuer, resource } from './issuer.ts'
 
 const status = (code: number) => (error: unknown) => error instanceof ApiError && error.status === code
 
-test('AUT-13–15. Профили и выход с отдельным токеном сервера авторизации', async (t) => {
+test('Профили и выход с отдельным токеном сервера авторизации', async (t) => {
   const app = express()
   const users = express.Router()
   app.use('/users', users)

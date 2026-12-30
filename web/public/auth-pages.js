@@ -55,7 +55,7 @@ function restart(reason) {
   location.replace('/login')
 }
 
-// WEB-13. Следующий запрос начинается только после ответа на предыдущий.
+// Следующий запрос начинается только после ответа на предыдущий.
 const progress = document.querySelector('[data-interval]')
 if (progress) {
   let delay = Math.max(1, Number(progress.dataset.interval)) * 1000

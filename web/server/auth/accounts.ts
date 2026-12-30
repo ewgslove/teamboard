@@ -26,7 +26,7 @@ export class AccountTokenRejected extends ApiError {
   }
 }
 
-// AUT-13–15. Токен профиля действует только на сервере авторизации.
+// Токен профиля действует только на сервере авторизации.
 export function createAccounts(oauth: ReturnType<typeof createOAuth>) {
   async function request(access: Access, path: string, method: 'GET' | 'POST'): Promise<unknown> {
     if (!userId.safeParse(access.userId).success) throw new ApiError(400, 'Некорректный пользователь.')

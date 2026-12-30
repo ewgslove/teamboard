@@ -349,7 +349,7 @@ test('Live. Обрыв соединения не переключает режи
   assert.deepEqual(await core.read(actor), empty)
 })
 
-test('AUT-20. Пример настроек Web указывает на ядро, опечатки видны до начала входа', () => {
+test('Пример настроек Web указывает на ядро, опечатки видны до начала входа', () => {
   const example = parseEnv(readFileSync(new URL('../.env.example', import.meta.url), 'utf8'))
   assert.equal(example.AUTH_RESOURCE, 'urn:core:internal')
   const options = {
@@ -371,7 +371,7 @@ test('AUT-20. Пример настроек Web указывает на ядро
   }
 })
 
-test('AUT-26. Страница Web и серверное подтверждение устройства разделены по пути', async (t) => {
+test('Страница Web и серверное подтверждение устройства разделены по пути', async (t) => {
   const app = express()
   const origin = await listen(t, app)
   const options = { mode: 'live' as const, origin, issuer: origin, clientId: 'web', resource: 'urn:test' }
