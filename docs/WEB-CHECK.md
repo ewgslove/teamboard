@@ -1,6 +1,6 @@
 # Сверка Tandem Web с заданием от 27 декабря
 
-Сравнили [Web на 48bccd7](https://github.com/ewgslove/teamboard/tree/48bccd75bd12e4b870ad017265e6924343922381/web) с [редакцией задания 93655a6](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/details/Web-бэкенд/ReadMe.md) от 27 декабря 2026 года. В [плане интеграции](PLAN.md#контракты) пока закреплена предыдущая редакция. Изменения ниже требуют отдельной реализации или решения команды.
+Сравнили [Web на 48bccd7](https://github.com/ewgslove/teamboard/tree/48bccd75bd12e4b870ad017265e6924343922381/web) с [заданием от 27 декабря 2026 года](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/details/Web-бэкенд/ReadMe.md). В [предыдущей редакции](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/7daebec126c22f1aecd61e9bb6f98a05588cdd57/02_practice/03_group_projects/details/Web-бэкенд) нумерация отличалась. Ниже используем новые номера WEB-01–17. [План интеграции](PLAN.md#контракты) описывает, что команде ещё нужно согласовать.
 
 ## Что разобрать в первую очередь
 
@@ -38,5 +38,5 @@
 
 - Сборка Web с локальным обработчиком `live` и без пользовательской сессии. `GET /api/v1/workspace` и `POST /api/v1/changes` вернули `404 not_found`. Те же запросы без `/v1` вернули `401 unauthorized`. Для POST передавали штатный `Origin`. Неизвестная страница вернула HTML 404, неизвестный путь API — JSON 404. `GET /api/changes` вернул 405 с `Allow: POST`.
 - [Тесты сессий](../web/tests/auth.test.ts) проверяют два экземпляра Web, продление входа, повторный callback, параллельное обновление, код устройства и выход. [Тесты обмена](../web/tests/grants.test.ts) и [заглушка издателя](../web/tests/issuer.ts) воспроизводят срок 45 секунд. Эти тесты фиксируют текущее поведение, поэтому их успешное прохождение не закрывает различия с заданием.
-- [Браузерный сценарий](../web/tests/login.spec.ts) использует локальные HTTP-сервисы. Для повтора выполните [штатные проверки Web](../web/README.md#проверки). Номера WEB в старых комментариях и названиях тестов относятся к предыдущей редакции.
+- [Браузерный сценарий](../web/tests/login.spec.ts) использует локальные HTTP-сервисы. Для повтора выполните [штатные проверки Web](../web/README.md#проверки).
 - Для разграничения прав и ресурсов ориентировались на [OWASP ASVS 5.0.0](https://owasp.org/www-project-application-security-verification-standard/), пункты 7.4.1, 8.2.2, 8.3.3, 9.2.3 и 10.3.2. Проверку прав на стороне общего ядра можно будет провести после его подключения.

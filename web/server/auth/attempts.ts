@@ -12,8 +12,8 @@ type Attempt = {
   early: boolean
 }
 
-// WEB-05–09. Два экземпляра Web могут продолжить один вход.
-// Ключ из cookie и код, который видит пользователь, не сохраняются в открытом виде.
+// WEB-09–13. Два экземпляра Web могут продолжить один вход.
+// Храним хеш ключа из cookie. Код для ручного ввода в таблицу не записываем.
 export function loginAttempts(pool: Pool, key: (browser: string) => string) {
   async function begin(previous: string | null, device?: Device, verifier = randomKey()) {
     await pool.query('DELETE FROM web_login_attempts WHERE expires_at <= now()')

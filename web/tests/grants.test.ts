@@ -41,7 +41,7 @@ test('AUT-30. Обмен проверяет владельца, ресурс, т
   assert.equal(tracking.refreshes, 0)
 })
 
-test('WEB-08 и WEB-09. Проверка адреса, ожидание, отказ, одобрение и однократная выдача сессии', async (t) => {
+test('WEB-12 и WEB-13. Проверка адреса, ожидание, отказ, одобрение и однократная выдача сессии', async (t) => {
   const { oauth, options, user, tracking, issueToken } = await setup(t)
   const actor = { userId: user, accessToken: await issueToken(resource) }
   const { token } = await oauth.exchangeAccount(actor)

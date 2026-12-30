@@ -253,7 +253,7 @@ export async function createSessions(
     }
   }
 
-  // WEB-11–13. Доступ к профилю отделён от доступа к доскам.
+  // WEB-07.1. Для профиля нужен отдельный токен сервера авторизации.
   async function account(req: Request, actor: Session) {
     if (!oauth || !actor.accessToken) throw new InvalidGrant()
     const hash = sessionKey(req)
