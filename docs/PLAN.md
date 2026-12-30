@@ -4,6 +4,8 @@
 
 Первая цель — создать задачу в Telegram, открыть её в браузере и перенести через MCP. Для этого все три клиента должны читать и менять одну доску через API ядра. Пока Web работает самостоятельно, а в тестах запросы других клиентов [имитируются](../web/tests/board.spec.ts).
 
+[Проект контракта MCP с ядром](mcp/README.md) · [Примеры запросов и ответов](mcp/examples.json) · [Сверка Web с новым заданием](WEB-CHECK.md)
+
 ## Команда
 
 | Модуль | Назначение | Ответственный |
@@ -43,9 +45,9 @@
 
 ## Контракты
 
-Для интеграции используем редакцию от 22 декабря 2026 года. Перед изменением общего API сверьтесь с [текущей версией](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/main/02_practice/03_group_projects/details) и согласуйте изменения с авторами клиентов.
+Исходный план опирается на редакцию от 22 декабря 2026 года. В [редакции от 27 декабря](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/details/Web-бэкенд/ReadMe.md) сценарии Web перенумерованы и дополнены до WEB-17. [Сверка с кодом](WEB-CHECK.md) показывает, какие изменения ещё нужно согласовать. Перед изменением общего API сверьтесь с [текущей версией](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/main/02_practice/03_group_projects/details) и согласуйте изменения с авторами клиентов.
 
-| Спецификация | Что сверять |
+| Спецификация от 22 декабря | Что сверять |
 | --- | --- |
 | [Web-бэкенд](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/7daebec126c22f1aecd61e9bb6f98a05588cdd57/02_practice/03_group_projects/details/Web-бэкенд) | WEB-01–03 — страницы и API, WEB-04–07 — вход через провайдера, WEB-08–12 — вход по коду, WEB-13 — выход |
 | [Сервер авторизации](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/7daebec126c22f1aecd61e9bb6f98a05588cdd57/02_practice/03_group_projects/details/Ядро/Сервер_авторизации/ReadMe.md) | AUT-01–12 — данные и клиенты, AUT-13–19 — профили и права, AUT-20–26 — способы входа, AUT-27–31 — выдача и обмен токенов |
