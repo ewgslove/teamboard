@@ -1,6 +1,6 @@
 # Telegram-бот Tandem
 
-[Команда](../README.md#команда) · [Архитектура](../docs/ARCHITECTURE.md) · [API досок](../core/README.md#api-досок) · [Примеры запросов к ядру](../docs/mcp/examples.json)
+[Команда](../README.md#команда) · [Архитектура](../docs/ARCHITECTURE.md) · [API досок](../docs/API.md) · [Регистрация и вход по коду](../docs/AUTH.md#вход-по-коду) · [Примеры запросов к ядру](../docs/mcp/examples.json)
 
 Бот позволит открывать доски и менять задачи прямо в чате. Пока в `telegram/src/` нет кода.
 
