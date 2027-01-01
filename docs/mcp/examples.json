@@ -135,6 +135,8 @@
     { "status": 404, "body": { "error": "not_found" } },
     { "status": 409, "body": { "error": "version_conflict" } },
     { "status": 409, "body": { "error": "request_id_reused" } },
+    { "status": 409, "body": { "error": "conflict" } },
+    { "status": 413, "body": { "error": "payload_too_large" } },
     { "status": 503, "body": { "error": "unavailable" } }
   ]
 }

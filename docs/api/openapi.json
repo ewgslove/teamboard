@@ -1,0 +1,1055 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Tandem · API досок",
+    "version": "1.0.0-draft",
+    "description": "Проект контракта для Web, Telegram и MCP. Все пути относительно CORE_URL. Проверки прав, сроков, байтов и версий описаны в docs/API.md. Адрес приведён для примера."
+  },
+  "servers": [{"url": "https://core.example.org/v1", "description": "Замените на адрес своего ядра"}],
+  "security": [{"coreBearer": []}],
+  "paths": {
+    "/workspace": {
+      "get": {
+        "operationId": "readWorkspace",
+        "summary": "Доски и приглашения текущего пользователя",
+        "responses": {
+          "200": {
+            "description": "Снимок с учётом членства в проектах",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Workspace"},
+                "examples": {
+                  "initial": {
+                    "value": {
+                      "me": {"id": "member-1", "name": "Ирина"},
+                      "people": [],
+                      "invites": [],
+                      "projects": [
+                        {
+                          "id": "project-1",
+                          "name": "Команда разработки",
+                          "members": [{"id": "member-1", "name": "Ирина", "role": "owner"}],
+                          "boards": [
+                            {
+                              "id": "board-1",
+                              "name": "Первая версия",
+                              "columns": [
+                                {"id": "doing", "name": "В работе", "cards": []},
+                                {"id": "done", "name": "Готово", "cards": []}
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "invited": {
+                    "summary": "Приглашение до вступления. Сами доски пока недоступны",
+                    "value": {
+                      "me": {"id": "member-2", "name": "Олег"},
+                      "people": [],
+                      "projects": [],
+                      "invites": [
+                        {
+                          "id": "invite-1",
+                          "projectId": "project-1",
+                          "projectName": "Команда разработки",
+                          "person": {"id": "member-2", "name": "Олег"},
+                          "role": "editor"
+                        }
+                      ]
+                    }
+                  },
+                  "owner": {
+                    "summary": "Отдельный проект владельца со ссылкой и файлом",
+                    "value": {
+                      "me": {"id": "member-1", "name": "Ирина"},
+                      "people": [],
+                      "invites": [],
+                      "projects": [
+                        {
+                          "id": "project-1",
+                          "name": "Команда разработки",
+                          "members": [{"id": "member-1", "name": "Ирина", "role": "owner"}],
+                          "boards": [
+                            {
+                              "id": "board-1",
+                              "name": "Первая версия",
+                              "columns": [
+                                {
+                                  "id": "doing",
+                                  "name": "В работе",
+                                  "cards": [
+                                    {
+                                      "id": "card-1",
+                                      "version": 2,
+                                      "title": "Подготовить отчёт",
+                                      "description": "",
+                                      "assigneeIds": ["member-1"],
+                                      "dueDate": null,
+                                      "labels": [],
+                                      "attachments": [{"id": "file-1", "name": "notes.txt", "size": 2}]
+                                    }
+                                  ],
+                                  "settings": {"icon": "clock", "color": "blue", "status": "doing"}
+                                },
+                                {"id": "done", "name": "Готово", "cards": []}
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "inviteLinks": [
+                        {
+                          "id": "link-1",
+                          "projectId": "project-1",
+                          "role": "editor",
+                          "expiresAt": "2030-01-08T10:00:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "503": {"$ref": "#/components/responses/Error503"}
+        }
+      }
+    },
+    "/changes": {
+      "post": {
+        "operationId": "applyChange",
+        "summary": "Выполнить одну команду от имени пользователя",
+        "description": "Новое действие получает UUID. Для повтора одной команды сохраняются UUID и всё тело. Предложенный срок хранения результата от 24 часов. Примеры независимы, кроме пронумерованных шагов 1–3.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/Change"},
+              "examples": {
+                "createProject": {
+                  "summary": "Создать проект",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000001",
+                    "command": {"type": "createProject", "name": "Команда разработки"}
+                  }
+                },
+                "createBoard": {
+                  "summary": "Добавить доску",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000002",
+                    "command": {"type": "createBoard", "projectId": "project-1", "name": "Первая версия"}
+                  }
+                },
+                "createColumn": {
+                  "summary": "Добавить колонку",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000003",
+                    "command": {
+                      "type": "createColumn",
+                      "boardId": "board-1",
+                      "name": "В работе",
+                      "settings": {"icon": "clock", "color": "blue", "status": "doing"}
+                    }
+                  }
+                },
+                "renameColumn": {
+                  "summary": "Переименовать колонку",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000004",
+                    "command": {"type": "renameColumn", "columnId": "doing", "expectedName": "В работе", "name": "В процессе"}
+                  }
+                },
+                "updateColumn": {
+                  "summary": "Сменить статус колонки",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000005",
+                    "command": {
+                      "type": "updateColumn",
+                      "columnId": "doing",
+                      "expectedName": "В работе",
+                      "expectedSettings": {"icon": "clock", "color": "blue", "status": "doing"},
+                      "name": "На проверке",
+                      "settings": {"icon": "wait", "color": "orange", "status": "review"}
+                    }
+                  }
+                },
+                "moveColumn": {
+                  "summary": "Поставить колонку перед другой",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000006",
+                    "command": {"type": "moveColumn", "columnId": "done", "beforeId": "doing"}
+                  }
+                },
+                "invite": {
+                  "summary": "Пригласить по ID",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000007",
+                    "command": {"type": "invite", "projectId": "project-1", "userId": "member-2", "role": "editor"}
+                  }
+                },
+                "createInviteLink": {
+                  "summary": "Создать ссылку (все нули вместо случайных байтов)",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000008",
+                    "command": {
+                      "type": "createInviteLink",
+                      "projectId": "project-1",
+                      "role": "editor",
+                      "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                    }
+                  }
+                },
+                "revokeInviteLink": {
+                  "summary": "Отозвать ссылку",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000009",
+                    "command": {"type": "revokeInviteLink", "linkId": "link-1"}
+                  }
+                },
+                "joinByLink": {
+                  "summary": "Подтвердить роль после просмотра",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000010",
+                    "command": {
+                      "type": "joinByLink",
+                      "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                      "expectedRole": "editor"
+                    }
+                  }
+                },
+                "respond": {
+                  "summary": "Принять приглашение",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000011",
+                    "command": {"type": "respond", "inviteId": "invite-1", "accept": true}
+                  }
+                },
+                "cancelInvite": {
+                  "summary": "Отменить приглашение",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000012",
+                    "command": {"type": "cancelInvite", "inviteId": "invite-1"}
+                  }
+                },
+                "access": {
+                  "summary": "Оставить участнику только чтение",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000013",
+                    "command": {"type": "access", "projectId": "project-1", "userId": "member-2", "role": "viewer"}
+                  }
+                },
+                "createCard": {
+                  "summary": "1. Создать задачу в Telegram",
+                  "value": {
+                    "requestId": "e3ec88fa-7fc6-4f07-9ddd-8ac860155359",
+                    "command": {
+                      "type": "createCard",
+                      "columnId": "doing",
+                      "fields": {
+                        "title": "Подготовить отчёт",
+                        "description": "",
+                        "assigneeIds": [],
+                        "dueDate": null,
+                        "labels": []
+                      }
+                    }
+                  }
+                },
+                "updateCard": {
+                  "summary": "2. Назначить исполнителя через Web",
+                  "value": {
+                    "requestId": "8ae5d922-269a-443e-96e4-9a7efba2ee76",
+                    "command": {
+                      "type": "updateCard",
+                      "cardId": "card-1",
+                      "columnId": "doing",
+                      "version": 1,
+                      "fields": {
+                        "title": "Подготовить отчёт",
+                        "description": "",
+                        "assigneeIds": ["member-1"],
+                        "dueDate": null,
+                        "labels": []
+                      },
+                      "removeFiles": []
+                    }
+                  }
+                },
+                "moveCard": {
+                  "summary": "3. Перенести через MCP после назначения",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000015",
+                    "command": {"type": "moveCard", "cardId": "card-1", "columnId": "done", "version": 2}
+                  }
+                },
+                "attachFile": {
+                  "summary": "Отдельный пример создания с файлом",
+                  "value": {
+                    "requestId": "00000000-0000-4000-8000-000000000099",
+                    "command": {
+                      "type": "createCard",
+                      "columnId": "doing",
+                      "fields": {
+                        "title": "Подготовить отчёт",
+                        "description": "",
+                        "assigneeIds": [],
+                        "dueDate": null,
+                        "labels": []
+                      }
+                    },
+                    "files": [{"name": "notes.txt", "base64": "T0s="}]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ID результата и актуальный снимок",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Changed"},
+                "examples": {
+                  "createCard": {
+                    "summary": "Создана карточка версии 1",
+                    "value": {
+                      "id": "card-1",
+                      "workspace": {
+                        "me": {"id": "member-1", "name": "Ирина"},
+                        "people": [],
+                        "invites": [],
+                        "projects": [
+                          {
+                            "id": "project-1",
+                            "name": "Команда разработки",
+                            "members": [{"id": "member-1", "name": "Ирина", "role": "owner"}],
+                            "boards": [
+                              {
+                                "id": "board-1",
+                                "name": "Первая версия",
+                                "columns": [
+                                  {
+                                    "id": "doing",
+                                    "name": "В работе",
+                                    "cards": [
+                                      {
+                                        "id": "card-1",
+                                        "version": 1,
+                                        "title": "Подготовить отчёт",
+                                        "description": "",
+                                        "assigneeIds": [],
+                                        "dueDate": null,
+                                        "labels": [],
+                                        "attachments": []
+                                      }
+                                    ]
+                                  },
+                                  {"id": "done", "name": "Готово", "cards": []}
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "updateCard": {
+                    "summary": "Назначен исполнитель, версия 2",
+                    "value": {
+                      "id": "card-1",
+                      "workspace": {
+                        "me": {"id": "member-1", "name": "Ирина"},
+                        "people": [],
+                        "invites": [],
+                        "projects": [
+                          {
+                            "id": "project-1",
+                            "name": "Команда разработки",
+                            "members": [{"id": "member-1", "name": "Ирина", "role": "owner"}],
+                            "boards": [
+                              {
+                                "id": "board-1",
+                                "name": "Первая версия",
+                                "columns": [
+                                  {
+                                    "id": "doing",
+                                    "name": "В работе",
+                                    "cards": [
+                                      {
+                                        "id": "card-1",
+                                        "version": 2,
+                                        "title": "Подготовить отчёт",
+                                        "description": "",
+                                        "assigneeIds": ["member-1"],
+                                        "dueDate": null,
+                                        "labels": [],
+                                        "attachments": []
+                                      }
+                                    ]
+                                  },
+                                  {"id": "done", "name": "Готово", "cards": []}
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "moveCard": {
+                    "summary": "Исполнитель сохранён, версия 3",
+                    "value": {
+                      "id": "card-1",
+                      "workspace": {
+                        "me": {"id": "member-1", "name": "Ирина"},
+                        "people": [],
+                        "invites": [],
+                        "projects": [
+                          {
+                            "id": "project-1",
+                            "name": "Команда разработки",
+                            "members": [{"id": "member-1", "name": "Ирина", "role": "owner"}],
+                            "boards": [
+                              {
+                                "id": "board-1",
+                                "name": "Первая версия",
+                                "columns": [
+                                  {"id": "doing", "name": "В работе", "cards": []},
+                                  {
+                                    "id": "done",
+                                    "name": "Готово",
+                                    "cards": [
+                                      {
+                                        "id": "card-1",
+                                        "version": 3,
+                                        "title": "Подготовить отчёт",
+                                        "description": "",
+                                        "assigneeIds": ["member-1"],
+                                        "dueDate": null,
+                                        "labels": [],
+                                        "attachments": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"},
+          "409": {"$ref": "#/components/responses/Error409"},
+          "413": {"$ref": "#/components/responses/Error413"},
+          "503": {"$ref": "#/components/responses/Error503"}
+        }
+      }
+    },
+    "/invitations/preview": {
+      "post": {
+        "operationId": "previewInvitation",
+        "summary": "Показать условия ссылки без вступления",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PreviewRequest"},
+              "examples": {"preview": {"value": {"token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Условия для текущего пользователя",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvitePreview"},
+                "examples": {
+                  "preview": {
+                    "value": {
+                      "projectId": "project-1",
+                      "projectName": "Команда разработки",
+                      "role": "editor",
+                      "expiresAt": "2030-01-08T10:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"},
+          "503": {"$ref": "#/components/responses/Error503"}
+        }
+      }
+    },
+    "/files/{id}": {
+      "get": {
+        "operationId": "readAttachment",
+        "summary": "Прочитать файл после проверки прав на проект",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {"$ref": "#/components/schemas/Id"},
+            "example": "file-1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Имя и содержимое в Base64",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/File"},
+                "examples": {"notes": {"value": {"name": "notes.txt", "base64": "T0s="}}}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"},
+          "503": {"$ref": "#/components/responses/Error503"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "coreBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Токен пользователя с aud=urn:core:internal"
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Ошибочные поля запроса",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error400"},
+            "examples": {"invalid_request": {"value": {"error": "invalid_request"}}}
+          }
+        }
+      },
+      "Error401": {
+        "description": "Нужен действующий токен ядра",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error401"},
+            "examples": {"unauthorized": {"value": {"error": "unauthorized"}}}
+          }
+        }
+      },
+      "Error403": {
+        "description": "Нет доступа",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error403"},
+            "examples": {"forbidden": {"value": {"error": "forbidden"}}}
+          }
+        }
+      },
+      "Error404": {
+        "description": "Объект не найден или недоступен",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error404"},
+            "examples": {"not_found": {"value": {"error": "not_found"}}}
+          }
+        }
+      },
+      "Error409": {
+        "description": "Состояние изменилось или UUID занят другой командой",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error409"},
+            "examples": {
+              "version_conflict": {"value": {"error": "version_conflict"}},
+              "request_id_reused": {"value": {"error": "request_id_reused"}},
+              "conflict": {"value": {"error": "conflict"}}
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Превышен размер запроса",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error413"},
+            "examples": {"payload_too_large": {"value": {"error": "payload_too_large"}}}
+          }
+        }
+      },
+      "Error503": {
+        "description": "Сервис недоступен. При повторе записи сохранить тот же requestId",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error503"},
+            "examples": {"unavailable": {"value": {"error": "unavailable"}}}
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"},
+      "Name": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S"},
+      "Version": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+      "InvitationRole": {"type": "string", "enum": ["editor", "viewer"]},
+      "InvitationToken": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+        "writeOnly": true,
+        "description": "32 случайных байта в Base64URL без дополнения. В журнал не записывать."
+      },
+      "ColumnSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["icon", "color", "status"],
+        "properties": {
+          "icon": {
+            "type": "string",
+            "enum": ["empty", "clock", "wait", "done", "star", "pin", "bolt", "heart", "bookmark", "rocket", "tag", "calendar"]
+          },
+          "color": {"type": "string", "enum": ["gray", "blue", "cyan", "green", "orange", "red", "pink", "purple"]},
+          "status": {"type": "string", "enum": ["todo", "doing", "review", "done"]}
+        }
+      },
+      "Person": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {"id": {"$ref": "#/components/schemas/Id"}, "name": {"type": "string"}}
+      },
+      "Member": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "role"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "name": {"type": "string"},
+          "role": {"type": "string", "enum": ["owner", "editor", "viewer"]}
+        }
+      },
+      "Workspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["me", "people", "projects", "invites"],
+        "properties": {
+          "me": {"$ref": "#/components/schemas/Person"},
+          "people": {"type": "array", "items": {"$ref": "#/components/schemas/Person"}},
+          "projects": {"type": "array", "items": {"$ref": "#/components/schemas/Project"}},
+          "invites": {"type": "array", "items": {"$ref": "#/components/schemas/InviteRecord"}},
+          "inviteLinks": {"type": "array", "items": {"$ref": "#/components/schemas/InviteLink"}}
+        }
+      },
+      "Project": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "members", "boards"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "members": {"type": "array", "items": {"$ref": "#/components/schemas/Member"}},
+          "boards": {"type": "array", "items": {"$ref": "#/components/schemas/Board"}}
+        }
+      },
+      "Board": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "columns"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "columns": {"type": "array", "items": {"$ref": "#/components/schemas/Column"}}
+        }
+      },
+      "Column": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "cards"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "settings": {"$ref": "#/components/schemas/ColumnSettings"},
+          "cards": {"type": "array", "items": {"$ref": "#/components/schemas/Card"}}
+        }
+      },
+      "Card": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version", "title", "description", "assigneeIds", "dueDate", "labels", "attachments"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "version": {"$ref": "#/components/schemas/Version"},
+          "title": {"$ref": "#/components/schemas/Title"},
+          "description": {"$ref": "#/components/schemas/Description"},
+          "assigneeIds": {"$ref": "#/components/schemas/Assignees"},
+          "dueDate": {"$ref": "#/components/schemas/DueDate"},
+          "labels": {"$ref": "#/components/schemas/Labels"},
+          "attachments": {"type": "array", "items": {"$ref": "#/components/schemas/Attachment"}, "maxItems": 5}
+        }
+      },
+      "Title": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S"},
+      "Description": {"type": "string", "maxLength": 5000},
+      "Assignees": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true},
+      "DueDate": {"oneOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+      "Labels": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1, "maxLength": 32, "pattern": "\\S"},
+        "uniqueItems": true,
+        "maxItems": 10
+      },
+      "CardFields": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "description", "assigneeIds", "dueDate", "labels"],
+        "properties": {
+          "title": {"$ref": "#/components/schemas/Title"},
+          "description": {"$ref": "#/components/schemas/Description"},
+          "assigneeIds": {"$ref": "#/components/schemas/Assignees"},
+          "dueDate": {"$ref": "#/components/schemas/DueDate"},
+          "labels": {"$ref": "#/components/schemas/Labels"}
+        }
+      },
+      "FileName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "allOf": [
+          {"type": "string", "pattern": "\\S"},
+          {"type": "string", "pattern": "^[^/\\\\\\x00-\\x1F\\x7F-\\x9F]+$"}
+        ]
+      },
+      "Attachment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "size"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/FileName"},
+          "size": {"type": "integer", "minimum": 0, "maximum": 5242880}
+        }
+      },
+      "File": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "base64"],
+        "properties": {
+          "name": {"$ref": "#/components/schemas/FileName"},
+          "base64": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "maxLength": 6990508,
+            "description": "Стандартный Base64 с дополнением. После декодирования не более 5 МиБ. Сервер проверяет байты и каноническую запись.",
+            "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+          }
+        }
+      },
+      "Invite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "projectId", "userId", "role"],
+        "properties": {
+          "type": {"type": "string", "const": "invite"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "userId": {"$ref": "#/components/schemas/Id"},
+          "role": {"$ref": "#/components/schemas/InvitationRole"}
+        }
+      },
+      "InviteLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "projectId", "role", "expiresAt"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "role": {"$ref": "#/components/schemas/InvitationRole"},
+          "expiresAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["token"],
+        "properties": {"token": {"$ref": "#/components/schemas/InvitationToken"}}
+      },
+      "InvitePreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["projectId", "projectName", "role", "expiresAt"],
+        "properties": {
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "projectName": {"$ref": "#/components/schemas/Name"},
+          "role": {"$ref": "#/components/schemas/InvitationRole"},
+          "expiresAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "Changed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "workspace"],
+        "properties": {"id": {"$ref": "#/components/schemas/Id"}, "workspace": {"$ref": "#/components/schemas/Workspace"}}
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "command"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid"},
+          "command": {"$ref": "#/components/schemas/Command"},
+          "files": {"type": "array", "items": {"$ref": "#/components/schemas/File"}, "maxItems": 5}
+        },
+        "anyOf": [
+          {"type": "object", "properties": {"files": {"type": "array", "items": {}, "maxItems": 0}}},
+          {
+            "type": "object",
+            "properties": {
+              "command": {"type": "object", "properties": {"type": {"type": "string", "enum": ["createCard", "updateCard"]}}}
+            }
+          }
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {"$ref": "#/components/schemas/CreateProject"},
+          {"$ref": "#/components/schemas/CreateBoard"},
+          {"$ref": "#/components/schemas/CreateColumn"},
+          {"$ref": "#/components/schemas/RenameColumn"},
+          {"$ref": "#/components/schemas/UpdateColumn"},
+          {"$ref": "#/components/schemas/MoveColumn"},
+          {"$ref": "#/components/schemas/Invite"},
+          {"$ref": "#/components/schemas/CreateInviteLink"},
+          {"$ref": "#/components/schemas/RevokeInviteLink"},
+          {"$ref": "#/components/schemas/JoinByLink"},
+          {"$ref": "#/components/schemas/Respond"},
+          {"$ref": "#/components/schemas/CancelInvite"},
+          {"$ref": "#/components/schemas/Access"},
+          {"$ref": "#/components/schemas/CreateCard"},
+          {"$ref": "#/components/schemas/UpdateCard"},
+          {"$ref": "#/components/schemas/MoveCard"}
+        ]
+      },
+      "CreateProject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "name"],
+        "properties": {"type": {"type": "string", "const": "createProject"}, "name": {"$ref": "#/components/schemas/Name"}}
+      },
+      "CreateBoard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "projectId", "name"],
+        "properties": {
+          "type": {"type": "string", "const": "createBoard"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"}
+        }
+      },
+      "CreateColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "boardId", "name"],
+        "properties": {
+          "type": {"type": "string", "const": "createColumn"},
+          "boardId": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "settings": {"$ref": "#/components/schemas/ColumnSettings"}
+        }
+      },
+      "RenameColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "columnId", "name", "expectedName"],
+        "properties": {
+          "type": {"type": "string", "const": "renameColumn"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "expectedName": {"$ref": "#/components/schemas/Name"}
+        }
+      },
+      "UpdateColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "columnId", "name", "expectedName", "expectedSettings", "settings"],
+        "properties": {
+          "type": {"type": "string", "const": "updateColumn"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "name": {"$ref": "#/components/schemas/Name"},
+          "expectedName": {"$ref": "#/components/schemas/Name"},
+          "expectedSettings": {"$ref": "#/components/schemas/ColumnSettings"},
+          "settings": {"$ref": "#/components/schemas/ColumnSettings"}
+        }
+      },
+      "MoveColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "columnId"],
+        "properties": {
+          "type": {"type": "string", "const": "moveColumn"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "beforeId": {"$ref": "#/components/schemas/Id"}
+        }
+      },
+      "CreateInviteLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "projectId", "role", "token"],
+        "properties": {
+          "type": {"type": "string", "const": "createInviteLink"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "role": {"$ref": "#/components/schemas/InvitationRole"},
+          "token": {"$ref": "#/components/schemas/InvitationToken"}
+        }
+      },
+      "RevokeInviteLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "linkId"],
+        "properties": {"type": {"type": "string", "const": "revokeInviteLink"}, "linkId": {"$ref": "#/components/schemas/Id"}}
+      },
+      "JoinByLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "token", "expectedRole"],
+        "properties": {
+          "type": {"type": "string", "const": "joinByLink"},
+          "token": {"$ref": "#/components/schemas/InvitationToken"},
+          "expectedRole": {"$ref": "#/components/schemas/InvitationRole"}
+        }
+      },
+      "Respond": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "inviteId", "accept"],
+        "properties": {
+          "type": {"type": "string", "const": "respond"},
+          "inviteId": {"$ref": "#/components/schemas/Id"},
+          "accept": {"type": "boolean"}
+        }
+      },
+      "CancelInvite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "inviteId"],
+        "properties": {"type": {"type": "string", "const": "cancelInvite"}, "inviteId": {"$ref": "#/components/schemas/Id"}}
+      },
+      "Access": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "projectId", "userId", "role"],
+        "properties": {
+          "type": {"type": "string", "const": "access"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "userId": {"$ref": "#/components/schemas/Id"},
+          "role": {"type": "string", "enum": ["editor", "viewer", "remove"]}
+        }
+      },
+      "CreateCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "columnId", "fields"],
+        "properties": {
+          "type": {"type": "string", "const": "createCard"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "fields": {"$ref": "#/components/schemas/CardFields"}
+        }
+      },
+      "UpdateCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "cardId", "version", "fields", "columnId", "removeFiles"],
+        "properties": {
+          "type": {"type": "string", "const": "updateCard"},
+          "cardId": {"$ref": "#/components/schemas/Id"},
+          "version": {"$ref": "#/components/schemas/Version"},
+          "fields": {"$ref": "#/components/schemas/CardFields"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "removeFiles": {"type": "array", "items": {"$ref": "#/components/schemas/Id"}, "uniqueItems": true, "maxItems": 5}
+        }
+      },
+      "MoveCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "cardId", "version", "columnId"],
+        "properties": {
+          "type": {"type": "string", "const": "moveCard"},
+          "cardId": {"$ref": "#/components/schemas/Id"},
+          "version": {"$ref": "#/components/schemas/Version"},
+          "columnId": {"$ref": "#/components/schemas/Id"},
+          "beforeId": {"$ref": "#/components/schemas/Id"}
+        }
+      },
+      "Error400": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["invalid_request"]}}
+      },
+      "Error401": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["unauthorized"]}}
+      },
+      "Error403": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["forbidden"]}}
+      },
+      "Error404": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["not_found"]}}
+      },
+      "Error409": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["version_conflict", "request_id_reused", "conflict"]}}
+      },
+      "Error413": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["payload_too_large"]}}
+      },
+      "Error503": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["unavailable"]}}
+      },
+      "InviteRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "projectId", "projectName", "person", "role"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Id"},
+          "projectId": {"$ref": "#/components/schemas/Id"},
+          "projectName": {"$ref": "#/components/schemas/Name"},
+          "person": {"$ref": "#/components/schemas/Person"},
+          "role": {"$ref": "#/components/schemas/InvitationRole"}
+        }
+      }
+    }
+  }
+}
