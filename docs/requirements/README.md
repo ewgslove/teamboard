@@ -29,7 +29,7 @@
 
 **Обязательные шаги** опубликованных сценариев выполняем по порядку. Пропуск или изменение согласуем с преподавателем практики заранее. Дополнять сценарии можно, если сохраняется требуемое поведение. В таблицах Web и ядра номер каждого пункта открывает исходник с точными полями, кодами ответов и развилками.
 
-**Решения Tandem.** Четыре пути API досок, 16 команд, роли `owner`, `editor` и `viewer`, имена команд Telegram и пять первых инструментов MCP выбраны для проекта. [Личные уведомления](../notifications/README.md) — дополнительная функция. Сначала проверяем основную работу с задачами и вход.
+**Решения Tandem.** Четыре пути API досок, 16 команд, роли `owner`, `editor` и `viewer`, имена команд Telegram и пять первых инструментов MCP выбраны для проекта.
 
 В [папке Telegram](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/details/Tg-бот/placeholder.md) и [папке MCP](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/details/MCP/placeholder.md) пока только заглушки. Для этих модулей используем общее задание, схему и связанные сценарии ядра. Сверка сделана по версии [93655a6 от 27 декабря 2026 года](https://github.com/VladimirChabanov/alg_and_prog_2026/blob/93655a6f398a3670eb3165b3211b37d96b9d686b/02_practice/03_group_projects/ReadMe.md). Перед интеграцией сравните с [текущим заданием](https://github.com/VladimirChabanov/alg_and_prog_2026/tree/main/02_practice/03_group_projects).
 
