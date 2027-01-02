@@ -44,6 +44,8 @@ npm start
 
 Пока ядро в разработке, для бота и MCP можно взять [готовый пример ответа](docs/mcp/examples.json). После подключения ядра [проверьте одну карточку во всех трёх клиентах](docs/ARCHITECTURE.md#проверка-совместимости).
 
+Следующий шаг для [ядра](core/README.md#уведомления-в-telegram) и [бота](telegram/README.md#уведомления-в-личном-чате) — [личные уведомления в Telegram](docs/notifications/README.md). В плане есть сообщения о назначении задачи, смене статуса и приближающемся сроке. Для разработки подготовлены [примеры ответов ядра](docs/notifications/examples.json).
+
 Помочь с разработкой может каждый. [Как отправить первую правку](CONTRIBUTING.md).
 
 [Сообщить об ошибке](https://github.com/ewgslove/teamboard/issues/new/choose) · [Задать вопрос](https://github.com/ewgslove/teamboard/discussions) · [Безопасность](.github/SECURITY.md)
